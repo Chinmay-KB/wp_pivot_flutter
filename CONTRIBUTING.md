@@ -41,6 +41,14 @@ Phone control with `wpfidelity`. See [AGENTS.md](AGENTS.md) for the fix loop
 agents but works the same for people. The CLI interface is in
 [tools/wpfidelity/CONTRACT.md](tools/wpfidelity/CONTRACT.md).
 
+All fidelity tooling lives in [`tools/wpfidelity`](tools/wpfidelity/README.md):
+- the testbench CLI;
+- the native reference apps (`fixtures/`);
+- the evidence-study pipelines behind the published research (`studies/`).
+
+`tool/` (singular) is separate: it holds the release and site scripts
+(`publish_with_pub_readme.sh`, `sync_cloudflare_site.py`, `r2_upload.sh`).
+
 ### Git workflow
 
 ```

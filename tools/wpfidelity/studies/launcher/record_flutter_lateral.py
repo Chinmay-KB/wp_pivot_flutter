@@ -19,7 +19,7 @@ def main() -> None:
     parser.add_argument("--flutter", type=Path, required=True)
     parser.add_argument("--only", nargs="*")
     args = parser.parse_args()
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[4]
     if args.output.exists():
         raise FileExistsError(f"fresh output required: {args.output}")
     revision = subprocess.run(
@@ -46,15 +46,15 @@ def main() -> None:
         command = [
             str(args.flutter),
             "test",
-            "tools/launcher/lateral_capture_test.dart",
+            "tools/wpfidelity/studies/launcher/lateral_capture_test.dart",
             f"--dart-define=REPLAY={replay.resolve().as_posix()}",
             f"--dart-define=OUTPUT={output.as_posix()}",
         ]
         subprocess.run(command, cwd=root, check=True)
         source_files = [
             *sorted((root / "lib").rglob("*.dart")),
-            root / "tools/launcher/lateral_capture_test.dart",
-            root / "tools/launcher/record_flutter_lateral.py",
+            root / "tools/wpfidelity/studies/launcher/lateral_capture_test.dart",
+            root / "tools/wpfidelity/studies/launcher/record_flutter_lateral.py",
             root / "pubspec.yaml",
             root / "pubspec.lock",
         ]

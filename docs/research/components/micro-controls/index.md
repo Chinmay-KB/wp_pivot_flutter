@@ -146,9 +146,9 @@ body_class: study-page
   <header class="section-label"><h2 id="evidence-title">Evidence and code</h2></header>
   <div class="section-body download-list">
     <a href="{{ site.github_repo }}/blob/master/research/components/micro-controls/README.md">Protocol and measurements</a>
-    <a href="{{ site.github_repo }}/tree/master/tools/native_micro_controls">Native fixture</a>
-    <a href="{{ site.github_repo }}/blob/master/tools/components/analyze_micro_controls.py">Native analyzer</a>
-    <a href="{{ site.github_repo }}/blob/master/tools/components/compare_micro_controls.py">Held-out comparator</a>
+    <a href="{{ site.github_repo }}/tree/master/tools/wpfidelity/fixtures/native_micro_controls">Native fixture</a>
+    <a href="{{ site.github_repo }}/blob/master/tools/wpfidelity/studies/components/analyze_micro_controls.py">Native analyzer</a>
+    <a href="{{ site.github_repo }}/blob/master/tools/wpfidelity/studies/components/compare_micro_controls.py">Held-out comparator</a>
     <a href="{{ site.github_repo }}/releases/tag/micro-controls-evidence-2026-08-29">Raw evidence bundle</a>
   </div>
 </section>

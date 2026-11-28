@@ -1,6 +1,6 @@
 """Capture Windows Phone 8.1 shell scenarios without app-specific assumptions.
 
-This is a thin adapter over tools/capture/record_native.py's immutable frame and
+This is a thin adapter over tools/wpfidelity/studies/capture/record_native.py's immutable frame and
 event writer.  It intentionally does not launch, deploy, identify, or export an
 application.  Each trial is reset with the Home key and retains the reset frame
 that was visually checked before coordinate-bearing scenarios were enabled.
@@ -164,7 +164,7 @@ def _git(repo: Path, *args: str) -> str:
 
 def build_provenance(repo: Path, glance_app: Path, plan_path: Path, label: str) -> dict[str, Any]:
     mirror_repo = glance_app.parent
-    recorder = repo / "tools" / "capture" / "record_native.py"
+    recorder = repo / "tools" / "wpfidelity" / "studies" / "capture" / "record_native.py"
     adapter = Path(__file__).resolve()
     return {
         "label": label,
@@ -224,11 +224,11 @@ def run(args: argparse.Namespace) -> None:
     prepare_output(output)
     save_json(output / "plan.json", plan)
 
-    repo = Path(__file__).resolve().parents[2]
+    repo = Path(__file__).resolve().parents[4]
     provenance = build_provenance(repo, args.glance_app.resolve(), plan_path, args.label)
     save_json(output / "provenance.json", provenance)
 
-    sys.path.insert(0, str((repo / "tools" / "capture").resolve()))
+    sys.path.insert(0, str((repo / "tools" / "wpfidelity" / "studies" / "capture").resolve()))
     sys.path.insert(0, str(args.glance_app.resolve()))
     from record_native import record_trial
     from wpmirror.emulator import XdeBridge

@@ -1,6 +1,6 @@
 """Native probe export -> reference pack converter (#74).
 
-tests/data/probe_wifi_tap/ is a real export: tools/native_toggle_switch with
+tests/data/probe_wifi_tap/ is a real export: tools/wpfidelity/fixtures/native_toggle_switch with
 FidelityProbe.cs, one tap on the Wi-Fi switch, Back, ISETool export.
 """
 import json
@@ -108,6 +108,32 @@ class ConverterTests(unittest.TestCase):
             self.assertEqual(first, native.fixture_source_sha256(fixture, []))
             (fixture / 'Page.cs').write_text('b', encoding='utf-8')
             self.assertNotEqual(first, native.fixture_source_sha256(fixture, []))
+
+    def test_fixture_source_hash_ignores_line_endings_and_probe_location(self):
+        project = ('<Project>\r\n  <Compile Include="{probe}"><Link>FidelityProbe.cs</Link></Compile>\r\n'
+                   '  <Compile Include="{page}" />\r\n</Project>\r\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            probe = Path(tmp) / 'FidelityProbe.cs'
+            probe.write_bytes(b'class Probe {}\r\n')
+            fixture = Path(tmp) / 'fixture'
+            fixture.mkdir()
+            csproj = fixture / 'App.csproj'
+
+            def digest(text: str, newline: bytes = b'\r\n') -> str:
+                csproj.write_bytes(text.encode().replace(b'\r\n', newline))
+                return native.fixture_source_sha256(fixture, [probe])
+
+            first = digest(project.format(probe='..\\wpfidelity\\native\\FidelityProbe.cs', page='Page.cs'))
+            # The probe moved, the fixture moved, or a Linux checkout: same source.
+            self.assertEqual(first, digest(project.format(probe='..\\..\\native\\FidelityProbe.cs', page='Page.cs')))
+            self.assertEqual(first, digest(project.format(probe='..\\wpfidelity\\native\\FidelityProbe.cs', page='Page.cs'),
+                                           newline=b'\n'))
+            probe.write_bytes(b'class Probe {}\n')
+            self.assertEqual(first, digest(project.format(probe='..\\wpfidelity\\native\\FidelityProbe.cs', page='Page.cs')))
+            # Anything else in the project, or the probe's content, still counts.
+            self.assertNotEqual(first, digest(project.format(probe='..\\wpfidelity\\native\\FidelityProbe.cs', page='Other.cs')))
+            probe.write_bytes(b'class Probe { int x; }\r\n')
+            self.assertNotEqual(first, digest(project.format(probe='..\\wpfidelity\\native\\FidelityProbe.cs', page='Page.cs')))
 
 
 if __name__ == '__main__':

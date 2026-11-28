@@ -50,7 +50,7 @@ def _sha(data: bytes) -> str:
 
 def toolkit_dll(download: bool = True) -> Path:
     """Path to the pinned Toolkit DLL, restoring it into the cache if needed."""
-    for candidate in sorted(REPO.glob(f'tools/native_*/packages/WPtoolkit.{TOOLKIT_VERSION}/{TOOLKIT_DLL}')):
+    for candidate in sorted(REPO.glob(f'tools/wpfidelity/fixtures/native_*/packages/WPtoolkit.{TOOLKIT_VERSION}/{TOOLKIT_DLL}')):
         return candidate
     cached = CACHE / f'WPtoolkit.{TOOLKIT_VERSION}' / TOOLKIT_DLL
     if cached.is_file():

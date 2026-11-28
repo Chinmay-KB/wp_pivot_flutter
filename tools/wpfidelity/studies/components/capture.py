@@ -18,8 +18,8 @@ import uuid
 import zipfile
 import xml.etree.ElementTree as ET
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / 'tools' / 'capture'))
+REPO = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(REPO / 'tools' / 'wpfidelity' / 'studies' / 'capture'))
 from record_native import record_trial, save_json
 
 
@@ -120,7 +120,7 @@ def main():
         'package_identity_note': 'Expected deployed package, not guest readback proof.',
         'scenario_plan_sha256': digest(args.plan),
         'recorder_sha256': digest(__file__),
-        'capture_core_sha256': digest(REPO / 'tools/capture/record_native.py'),
+        'capture_core_sha256': digest(REPO / 'tools/wpfidelity/studies/capture/record_native.py'),
         'glance_source_sha256': {name: digest(args.glance_app / 'wpmirror' / name) for name in ('emulator.py', 'xde_bridge.ps1')},
         'qualification': 'pilot-only; no aligned native/Flutter motion comparison or hardware latency claim',
     }

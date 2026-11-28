@@ -31,6 +31,7 @@ COMMANDS = {
     'explain': 'explain',
     'golden': 'golden',
     'score': 'score',
+    'study': 'study',
 }
 
 

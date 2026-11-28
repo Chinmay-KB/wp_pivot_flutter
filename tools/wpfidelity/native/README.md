@@ -1,6 +1,6 @@
 # Native probe
 
-`FidelityProbe.cs` is one C# file linked into every `tools/native_*` fixture.
+`FidelityProbe.cs` is one C# file linked into every `tools/wpfidelity/fixtures/native_*` fixture.
 It records what a reference pack needs, on the guest's own clock, and
 `wpfidelity.native.convert` turns the export into a pack.
 

@@ -15,17 +15,17 @@ def main():
     parser.add_argument('--only',nargs='*')
     parser.add_argument('--variant',choices=['baseline','improved'],default='baseline')
     args=parser.parse_args()
-    root=Path(__file__).resolve().parents[2]
+    root=Path(__file__).resolve().parents[4]
     fonts=[args.font_directory/n for n in ('segoeui.ttf','segoeuil.ttf','segoeuib.ttf')]
     revision=subprocess.run(['git','rev-parse','HEAD'],cwd=root,capture_output=True,text=True,check=True).stdout.strip()
     version=subprocess.run([str(args.flutter),'--version','--machine'],cwd=root,capture_output=True,text=True,check=True)
     for replay in sorted(args.analysis.glob('*/replay.json')):
         if args.only and replay.parent.name not in args.only:continue
         hashes={str(p.relative_to(root)).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest()
-                for base in (root/'lib',root/'tools/flutter_capture') for p in base.rglob('*.dart')}
+                for base in (root/'lib',root/'tools/wpfidelity/studies/flutter_capture') for p in base.rglob('*.dart')}
         hashes['pubspec.yaml']=hashlib.sha256((root/'pubspec.yaml').read_bytes()).hexdigest()
         output=(args.output/replay.parent.name).resolve()
-        command=[str(args.flutter),'test','tools/flutter_capture/capture_test.dart',
+        command=[str(args.flutter),'test','tools/wpfidelity/studies/flutter_capture/capture_test.dart',
                  '--dart-define=VARIANT='+args.variant,
                  '--dart-define=REPLAY='+replay.resolve().as_posix(),
                  '--dart-define=OUTPUT='+output.as_posix()]

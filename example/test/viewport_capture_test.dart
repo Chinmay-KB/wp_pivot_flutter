@@ -286,7 +286,8 @@ List<_SnapshotEntry> _recoverableSourcePaths() {
       snapshotPath: 'example/pubspec.yaml',
     ),
     _SnapshotEntry(
-      sourcePath: _repoPath('tools/components/render_test.dart'),
+      sourcePath: _repoPath('tools/wpfidelity/studies/components/render_test.dart'),
+      // Published snapshot path (the file has since moved).
       snapshotPath: 'tools/components/render_test.dart',
     ),
     _SnapshotEntry(

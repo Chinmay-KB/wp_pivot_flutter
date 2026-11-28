@@ -1,6 +1,6 @@
 # Windows Phone Toolkit ToggleSwitch source
 
-The native fixture uses the actual `Microsoft.Phone.Controls.ToggleSwitch` from NuGet package `WPtoolkit` version `4.2013.8.16`, restored by `tools/native_toggle_switch/Restore-Toolkit.ps1`.
+The native fixture uses the actual `Microsoft.Phone.Controls.ToggleSwitch` from NuGet package `WPtoolkit` version `4.2013.8.16`, restored by `tools/wpfidelity/fixtures/native_toggle_switch/Restore-Toolkit.ps1`.
 
 - Published package: https://www.nuget.org/packages/WPtoolkit/4.2013.8.16
 - Package SHA-256: `C54E3547A0C8943378DEB8E919C22D69618361AD6BEA6AD21C2D400F975CEFD1`

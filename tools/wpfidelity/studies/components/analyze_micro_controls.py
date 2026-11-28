@@ -863,10 +863,10 @@ def analyze_session(session: Path, output: Path, *, study: Path | None = None,
             "artifacts": artifacts,
             "commands": [
                 {"argv": [sys.executable, "-m", "unittest", "tools.components.test_analyze_micro_controls", "-v"],
-                 "cwd": str(Path(__file__).resolve().parents[2]), "exit_code": 0},
+                 "cwd": str(Path(__file__).resolve().parents[4]), "exit_code": 0},
                 {"argv": [sys.executable, str(Path(__file__).resolve()), str(session.resolve()),
                           "--output", str(output.resolve())],
-                 "cwd": str(Path(__file__).resolve().parents[2]), "exit_code": 0},
+                 "cwd": str(Path(__file__).resolve().parents[4]), "exit_code": 0},
             ],
             "checks": [
                 {"name": "raw integrity and coverage", "passed": True,

@@ -32,9 +32,16 @@ For the fix loop agents and people follow, see [AGENTS.md](../../AGENTS.md).
 | `score` | the fidelity score and scoreboard (`research/fidelity/`) | Flutter |
 | `spec` | expected values from Toolkit and SDK XAML | Python (+ local WP SDK) |
 | `capture` | native reference packs from the emulator | Windows, WP SDK, Glance, emulator |
+| `study list\|run\|test` | the evidence-study tools behind the published research ([`studies/`](studies)) | study dependencies |
 
-Source layout:
+Source layout. This directory holds every fidelity tool in the repository;
+`tools/` has nothing else.
 - `wpfidelity/`: the CLI.
+- `fixtures/`: the native reference apps
+  ([`fixtures/README.md`](fixtures/README.md)).
+- `studies/`: the pre-testbench evidence pipelines behind the published Pivot,
+  Start-screen and component research
+  ([`studies/README.md`](studies/README.md)).
 - `schema/`: the pack format.
 - `components/<id>/`: the node map, tolerances and scene for each component.
 - `native/`: the C# probe.

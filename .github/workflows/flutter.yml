@@ -39,7 +39,7 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: tools/components/requirements.txt
+          cache-dependency-path: tools/wpfidelity/studies/components/requirements.txt
       - name: Analyze package
         run: flutter analyze
       - name: Test package
@@ -51,9 +51,9 @@ jobs:
         working-directory: example
         run: flutter test
       - name: Install evidence-tool dependencies
-        run: python -m pip install -r tools/components/requirements.txt
+        run: python -m pip install -r tools/wpfidelity/studies/components/requirements.txt
       - name: Test evidence tools
-        run: python -m unittest discover -s tools/components -p 'test_*.py' -v
+        run: python -m unittest discover -s tools/wpfidelity/studies/components -p 'test_*.py' -v
       - name: Test wpfidelity
         # WPFIDELITY_SLOW runs the real Flutter probe end to end (Selawik fallback on CI).
         env:

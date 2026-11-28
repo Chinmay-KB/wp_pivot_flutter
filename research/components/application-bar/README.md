@@ -8,8 +8,8 @@ native-style text menu entries, the default and minimized modes, a keyboard and
 screen-reader operable ellipsis, disabled commands, colors, text scaling and
 reduced motion.
 
-The native fixture is `tools/native_application_bar/ApplicationBarReference.csproj`.
-`build.ps1` invokes the hash-pinned `tools/native_toggle_switch/Restore-Toolkit.ps1`
+The native fixture is `tools/wpfidelity/fixtures/native_application_bar/ApplicationBarReference.csproj`.
+`build.ps1` invokes the hash-pinned `tools/wpfidelity/fixtures/native_toggle_switch/Restore-Toolkit.ps1`
 before copying the WPtoolkit DLL. It owns a real `Microsoft.Phone.Shell.ApplicationBar` declared on a
 `PhoneApplicationPage`, with two `ApplicationBarIconButton` entries and two
 `ApplicationBarMenuItem` entries. The fixture starts in `Default` mode and its
@@ -86,7 +86,7 @@ Back are not feather targets. Reduced motion keeps duration zero.
 
 TurnstileFeather storyboards under `toolkit-storyboards/` are Microsoft-copyrighted
 and licensed under the [Microsoft Public License (Ms-PL)](../MS-PL.txt). The native
-fixture icons `tools/native_application_bar/Assets/appbar.back.rest.png` and
+fixture icons `tools/wpfidelity/fixtures/native_application_bar/Assets/appbar.back.rest.png` and
 `appbar.next.rest.png` are from WPtoolkit **4.2013.8.16**, also under
 [Ms-PL](../MS-PL.txt).
 

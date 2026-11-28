@@ -86,8 +86,8 @@ def main() -> None:
     scenarios = _validate(plan, set(args.only or []))
     args.output.mkdir(parents=True)
     _save(args.output / "plan.json", plan)
-    repo = Path(__file__).resolve().parents[2]
-    sys.path[:0] = [str(args.glance_app), str(repo / "tools" / "capture")]
+    repo = Path(__file__).resolve().parents[4]
+    sys.path[:0] = [str(args.glance_app), str(repo / "tools" / "wpfidelity" / "studies" / "capture")]
     from record_native import record_trial
     from wpmirror.emulator import XdeBridge
 

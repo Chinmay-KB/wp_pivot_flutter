@@ -91,6 +91,8 @@ class SchemaTests(unittest.TestCase):
             cmd_parser = sub.choices[command]
             dests = {a.dest for a in cmd_parser._actions}
             for prop in props:
+                if (command, prop) == ('study', 'args'):
+                    continue  # passed after `--` as argparse REMAINDER
                 with self.subTest(tool=tool, prop=prop):
                     self.assertIn(prop, dests)
 
@@ -99,6 +101,9 @@ class SchemaTests(unittest.TestCase):
                          ['check', 'toggle-switch', '--scenario', 'a', '--scenario', 'b', '--max-findings', '3'])
         self.assertEqual(mcp.argv_for('fidelity_check', {'all': True}), ['check', '--all'])
         self.assertEqual(mcp.argv_for('fidelity_golden', {'action': 'check', 'component': 'x'}), ['golden', 'check', 'x'])
+        self.assertEqual(mcp.argv_for('fidelity_study', {'action': 'run', 'study': 'launcher', 'script': 'analyze.py',
+                                                         'python': 'py', 'args': ['--help']}),
+                         ['study', '--python', 'py', 'run', 'launcher', 'analyze.py', '--', '--help'])
         with self.assertRaises(ValueError):
             mcp.argv_for('fidelity_check', {'bogus': 1})
 

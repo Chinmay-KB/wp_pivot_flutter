@@ -137,10 +137,10 @@ def main():
     sys.path.insert(0,str(args.glance_app.resolve()))
     from wpmirror.emulator import XdeBridge, launch_app, deployment_targets, sdk_paths
     plan=json.loads(args.plan.read_text())
-    repo=Path(__file__).resolve().parents[2]
-    package=repo/'tools/native_pivot/bin/Release/PivotReference.xap'
+    repo=Path(__file__).resolve().parents[4]
+    package=repo/'tools/wpfidelity/fixtures/native_pivot/bin/Release/PivotReference.xap'
     sources={str(p.relative_to(repo)).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest()
-             for p in (repo/'tools/native_pivot').rglob('*')
+             for p in (repo/'tools/wpfidelity/fixtures/native_pivot').rglob('*')
              if p.is_file() and not {'bin','obj'}.intersection(p.relative_to(repo).parts)}
     revision=subprocess.run(['git','rev-parse','HEAD'],cwd=repo,capture_output=True,text=True,check=True).stdout.strip()
     provenance=dict(label=args.label,reference_source_sha256=sources,repository_commit=revision,

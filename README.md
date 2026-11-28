@@ -79,6 +79,12 @@ share the content gesture surface. A separate release-web runtime probe measures
 real engine frame timing, not physical display latency or Lumia performance.
 Independent hardware validation and broader gesture sampling remain separate work.
 
+Every control is compared with the real Windows Phone control by the
+`wpfidelity` testbench in [`tools/wpfidelity`](tools/wpfidelity/README.md). It
+also holds the native reference apps and the study pipelines behind this
+evidence. Current results are on the
+[fidelity scoreboard](research/fidelity/SCOREBOARD.md).
+
 ## Launcher UI primitives
 
 The experimental `wp_components.dart` entrypoint now contains the reusable UI

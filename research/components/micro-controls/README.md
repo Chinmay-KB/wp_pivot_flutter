@@ -11,10 +11,10 @@ Toolkit `TiltEffect`. It is not a Lumia hardware study.
 - WP8.1 dark `ThemeResources.xaml`: progress background and runtime accent.
 - Microsoft Windows Phone Toolkit 4.2013.8.16: TiltEffect formula and its
   200 ms return delay plus 100 ms linear return.
-- `tools/native_micro_controls/`: the source-complete native reference fixture.
-- `tools/components/analyze_micro_controls.py`: immutable native measurement.
-- `tools/components/compare_micro_controls.py`: held-out Flutter comparison.
-- `tools/components/confirm_micro_tilt.py`: post-freeze Tilt confirmation.
+- `tools/wpfidelity/fixtures/native_micro_controls/`: the source-complete native reference fixture.
+- `tools/wpfidelity/studies/components/analyze_micro_controls.py`: immutable native measurement.
+- `tools/wpfidelity/studies/components/compare_micro_controls.py`: held-out Flutter comparison.
+- `tools/wpfidelity/studies/components/confirm_micro_tilt.py`: post-freeze Tilt confirmation.
 
 The restored Toolkit package is hash-pinned and not committed. The native XAP
 used for capture has SHA-256
