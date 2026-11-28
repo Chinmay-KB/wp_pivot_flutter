@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "wpfidelity": {
+      "command": "python",
+      "args": ["-m", "wpfidelity.mcp"],
+      "env": {"PYTHONPATH": "tools/wpfidelity"}
+    }
+  }
+}
