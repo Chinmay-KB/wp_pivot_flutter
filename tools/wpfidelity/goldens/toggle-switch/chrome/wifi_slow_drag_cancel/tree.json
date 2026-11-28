@@ -1,0 +1,365 @@
+{
+  "schema_version": 1,
+  "nodes": [
+    {
+      "id": "wifi.root",
+      "flutter": "root:",
+      "type": "Root",
+      "bounds": [
+        12.0,
+        144.0,
+        456.0,
+        111.0
+      ],
+      "opacity": 1.0,
+      "visible": true
+    },
+    {
+      "id": "wifi.header",
+      "flutter": "key:wp-toggle-header",
+      "type": "Text",
+      "bounds": [
+        23.0,
+        149.0,
+        46.1328,
+        27.0
+      ],
+      "opacity": 1.0,
+      "text": {
+        "content": "Wi-Fi",
+        "font_family": "Selawik",
+        "font_size": 20.0,
+        "font_weight": 400,
+        "foreground": "#99FFFFFF",
+        "baseline": 170.093,
+        "line_bounds": [
+          23.0,
+          149.0,
+          46.1328,
+          27.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "id": "wifi.label",
+      "flutter": "key:wp-toggle-label",
+      "type": "Text",
+      "bounds": [
+        23.0,
+        177.0,
+        43.0938,
+        43.0
+      ],
+      "opacity": 1.0,
+      "text": {
+        "content": "Off",
+        "font_family": "Selawik",
+        "font_size": 32.0,
+        "font_weight": 300,
+        "foreground": "#FFFFFFFF",
+        "baseline": 210.7487,
+        "line_bounds": [
+          23.0,
+          177.0,
+          43.0938,
+          43.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "id": "wifi.track",
+      "flutter": "adapter:toggle.track",
+      "type": "ToggleTrackPainter.frame",
+      "bounds": [
+        368.0,
+        177.0,
+        89.0,
+        34.0
+      ],
+      "opacity": 1.0,
+      "background": "#FF3E65FF",
+      "visible": true
+    },
+    {
+      "id": "wifi.thumb",
+      "flutter": "adapter:toggle.thumb",
+      "type": "ToggleTrackPainter.thumb",
+      "bounds": [
+        364.0,
+        175.0,
+        28.0,
+        38.0
+      ],
+      "opacity": 1.0,
+      "border": {
+        "color": "#FF000000",
+        "widths": [
+          4.0,
+          0.0,
+          4.0,
+          0.0
+        ]
+      },
+      "transform": {
+        "translate_x": 0.0
+      },
+      "visible": true
+    },
+    {
+      "id": "wifi.thumb_center",
+      "flutter": "adapter:toggle.thumb_center",
+      "type": "ToggleTrackPainter.thumbCenter",
+      "bounds": [
+        368.0,
+        175.0,
+        20.0,
+        38.0
+      ],
+      "opacity": 1.0,
+      "background": "#FFFFFFFF",
+      "visible": true
+    },
+    {
+      "id": "bluetooth.root",
+      "flutter": "root:",
+      "type": "Root",
+      "bounds": [
+        12.0,
+        255.0,
+        456.0,
+        111.0
+      ],
+      "opacity": 1.0,
+      "visible": true
+    },
+    {
+      "id": "bluetooth.header",
+      "flutter": "key:wp-toggle-header",
+      "type": "Text",
+      "bounds": [
+        23.0,
+        260.0,
+        86.3965,
+        27.0
+      ],
+      "opacity": 1.0,
+      "text": {
+        "content": "Bluetooth",
+        "font_family": "Selawik",
+        "font_size": 20.0,
+        "font_weight": 400,
+        "foreground": "#99FFFFFF",
+        "baseline": 281.093,
+        "line_bounds": [
+          23.0,
+          260.0,
+          86.3965,
+          27.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "id": "bluetooth.label",
+      "flutter": "key:wp-toggle-label",
+      "type": "Text",
+      "bounds": [
+        23.0,
+        288.0,
+        41.875,
+        43.0
+      ],
+      "opacity": 1.0,
+      "text": {
+        "content": "On",
+        "font_family": "Selawik",
+        "font_size": 32.0,
+        "font_weight": 300,
+        "foreground": "#FFFFFFFF",
+        "baseline": 321.7487,
+        "line_bounds": [
+          23.0,
+          288.0,
+          41.875,
+          43.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "id": "bluetooth.track",
+      "flutter": "adapter:toggle.track",
+      "type": "ToggleTrackPainter.frame",
+      "bounds": [
+        368.0,
+        288.0,
+        89.0,
+        34.0
+      ],
+      "opacity": 1.0,
+      "background": "#FF3E65FF",
+      "visible": true
+    },
+    {
+      "id": "bluetooth.thumb",
+      "flutter": "adapter:toggle.thumb",
+      "type": "ToggleTrackPainter.thumb",
+      "bounds": [
+        433.0,
+        286.0,
+        28.0,
+        38.0
+      ],
+      "opacity": 1.0,
+      "border": {
+        "color": "#FF000000",
+        "widths": [
+          4.0,
+          0.0,
+          4.0,
+          0.0
+        ]
+      },
+      "transform": {
+        "translate_x": 69.0
+      },
+      "visible": true
+    },
+    {
+      "id": "bluetooth.thumb_center",
+      "flutter": "adapter:toggle.thumb_center",
+      "type": "ToggleTrackPainter.thumbCenter",
+      "bounds": [
+        437.0,
+        286.0,
+        20.0,
+        38.0
+      ],
+      "opacity": 1.0,
+      "background": "#FFFFFFFF",
+      "visible": true
+    },
+    {
+      "id": "disabled.root",
+      "flutter": "root:",
+      "type": "Root",
+      "bounds": [
+        12.0,
+        366.0,
+        456.0,
+        111.0
+      ],
+      "opacity": 1.0,
+      "visible": true
+    },
+    {
+      "id": "disabled.header",
+      "flutter": "key:wp-toggle-header",
+      "type": "Text",
+      "bounds": [
+        23.0,
+        371.0,
+        76.3672,
+        27.0
+      ],
+      "opacity": 0.298,
+      "text": {
+        "content": "Disabled",
+        "font_family": "Selawik",
+        "font_size": 20.0,
+        "font_weight": 400,
+        "foreground": "#99FFFFFF",
+        "baseline": 392.093,
+        "line_bounds": [
+          23.0,
+          371.0,
+          76.3672,
+          27.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "id": "disabled.label",
+      "flutter": "key:wp-toggle-label",
+      "type": "Text",
+      "bounds": [
+        23.0,
+        399.0,
+        41.875,
+        43.0
+      ],
+      "opacity": 0.298,
+      "text": {
+        "content": "On",
+        "font_family": "Selawik",
+        "font_size": 32.0,
+        "font_weight": 300,
+        "foreground": "#FFFFFFFF",
+        "baseline": 432.7487,
+        "line_bounds": [
+          23.0,
+          399.0,
+          41.875,
+          43.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "id": "disabled.track",
+      "flutter": "adapter:toggle.track",
+      "type": "ToggleTrackPainter.frame",
+      "bounds": [
+        368.0,
+        399.0,
+        89.0,
+        34.0
+      ],
+      "opacity": 0.298,
+      "background": "#FFFFFFFF",
+      "visible": true
+    },
+    {
+      "id": "disabled.thumb",
+      "flutter": "adapter:toggle.thumb",
+      "type": "ToggleTrackPainter.thumb",
+      "bounds": [
+        433.0,
+        397.0,
+        28.0,
+        38.0
+      ],
+      "opacity": 0.298,
+      "border": {
+        "color": "#FF000000",
+        "widths": [
+          4.0,
+          0.0,
+          4.0,
+          0.0
+        ]
+      },
+      "transform": {
+        "translate_x": 69.0
+      },
+      "visible": true
+    },
+    {
+      "id": "disabled.thumb_center",
+      "flutter": "adapter:toggle.thumb_center",
+      "type": "ToggleTrackPainter.thumbCenter",
+      "bounds": [
+        437.0,
+        397.0,
+        20.0,
+        38.0
+      ],
+      "opacity": 0.298,
+      "background": "#FFFFFFFF",
+      "visible": true
+    }
+  ]
+}

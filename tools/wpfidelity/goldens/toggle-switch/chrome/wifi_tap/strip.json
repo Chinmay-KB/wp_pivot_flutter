@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "component": "toggle-switch",
+  "scenario": "wifi_tap",
+  "target": "chrome",
+  "keys": {
+    "flutter": "3.47.1",
+    "chrome": "158.0.8127.88",
+    "renderer": "canvaskit",
+    "font": "selawik-fallback"
+  },
+  "crop": [
+    12,
+    144,
+    468,
+    477
+  ],
+  "tile": [
+    456,
+    333
+  ],
+  "frames": [
+    {
+      "t_ms": -1.0,
+      "sha256": "089d970267a509a54d353e42572c8a06f634cc65cafd6a62834313afc4b21733"
+    },
+    {
+      "t_ms": 65.192,
+      "sha256": "089d970267a509a54d353e42572c8a06f634cc65cafd6a62834313afc4b21733"
+    },
+    {
+      "t_ms": 83.024,
+      "sha256": "089d970267a509a54d353e42572c8a06f634cc65cafd6a62834313afc4b21733"
+    },
+    {
+      "t_ms": 85.418,
+      "sha256": "a9dbe575558ec99d8e360ff1c8217ee3f869c3c4b150970f810e9124e01ee31d"
+    },
+    {
+      "t_ms": 88.465,
+      "sha256": "65cd00acfa2913de124b664f382cddb3f410dd04222ecdc6377443fa48fe59c2"
+    },
+    {
+      "t_ms": 103.864,
+      "sha256": "43b652d67ab7036d8c0131d801e8bfb127e31f7753b02882e2264d53c8809403"
+    },
+    {
+      "t_ms": 119.518,
+      "sha256": "24c0c0d8db47f706c7b4e257db1747fb6e208492888bca80f7f6b919e3cf5a74"
+    },
+    {
+      "t_ms": 147.178,
+      "sha256": "35b386de7346247c64a3e8d8d7f019553e5233a752010d124b00817bac072bf6"
+    },
+    {
+      "t_ms": 795.494,
+      "sha256": "35b386de7346247c64a3e8d8d7f019553e5233a752010d124b00817bac072bf6"
+    }
+  ]
+}

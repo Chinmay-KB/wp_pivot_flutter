@@ -1,0 +1,3 @@
+tags:
+  golden:
+    # Regression goldens (#88): flutter test --tags golden
