@@ -65,9 +65,23 @@ class RenderTests(unittest.TestCase):
         obj, code = run(['render', 'toggle-switch', '--scenario', 'nope'])
         self.assertEqual((code, obj['error']['code']), (2, 'unknown_scenario'))
 
-    def test_chrome_target_is_not_implemented_yet(self):
-        obj, code = run(['render', 'toggle-switch', '--target', 'chrome'])
-        self.assertEqual((code, obj['error']['code']), (2, 'not_implemented'))
+    def test_chrome_target_uses_the_web_probe(self):
+        from wpfidelity import web
+        out = Path(self.tmp.name) / 'chrome'
+        with mock.patch.object(web, 'run_probe', side_effect=fake_probe) as probe:
+            obj, code = run(['render', 'toggle-switch', '--target', 'chrome', '--scenario', 'wifi_tap', '--out', str(out)])
+        self.assertEqual(code, 0, obj)
+        self.assertTrue(probe.called)
+        meta = pack.load(out / 'toggle-switch' / 'wifi_tap').meta['producer']
+        self.assertEqual((meta['target'], meta['renderer'], meta['chrome']), ('chrome', 'canvaskit', web.chrome.VERSION))
+
+    def test_all_targets(self):
+        from wpfidelity import web
+        out = Path(self.tmp.name) / 'all'
+        with mock.patch.object(web, 'run_probe', side_effect=fake_probe):
+            obj, code = run(['render', 'toggle-switch', '--target', 'all', '--scenario', 'wifi_tap', '--out', str(out)])
+        self.assertEqual(code, 0, obj)
+        self.assertEqual(set(obj['targets']), {'tester', 'chrome'})
 
     def test_flutter_failure_surfaces_stderr_tail(self):
         from wpfidelity.errors import ToolError

@@ -160,6 +160,24 @@ than the default without a `[reasons]` entry fails with `tolerance_weakened`
 Common options: `--scenario ID` (repeatable; default all scenarios that have
 a pack), `--target tester|chrome|all` (default `tester`), `--max-findings N`.
 
+**Targets.** Both targets use the same probe core and scenes, and produce
+the same `tree.json` and `motion.jsonl` for the same widget (byte-identical
+for toggle-switch, #87).
+- `tester`: headless `flutter test`.
+- `chrome`: the real Flutter web engine (CanvasKit), frame-stepped in the
+  pinned Chrome for Testing (`wpfidelity.chrome.VERSION`, headless,
+  SwiftShader, 480×800, DPR 1) by the stepped binding chosen in #86.
+  - **Build:** `tools/wpfidelity/flutter/web_harness` is built once per
+    source hash into `.cache/web/` and served locally. Segoe WP is served
+    from the machine's font directory, never built in.
+  - **Packs:** chrome candidates record `renderer` and `chrome`.
+  - **Failures:** a web failure is `render_failed`, with the harness error
+    and `stack_tail`, or the browser `console_tail`.
+- `all`: runs both. `render` and `diff` then return
+  `targets: {tester: {...}, chrome: {...}}`, and `check` returns one
+  `components` entry per component and target. Every finding carries its
+  `target`.
+
 ### `doctor`
 
 ```text

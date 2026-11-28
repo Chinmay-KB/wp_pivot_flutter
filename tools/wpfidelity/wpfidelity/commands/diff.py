@@ -109,6 +109,17 @@ def _crop(stills, component, candidate_root):
 
 
 def run(args):
+    if args.target == 'all':
+        if args.candidate:
+            raise ToolError('usage', '--candidate needs a single --target')
+        per = {}
+        for target in render_cmd.targets_for('all'):
+            args.target = target
+            per[target] = run(args)
+        args.target = 'all'
+        notes = [n for f in per.values() for n in f.pop('notes')]
+        return {'ok': all(f['ok'] for f in per.values()), 'component': args.component, 'target': 'all',
+                'targets': per, 'notes': notes}
     cfg = config.load()
     component = components.load(args.component, cfg)
     if args.candidate:

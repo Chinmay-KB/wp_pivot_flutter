@@ -92,49 +92,16 @@ void main() {
       final probe = Probe(map, scene, font);
 
       File('${out.path}/tree.json').writeAsStringSync(
-        const JsonEncoder.withIndent('  ').convert(probe.tree(tester)),
+        const JsonEncoder.withIndent('  ').convert(probe.tree()),
       );
 
       final inputs = _jsonl(File('${reference.path}/inputs.jsonl'));
       final referenceMotion = _jsonl(File('${reference.path}/motion.jsonl'));
-      // Sample at every reference time, plus a fine grid inside active
-      // windows (reference motion and inputs, +/- two frames), so the diff
-      // can align onsets and interpolate the candidate pointwise (native
-      // onsets jitter by up to one frame; see wpfidelity/motion.py). Outside
-      // those windows the reference times alone still catch stray motion.
-      final grid = (request['sample_grid_ms'] as num?)?.toDouble() ?? 1.0;
-      const pad = 34.0;
-      final refTimes =
-          referenceMotion.map((r) => (r['t_ms'] as num).toDouble()).toSet();
-      final windows = <(double, double)>[
-        for (final i in inputs)
-          (
-            (i['t_ms'] as num).toDouble() - pad,
-            (i['t_ms'] as num).toDouble() + pad
-          ),
-      ];
-      final last = <String, Map<String, dynamic>>{};
-      for (final r in referenceMotion) {
-        final id = '${r['node']}/${r['property']}';
-        final previous = last[id];
-        if (previous != null && previous['value'] != r['value']) {
-          final t0 = (previous['t_ms'] as num).toDouble();
-          final t1 = (r['t_ms'] as num).toDouble();
-          windows.add((t0 - pad, t1 + pad));
-        }
-        last[id] = r;
-      }
-      final timeSet = {...refTimes};
-      if (refTimes.isNotEmpty && grid > 0) {
-        final lo = refTimes.reduce((a, b) => a < b ? a : b);
-        final hi = refTimes.reduce((a, b) => a > b ? a : b);
-        for (var t = (lo / grid).ceil() * grid; t <= hi; t += grid) {
-          if (windows.any((w) => t >= w.$1 && t <= w.$2)) {
-            timeSet.add(double.parse(t.toStringAsFixed(3)));
-          }
-        }
-      }
-      final times = timeSet.toList()..sort();
+      final times = sampleTimes(
+        referenceMotion,
+        inputs,
+        grid: (request['sample_grid_ms'] as num?)?.toDouble() ?? 1.0,
+      );
       final framesFile = File('${reference.path}/frames.json');
       final stills = <double>[];
       if (framesFile.existsSync()) {
