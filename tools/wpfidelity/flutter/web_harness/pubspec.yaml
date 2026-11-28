@@ -1,0 +1,16 @@
+name: wpfidelity_web_harness
+description: Headless-Chrome render target for the wpfidelity testbench (#86, #87). Not published.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  wp_pivot_flutter:
+    path: ../../../..
+
+flutter:
+  uses-material-design: false
