@@ -27,8 +27,11 @@ abstract class ProbeScene {
   /// Adapters for map.json parts declared as `adapter:<name>`.
   Map<String, PartAdapter> get adapters;
 
-  /// The accent the scene paints with, as #AARRGGBB, or null for widget default.
-  String? get accent => null;
+  /// The device accent recorded in the reference pack (`pack.json` accent).
+  /// The accent is a phone setting, not part of the control, so scenes pass
+  /// it to the widget instead of relying on the widget's default. Set by
+  /// render_test.dart before the scene is built.
+  Color? accent;
 }
 
 /// Font the candidate is rendered with.
