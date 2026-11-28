@@ -1,0 +1,179 @@
+"""Convert a native probe export (FidelityProbe.cs) into a reference pack (#74)."""
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+from pathlib import Path
+
+from . import __version__, pack
+from .components import Component
+from .errors import ToolError
+
+PROBE_FILES = ('probe_tree_initial.json', 'probe_tree_final.json', 'probe_ticks.csv', 'probe_values.csv',
+               'probe_inputs.csv', 'probe_events.csv', 'probe_platform.json')
+FONT_WEIGHTS = {'Thin': 100, 'ExtraLight': 200, 'Light': 300, 'SemiLight': 350, 'Normal': 400, 'Medium': 500,
+                'SemiBold': 600, 'Bold': 700, 'ExtraBold': 800, 'Black': 900, 'ExtraBlack': 950}
+WINDOW_BEFORE_MS = 50.0   # motion rows start this long before the first touch-down
+WINDOW_AFTER_MS = 150.0   # ...and end this long after the last change or input
+MOTION_PROPERTIES = ('translate_x', 'translate_y', 'scale_x', 'scale_y', 'rotate', 'opacity')
+SOURCE_EXCLUDE = {'bin', 'obj', 'packages'}
+
+
+def find_export(directory: Path) -> Path:
+    """The folder holding probe_*.files inside an ISETool export."""
+    directory = Path(directory)
+    for candidate in [directory, *sorted(p for p in directory.rglob('*') if p.is_dir())]:
+        if (candidate / 'probe_platform.json').is_file():
+            return candidate
+    raise ToolError('pack_invalid', f'No probe export (probe_platform.json) under {directory}', path=str(directory))
+
+
+def fixture_source_sha256(fixture: Path, linked: list[Path]) -> str:
+    """Stable hash of a fixture's source: every file except build outputs, plus linked files."""
+    digest = hashlib.sha256()
+    files = [f for f in sorted(fixture.rglob('*')) if f.is_file()
+             and not SOURCE_EXCLUDE.intersection(f.relative_to(fixture).parts)]
+    for f in files:
+        digest.update(f.relative_to(fixture).as_posix().encode() + b'\0' + pack.sha256_file(f).encode() + b'\n')
+    for f in linked:
+        digest.update(b'linked/' + f.name.encode() + b'\0' + pack.sha256_file(f).encode() + b'\n')
+    return digest.hexdigest()
+
+
+def _rows(path: Path) -> list[dict]:
+    with open(path, newline='', encoding='utf-8-sig') as f:
+        return list(csv.DictReader(f))
+
+
+def _native_key(component: Component, instance: str, part: str) -> str:
+    native_instance = component.mapping['instances'][instance]['native']
+    native_part = component.mapping['parts'][part]['native']
+    return f'{native_instance}/{native_instance if native_part == "." else native_part}'
+
+
+def _node(component: Component, instance: str, part: str, entry: dict, tree_by_owner: dict) -> dict:
+    checks = component.mapping['parts'][part]['checks']
+    node = {'id': f'{instance}.{part}', 'native': entry['key'], 'type': entry['type'], 'bounds': entry['bounds'],
+            'opacity': entry['effective_opacity'], 'visible': entry['visible']}
+    transform = entry.get('transform') or {}
+    if any(transform.get(k, d) != d for k, d in (('translate_x', 0), ('translate_y', 0), ('scale_x', 1), ('scale_y', 1), ('rotate', 0))) \
+            or component.mapping['parts'][part].get('motion'):
+        node['transform'] = transform
+    for field in ('fill', 'background'):
+        if field in checks and entry.get(field) is not None and entry[field].startswith('#'):
+            node[field] = entry[field]
+    if 'border' in checks and entry.get('border') and entry['border']['color'] and entry['border']['color'].startswith('#'):
+        node['border'] = entry['border']
+    if 'text' in checks:
+        text_entry = next((t for t in tree_by_owner.get(entry['key'], []) if t.get('text')), None)
+        if text_entry:
+            raw = text_entry['text']
+            node['text'] = {'content': raw['content'] or '', 'font_family': raw['font_family'] or '',
+                            'font_size': raw['font_size'], 'font_weight': FONT_WEIGHTS.get(raw['font_weight'], 400),
+                            'foreground': raw['foreground'], 'baseline': raw['baseline'],
+                            'line_bounds': text_entry['bounds']}
+    return node
+
+
+def tree_from_probe(component: Component, probe_tree: list[dict]) -> dict:
+    by_key = {}
+    for entry in probe_tree:
+        by_key.setdefault(entry['key'], entry)
+    by_owner = {}
+    for entry in probe_tree:
+        by_owner.setdefault(entry['owner'], []).append(entry)
+    nodes, used = [], set()
+    for instance in component.mapping['instances']:
+        for part in component.mapping['parts']:
+            key = _native_key(component, instance, part)
+            if key in by_key:
+                nodes.append(_node(component, instance, part, by_key[key], by_owner))
+                used.add(key)
+    unmapped = [{'native': e['key'], 'type': e['type'], 'bounds': e['bounds']}
+                for e in probe_tree if e['key'] not in used and '~' not in e['key'] and not e['key'].startswith('page/')]
+    return {'schema_version': 1, 'nodes': nodes, 'unmapped': unmapped}
+
+
+def convert(export: Path, component: Component, scenario: str, out: Path, *,
+            xap_sha256: str | None = None, frames: dict | None = None) -> dict:
+    """Write a reference pack for `scenario` into `out` and return pack.json."""
+    export = find_export(export)
+    missing = [name for name in PROBE_FILES if not (export / name).is_file()]
+    if missing:
+        raise ToolError('pack_invalid', f'Probe export is missing {missing}', path=str(export))
+    platform = json.loads((export / 'probe_platform.json').read_text(encoding='utf-8-sig'))
+    initial = json.loads((export / 'probe_tree_initial.json').read_text(encoding='utf-8-sig'))
+    raw_inputs = _rows(export / 'probe_inputs.csv')
+    downs = [r for r in raw_inputs if r['event'] == 'down']
+    if not downs:
+        raise ToolError('pack_invalid', 'Probe export has no touch-down; the scenario did not reach the page.', path=str(export))
+    t0 = float(downs[0]['t_ms'])
+
+    inputs = [{'t_ms': float(r['t_ms']) - t0, 'event': r['event'], 'pointer': int(r['pointer']),
+               'x': float(r['x']), 'y': float(r['y'])} for r in raw_inputs if r['event'] in ('down', 'move', 'up', 'cancel')]
+
+    tree = tree_from_probe(component, initial)
+    node_ids = {n['id'] for n in tree['nodes']}
+
+    # Motion: step-hold every tracked series from its value at the first touch-down,
+    # sampled at every rendering tick inside the window.
+    series = {}  # (node_id, prop) -> current value
+    native_to_node = {}
+    for instance in component.mapping['instances']:
+        for part, spec in component.mapping['parts'].items():
+            node_id = f'{instance}.{part}'
+            if node_id not in node_ids:
+                continue
+            key = _native_key(component, instance, part)
+            native_to_node[key] = node_id
+            entry = next(e for e in initial if e['key'] == key)
+            for prop in spec.get('motion', []):
+                if prop == 'opacity':
+                    series[(node_id, prop)] = entry['opacity']
+                elif prop in MOTION_PROPERTIES:
+                    series[(node_id, prop)] = entry['transform'][prop]
+    changes = []
+    for r in _rows(export / 'probe_values.csv'):
+        t = float(r['t_ms']) - t0
+        node_id = native_to_node.get(r['key'])
+        if t < 0 or node_id is None or (node_id, r['property']) not in series:
+            continue
+        changes.append((t, node_id, r['property'], float(r['value'])))
+    ticks = [float(r['t_ms']) - t0 for r in _rows(export / 'probe_ticks.csv')]
+    last_event = max([c[0] for c in changes] + [i['t_ms'] for i in inputs] + [0.0])
+    window = [t for t in ticks if -WINDOW_BEFORE_MS <= t <= last_event + WINDOW_AFTER_MS]
+    motion, i = [], 0
+    for t in window:
+        while i < len(changes) and changes[i][0] <= t + 1e-9:
+            _, node_id, prop, value = changes[i]
+            series[(node_id, prop)] = value
+            i += 1
+        for (node_id, prop), value in sorted(series.items()):
+            motion.append({'t_ms': t, 'node': node_id, 'property': prop, 'value': value, 'source': 'measured'})
+
+    fixture = component.cfg.repo / component.meta['fixture']
+    probe_source = component.cfg.repo / 'tools' / 'wpfidelity' / 'native' / 'FidelityProbe.cs'
+    spec_file = component.spec_path
+    viewport = platform['viewport']
+    meta = {
+        'schema_version': pack.PACK_SCHEMA_VERSION,
+        'kind': 'reference',
+        'component': component.id,
+        'scenario': scenario,
+        'viewport': {'width': viewport[0], 'height': viewport[1], 'device_pixel_ratio': 1},
+        'theme': platform['theme'],
+        'accent': platform['accent'],
+        'clock': {'origin': 'first_touch_down', 'note': 'guest Stopwatch, rebased to the first touch-down'},
+        'producer': {'tool': 'wpfidelity', 'tool_version': __version__, 'platform': 'wp8.1-emulator-wvga',
+                     'os': platform['os'], 'toolkit': platform.get('toolkit') or 'none',
+                     'fixture': component.meta['fixture'],
+                     'fixture_source_sha256': fixture_source_sha256(fixture, [probe_source]),
+                     'probe_version': platform['probe_version']},
+        'truncated': bool(platform['truncated']),
+        'spec_sha256': pack.sha256_file(spec_file) if spec_file.is_file() else None,
+    }
+    if xap_sha256:
+        meta['producer']['xap_sha256'] = xap_sha256
+    platform_text = pack.dumps(platform)
+    return pack.write(out, meta, tree, motion, inputs, frames, extra_files={'platform.json': platform_text})

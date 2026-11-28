@@ -1,0 +1,114 @@
+"""Native probe export -> reference pack converter (#74).
+
+tests/data/probe_wifi_tap/ is a real export: tools/native_toggle_switch with
+FidelityProbe.cs, one tap on the Wi-Fi switch, Back, ISETool export.
+"""
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from wpfidelity import components, native, pack
+from wpfidelity.errors import ToolError
+
+DATA = Path(__file__).resolve().parent / 'data' / 'probe_wifi_tap'
+
+
+class ConverterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out = Path(cls.tmp.name) / 'wifi_tap'
+        cls.component = components.load('toggle-switch')
+        cls.meta = native.convert(DATA, cls.component, 'wifi_tap', cls.out, xap_sha256='a' * 64)
+        cls.pack = pack.load(cls.out)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_output_is_a_valid_reference_pack(self):
+        problems, notes = pack.validate(self.out)
+        self.assertEqual(problems, [], [str(p) for p in problems])
+        self.assertEqual(self.meta['kind'], 'reference')
+        self.assertEqual(self.meta['accent'], '#FF3E65FF')  # read from the guest, not assumed
+        self.assertEqual(self.meta['producer']['probe_version'], 1)
+        self.assertFalse(self.meta['truncated'])
+
+    def test_every_mapped_node_is_present(self):
+        self.assertEqual(sorted(self.pack.nodes), sorted(self.component.node_ids()))
+
+    def test_rest_bounds_agree_with_documented_native_observations(self):
+        nodes = self.pack.nodes
+        # research/components/toggle-switch/native-source.md: Wi-Fi off thumb white
+        # x=368..387, y=175..212; track right edge x=456 (pixel-inclusive).
+        x, y, w, h = nodes['wifi.thumb_center']['bounds']
+        self.assertEqual((x, x + w - 1, y, y + h - 1), (368, 387, 175, 212))
+        tx, ty, tw, th = nodes['wifi.track']['bounds']
+        self.assertEqual(tx + tw - 1, 456)
+        self.assertEqual(nodes['wifi.thumb']['bounds'], [364, 175, 28, 38])
+        self.assertEqual(nodes['wifi.track']['background'], '#FF3E65FF')
+        self.assertEqual(nodes['wifi.thumb']['border'], {'color': '#FF000000', 'widths': [4, 0, 4, 0]})
+
+    def test_text_comes_from_the_inner_textblock(self):
+        header = self.pack.nodes['wifi.header']['text']
+        self.assertEqual((header['content'], header['font_family'], header['font_size'], header['font_weight']),
+                         ('Wi-Fi', 'Segoe WP', 20, 400))
+        self.assertEqual(header['foreground'], '#99FFFFFF')
+        label = self.pack.nodes['wifi.label']['text']
+        self.assertEqual((label['content'], label['font_family']), ('Off', 'Segoe WP Light'))
+        self.assertIsNotNone(label['baseline'])
+
+    def test_disabled_instance_has_effective_opacity(self):
+        self.assertAlmostEqual(self.pack.nodes['disabled.header']['opacity'], 0.3, places=4)
+
+    def test_clock_origin_is_first_touch_down(self):
+        self.assertEqual(self.pack.inputs[0], {'t_ms': 0.0, 'event': 'down', 'pointer': 0, 'x': 382.0, 'y': 167.0})
+        self.assertEqual(self.pack.inputs[-1]['event'], 'up')
+
+    def test_thumb_motion_is_measured_monotonic_and_linear_50ms(self):
+        rows = [r for r in self.pack.motion if r['node'] == 'wifi.thumb' and r['property'] == 'translate_x']
+        self.assertTrue(all(r['source'] == 'measured' for r in rows))
+        values = [r['value'] for r in rows]
+        self.assertEqual((values[0], values[-1]), (0.0, 69.0))
+        self.assertEqual(values, sorted(values))
+        moving = [r for r in rows if 0 < r['value'] < 69]
+        self.assertGreaterEqual(len(moving), 4)
+        start = moving[0]['t_ms'] - moving[0]['value'] / 69 * 50
+        for r in moving:
+            self.assertAlmostEqual(r['value'], 69 * (r['t_ms'] - start) / 50, delta=1.0)
+
+    def test_motion_rows_cover_every_tick_in_the_window(self):
+        times = sorted({r['t_ms'] for r in self.pack.motion})
+        self.assertLess(times[0], 0)
+        gaps = [b - a for a, b in zip(times, times[1:])]
+        self.assertLess(max(gaps), 40)
+
+    def test_unmapped_named_elements_are_listed(self):
+        unmapped = {u['native'] for u in self.pack.tree['unmapped']}
+        self.assertIn('Wifi/SwitchRoot', unmapped)
+
+    def test_missing_touch_down_is_a_tool_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / 'export'
+            shutil.copytree(DATA, copy)
+            (copy / 'probe_inputs.csv').write_text('t_ms,event,pointer,x,y\n', encoding='utf-8')
+            with self.assertRaises(ToolError):
+                native.convert(copy, self.component, 'wifi_tap', Path(tmp) / 'wifi_tap')
+
+    def test_fixture_source_hash_is_stable_and_sensitive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = Path(tmp) / 'fixture'
+            (fixture / 'bin').mkdir(parents=True)
+            (fixture / 'Page.cs').write_text('a', encoding='utf-8')
+            (fixture / 'bin' / 'out.dll').write_text('x', encoding='utf-8')
+            first = native.fixture_source_sha256(fixture, [])
+            (fixture / 'bin' / 'out.dll').write_text('y', encoding='utf-8')
+            self.assertEqual(first, native.fixture_source_sha256(fixture, []))
+            (fixture / 'Page.cs').write_text('b', encoding='utf-8')
+            self.assertNotEqual(first, native.fixture_source_sha256(fixture, []))
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -15,6 +15,14 @@ Native pilot `native-pilot-02` found that both revised inputs, (378,194)->(393,1
 
 Flutter currently uses source-template dimensions and a 50 ms exponential ease-out (`Curves.easeOutExpo`). The easing is wrong against both the source and the guest measurement; #84 corrects it through the wpfidelity testbench.
 
+## wpfidelity probe (#74)
+
+From #74 the fixture links `tools/wpfidelity/native/FidelityProbe.cs`, which dumps the named-element tree (bounds, brushes, borders, text and baselines) at the first touch-down and at exit, logs every transform and opacity change per rendering tick on the guest Stopwatch, and logs touches. Its existing `state.csv`, `inputs.csv` and `platform.txt` are unchanged.
+
+This changes the fixture build: evidence captured before #74 (`native-pilot-01`, `native-pilot-02` and the micro-controls release) came from the earlier, probe-less build. XAP builds are not byte-reproducible (each rebuild embeds a new assembly identity and timestamps; two consecutive builds gave `634acb2a...` and `9dbe9aba...`), so reference packs identify the fixture by `producer.fixture_source_sha256`, a stable hash of the fixture sources plus the linked probe, and record the deployed XAP's SHA-256 in `producer.xap_sha256` for traceability.
+
+First probe run (one Wi-Fi tap): rest-state `ThumbCenter` bounds x=368..387, y=175..212 and `SwitchBottom` right edge x=456 agree exactly with `native-pilot-01`. The guest accent is `#FF3E65FF`, read from `PhoneAccentColor` at runtime; the earlier pixel estimate was approximately `#3B5FFF`, and the WP 8.0 SDK Cobalt resource is `#FF0050EF`, so packs always carry the accent read on the guest.
+
 ## Focus presentation (batch-02)
 
 Native WP8 ToggleSwitch shows no rectangular focus border during touch
