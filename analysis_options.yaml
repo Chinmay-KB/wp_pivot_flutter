@@ -9,6 +9,8 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    # Separate Flutter web app with its own pubspec (wpfidelity Chrome target).
+    - tools/wpfidelity/flutter/web_harness/**
 include: package:flutter_lints/flutter.yaml
 
 # Flutter 3.22's compatible lint bundle enables these style-only rules. Keep
