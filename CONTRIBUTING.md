@@ -33,6 +33,14 @@ dry run unless explicitly passed `--publish`. Update `pubspec.yaml`, `CHANGELOG.
 and the example's path-dependency lock entry together. `.pubignore` keeps research
 and capture artifacts out of the archive; preserve their published provenance.
 
+### Fidelity testbench
+
+Changes to a control's look or motion are checked against the native Windows
+Phone control with `wpfidelity`. See [AGENTS.md](AGENTS.md) for the fix loop
+(`check`, `explain`, change, `check --baseline`). It is written for coding
+agents but works the same for people. The CLI interface is in
+[tools/wpfidelity/CONTRACT.md](tools/wpfidelity/CONTRACT.md).
+
 ### Git workflow
 
 ```

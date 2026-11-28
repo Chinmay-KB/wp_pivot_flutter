@@ -102,3 +102,6 @@ __pycache__/
 /CONTRIBUTING.md
 /CODE_OF_CONDUCT.md
 **/pubspec.lock
+/AGENTS.md
+/.claude/
+/.mcp.json
