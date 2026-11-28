@@ -146,6 +146,30 @@ class DiffTests(unittest.TestCase):
         self.assertEqual(out['findings'][0]['category'], 'structure')
         self.assertEqual(out['findings'][0]['kind'], 'missing_node')
 
+    def test_fields_missing_from_the_candidate_are_findings(self):
+        def edit(tree):
+            for n in tree['nodes']:
+                if n['id'] == 'wifi.track':
+                    n.pop('background')
+                if n['id'] == 'wifi.header':
+                    n.pop('text')
+        out = self.build(tree_edit=edit)
+        found = sorted((f['kind'], f['node'], f['property']) for f in out['findings'])
+        self.assertEqual(found, [('missing_field', 'wifi.header', 'text'), ('missing_field', 'wifi.track', 'background')])
+
+    def test_a_missing_node_scores_zero_for_all_its_checks(self):
+        from wpfidelity import scoring
+        def drop(tree):
+            tree['nodes'] = [n for n in tree['nodes'] if n['id'] != 'wifi.header']
+        def shift(tree):
+            for n in tree['nodes']:
+                if n['id'] == 'wifi.header':
+                    n['bounds'][0] += 3
+        broken = self.build(tree_edit=drop)['score']['raw']
+        self.tearDown(); self.setUp()
+        wrong = self.build(tree_edit=shift)['score']['raw']
+        self.assertLess(broken, wrong, 'losing a node must never score better than measuring it wrong')
+
     def test_disabled_opacity_is_one_colour_finding(self):
         def edit(tree):
             for n in tree['nodes']:
@@ -194,7 +218,7 @@ class DiffTests(unittest.TestCase):
         for name in SCENARIOS:
             candidate_from_reference(COMPONENT.packs_dir / name, self.root)
         scenario_args = [a for name in SCENARIOS for a in ('--scenario', name)]
-        obj, code = run(['diff', 'toggle-switch', '--candidate', str(self.root), *scenario_args])
+        obj, code = run(['diff', 'toggle-switch', '--candidate', str(self.root), '--pixels', 'off', *scenario_args])
         self.assertEqual(code, 0, obj)
         obj, code = run(['diff', 'toggle-switch', '--candidate', str(self.root / 'nope')])
         self.assertEqual((code, obj['error']['code']), (2, 'pack_missing'))

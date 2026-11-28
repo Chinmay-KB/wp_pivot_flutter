@@ -48,6 +48,7 @@ class StillResult:
     compared: int
     regions: list = field(default_factory=list)
     ink: list = field(default_factory=list)  # (node, expected bbox, actual bbox)
+    missing_ink: list = field(default_factory=list)  # nodes with ink natively but none in the candidate
 
 
 def _rect(b, pad=0):
@@ -175,6 +176,8 @@ def compare_still(scenario, t_ms, ref_png: Path, cand_png: Path, ref: Pack, cand
         eb = _ink_bbox(b, _rect(c['text'].get('line_bounds') or c['bounds'], INK_PAD), bg)
         if ea and eb:
             result.ink.append((node_id, ea, eb))
+        elif ea and not eb:
+            result.missing_ink.append(node_id)
     return result
 
 
@@ -192,6 +195,14 @@ def match_stills(ref: Pack, cand: Pack) -> list[tuple[float, Path, Path]]:
             continue
         out.append((rf['t_ms'], ref.path / rf['file'], cand.path / cf['file']))
     return out
+
+
+def unmatched_stills(ref: Pack, cand: Pack) -> list[float]:
+    """Reference still times with no candidate still (never silently skipped, #79)."""
+    if not ref.frames or not ref.frames['frames']:
+        return []
+    matched = {t for t, _, _ in match_stills(ref, cand)}
+    return [f['t_ms'] for f in ref.frames['frames'] if f['t_ms'] not in matched]
 
 
 def contact_sheet(results: list[StillResult], out: Path, crop_to: tuple | None = None) -> Path:

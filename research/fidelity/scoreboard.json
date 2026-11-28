@@ -1,8 +1,16 @@
 {
   "score_version": 1,
   "commit": "748a647",
-  "package": 97.68,
-  "missing": [],
+  "package": 12.21,
+  "missing": [
+    "application-bar",
+    "launcher",
+    "panorama",
+    "pivot",
+    "progress-bar",
+    "slider",
+    "tilt-effect"
+  ],
   "weights": {
     "motion": 30,
     "geometry": 25,

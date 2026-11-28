@@ -87,6 +87,11 @@ class ScoreTests(unittest.TestCase):
     def test_package_counts_missing_components_as_zero(self):
         self.assertEqual(scoring.package_score({'a': 100.0, 'b': None}), (50.0, ['b']))
 
+    def test_package_lists_every_shipped_control(self):
+        shipped = CONFIG['package']['components']
+        self.assertIn('toggle-switch', shipped)
+        self.assertGreaterEqual(len(shipped), 8)
+
     def test_weights_sum_to_100_and_version_is_set(self):
         self.assertEqual(sum(CONFIG['weights'].values()), 100)
         self.assertEqual(CONFIG['score_version'], 1)
