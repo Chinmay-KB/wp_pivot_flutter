@@ -1,0 +1,32 @@
+t_ms,event,detail
+359.7668,checked,Bluetooth
+388.4753,ready,7 tracked
+4135.7252,checked,Wifi
+5421.0451,unchecked,Wifi
+6741.8106,checked,Wifi
+8066.7589,unchecked,Wifi
+9377.8775,checked,Wifi
+10669.8557,unchecked,Wifi
+11961.1279,unchecked,Bluetooth
+13282.9595,checked,Bluetooth
+14604.6703,play,SeekStory free run
+16545.6188,play,SeekStory free run
+18434.7474,nocache,6 cleared
+19343.2650,checked,Wifi
+20664.2745,unchecked,Wifi
+21953.6335,checked,Wifi
+23246.1040,unchecked,Wifi
+24581.9249,seek_begin_pause,
+24582.0168,seek,Seek 0
+25643.2805,seek,Seek 100
+26692.8546,seek,Seek 250
+27715.7576,seek,Seek 500
+28726.8056,seek,Seek 750
+29755.0257,seek,Seek 1000
+30814.9481,seek,SeekAlignedToLastTick 0
+31858.0421,seek,SeekAlignedToLastTick 100
+32887.3781,seek,SeekAlignedToLastTick 250
+33940.7375,seek,SeekAlignedToLastTick 500
+34984.6362,seek,SeekAlignedToLastTick 750
+36022.7919,seek,SeekAlignedToLastTick 1000
+37070.9719,state_seek,CheckStates.Checked: ok state=Stopped; 
