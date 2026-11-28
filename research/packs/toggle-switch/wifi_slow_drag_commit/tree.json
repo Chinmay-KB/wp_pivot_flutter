@@ -1,0 +1,562 @@
+{
+  "schema_version": 1,
+  "nodes": [
+    {
+      "id": "wifi.root",
+      "native": "Wifi/Wifi",
+      "type": "ToggleSwitch",
+      "bounds": [
+        12,
+        144,
+        456,
+        111
+      ],
+      "opacity": 1,
+      "visible": true
+    },
+    {
+      "id": "wifi.header",
+      "native": "Wifi/Header",
+      "type": "ContentControl",
+      "bounds": [
+        23,
+        149,
+        47,
+        27
+      ],
+      "opacity": 1,
+      "visible": true,
+      "text": {
+        "content": "Wi-Fi",
+        "font_family": "Segoe WP",
+        "font_size": 20,
+        "font_weight": 400,
+        "foreground": "#99FFFFFF",
+        "baseline": 170.5833,
+        "line_bounds": [
+          23,
+          149,
+          46.13,
+          26.6
+        ]
+      }
+    },
+    {
+      "id": "wifi.label",
+      "native": "Wifi/Content",
+      "type": "ContentControl",
+      "bounds": [
+        23,
+        177,
+        43,
+        43
+      ],
+      "opacity": 1,
+      "visible": true,
+      "text": {
+        "content": "Off",
+        "font_family": "Segoe WP Light",
+        "font_size": 32,
+        "font_weight": 400,
+        "foreground": "#FFFFFFFF",
+        "baseline": 211.53,
+        "line_bounds": [
+          23,
+          177,
+          42.0133,
+          42.5633
+        ]
+      }
+    },
+    {
+      "id": "wifi.track",
+      "native": "Wifi/SwitchBottom",
+      "type": "Grid",
+      "bounds": [
+        368,
+        177,
+        89,
+        34
+      ],
+      "opacity": 1,
+      "visible": true,
+      "background": "#FF3E65FF"
+    },
+    {
+      "id": "wifi.gutter",
+      "native": "Wifi/SwitchBackground",
+      "type": "Rectangle",
+      "bounds": [
+        374,
+        184,
+        77,
+        20
+      ],
+      "opacity": 1,
+      "visible": true,
+      "transform": {
+        "translate_x": 0,
+        "translate_y": 0,
+        "scale_x": 1,
+        "scale_y": 1,
+        "rotate": 0
+      },
+      "fill": "#FF000000"
+    },
+    {
+      "id": "wifi.thumb",
+      "native": "Wifi/SwitchThumb",
+      "type": "Border",
+      "bounds": [
+        364,
+        175,
+        28,
+        38
+      ],
+      "opacity": 1,
+      "visible": true,
+      "transform": {
+        "translate_x": 0,
+        "translate_y": 0,
+        "scale_x": 1,
+        "scale_y": 1,
+        "rotate": 0
+      },
+      "border": {
+        "color": "#FF000000",
+        "widths": [
+          4,
+          0,
+          4,
+          0
+        ]
+      }
+    },
+    {
+      "id": "wifi.thumb_center",
+      "native": "Wifi/ThumbCenter",
+      "type": "Border",
+      "bounds": [
+        368,
+        175,
+        20,
+        38
+      ],
+      "opacity": 1,
+      "visible": true,
+      "background": "#FFFFFFFF"
+    },
+    {
+      "id": "bluetooth.root",
+      "native": "Bluetooth/Bluetooth",
+      "type": "ToggleSwitch",
+      "bounds": [
+        12,
+        255,
+        456,
+        111
+      ],
+      "opacity": 1,
+      "visible": true
+    },
+    {
+      "id": "bluetooth.header",
+      "native": "Bluetooth/Header",
+      "type": "ContentControl",
+      "bounds": [
+        23,
+        260,
+        87,
+        27
+      ],
+      "opacity": 1,
+      "visible": true,
+      "text": {
+        "content": "Bluetooth",
+        "font_family": "Segoe WP",
+        "font_size": 20,
+        "font_weight": 400,
+        "foreground": "#99FFFFFF",
+        "baseline": 281.5833,
+        "line_bounds": [
+          23,
+          260,
+          86.2433,
+          26.6
+        ]
+      }
+    },
+    {
+      "id": "bluetooth.label",
+      "native": "Bluetooth/Content",
+      "type": "ContentControl",
+      "bounds": [
+        23,
+        288,
+        42,
+        43
+      ],
+      "opacity": 1,
+      "visible": true,
+      "text": {
+        "content": "On",
+        "font_family": "Segoe WP Light",
+        "font_size": 32,
+        "font_weight": 400,
+        "foreground": "#FFFFFFFF",
+        "baseline": 322.53,
+        "line_bounds": [
+          23,
+          288,
+          41.4867,
+          42.5633
+        ]
+      }
+    },
+    {
+      "id": "bluetooth.track",
+      "native": "Bluetooth/SwitchBottom",
+      "type": "Grid",
+      "bounds": [
+        368,
+        288,
+        89,
+        34
+      ],
+      "opacity": 1,
+      "visible": true,
+      "background": "#FF3E65FF"
+    },
+    {
+      "id": "bluetooth.gutter",
+      "native": "Bluetooth/SwitchBackground",
+      "type": "Rectangle",
+      "bounds": [
+        443,
+        295,
+        77,
+        20
+      ],
+      "opacity": 1,
+      "visible": true,
+      "transform": {
+        "translate_x": 69,
+        "translate_y": 0,
+        "scale_x": 1,
+        "scale_y": 1,
+        "rotate": 0
+      },
+      "fill": "#FF000000"
+    },
+    {
+      "id": "bluetooth.thumb",
+      "native": "Bluetooth/SwitchThumb",
+      "type": "Border",
+      "bounds": [
+        433,
+        286,
+        28,
+        38
+      ],
+      "opacity": 1,
+      "visible": true,
+      "transform": {
+        "translate_x": 69,
+        "translate_y": 0,
+        "scale_x": 1,
+        "scale_y": 1,
+        "rotate": 0
+      },
+      "border": {
+        "color": "#FF000000",
+        "widths": [
+          4,
+          0,
+          4,
+          0
+        ]
+      }
+    },
+    {
+      "id": "bluetooth.thumb_center",
+      "native": "Bluetooth/ThumbCenter",
+      "type": "Border",
+      "bounds": [
+        437,
+        286,
+        20,
+        38
+      ],
+      "opacity": 1,
+      "visible": true,
+      "background": "#FFFFFFFF"
+    },
+    {
+      "id": "disabled.root",
+      "native": "Disabled/Disabled",
+      "type": "ToggleSwitch",
+      "bounds": [
+        12,
+        366,
+        456,
+        111
+      ],
+      "opacity": 1,
+      "visible": true
+    },
+    {
+      "id": "disabled.header",
+      "native": "Disabled/Header",
+      "type": "ContentControl",
+      "bounds": [
+        23,
+        371,
+        77,
+        27
+      ],
+      "opacity": 0.3,
+      "visible": true,
+      "text": {
+        "content": "Disabled",
+        "font_family": "Segoe WP",
+        "font_size": 20,
+        "font_weight": 400,
+        "foreground": "#99FFFFFF",
+        "baseline": 392.5833,
+        "line_bounds": [
+          23,
+          371,
+          76.3667,
+          26.6
+        ]
+      }
+    },
+    {
+      "id": "disabled.label",
+      "native": "Disabled/Content",
+      "type": "ContentControl",
+      "bounds": [
+        23,
+        399,
+        42,
+        43
+      ],
+      "opacity": 0.3,
+      "visible": true,
+      "text": {
+        "content": "On",
+        "font_family": "Segoe WP Light",
+        "font_size": 32,
+        "font_weight": 400,
+        "foreground": "#FFFFFFFF",
+        "baseline": 433.53,
+        "line_bounds": [
+          23,
+          399,
+          41.4867,
+          42.5633
+        ]
+      }
+    },
+    {
+      "id": "disabled.track",
+      "native": "Disabled/SwitchBottom",
+      "type": "Grid",
+      "bounds": [
+        368,
+        399,
+        89,
+        34
+      ],
+      "opacity": 0.3,
+      "visible": true,
+      "background": "#FFFFFFFF"
+    },
+    {
+      "id": "disabled.gutter",
+      "native": "Disabled/SwitchBackground",
+      "type": "Rectangle",
+      "bounds": [
+        443,
+        406,
+        77,
+        20
+      ],
+      "opacity": 0.3,
+      "visible": true,
+      "transform": {
+        "translate_x": 69,
+        "translate_y": 0,
+        "scale_x": 1,
+        "scale_y": 1,
+        "rotate": 0
+      },
+      "fill": "#FF000000"
+    },
+    {
+      "id": "disabled.thumb",
+      "native": "Disabled/SwitchThumb",
+      "type": "Border",
+      "bounds": [
+        433,
+        397,
+        28,
+        38
+      ],
+      "opacity": 0.3,
+      "visible": true,
+      "transform": {
+        "translate_x": 69,
+        "translate_y": 0,
+        "scale_x": 1,
+        "scale_y": 1,
+        "rotate": 0
+      },
+      "border": {
+        "color": "#FF000000",
+        "widths": [
+          4,
+          0,
+          4,
+          0
+        ]
+      }
+    },
+    {
+      "id": "disabled.thumb_center",
+      "native": "Disabled/ThumbCenter",
+      "type": "Border",
+      "bounds": [
+        437,
+        397,
+        20,
+        38
+      ],
+      "opacity": 0.3,
+      "visible": true,
+      "background": "#FFFFFFFF"
+    }
+  ],
+  "unmapped": [
+    {
+      "native": "Wifi/Switch",
+      "type": "ToggleSwitchButton",
+      "bounds": [
+        344,
+        146,
+        136,
+        95
+      ]
+    },
+    {
+      "native": "Wifi/Root",
+      "type": "Border",
+      "bounds": [
+        344,
+        146,
+        136,
+        95
+      ]
+    },
+    {
+      "native": "Wifi/SwitchRoot",
+      "type": "Grid",
+      "bounds": [
+        344,
+        146,
+        136,
+        95
+      ]
+    },
+    {
+      "native": "Wifi/SwitchTrack",
+      "type": "Grid",
+      "bounds": [
+        368,
+        146,
+        89,
+        95
+      ]
+    },
+    {
+      "native": "Bluetooth/Switch",
+      "type": "ToggleSwitchButton",
+      "bounds": [
+        344,
+        257,
+        136,
+        95
+      ]
+    },
+    {
+      "native": "Bluetooth/Root",
+      "type": "Border",
+      "bounds": [
+        344,
+        257,
+        136,
+        95
+      ]
+    },
+    {
+      "native": "Bluetooth/SwitchRoot",
+      "type": "Grid",
+      "bounds": [
+        344,
+        257,
+        136,
+        95
+      ]
+    },
+    {
+      "native": "Bluetooth/SwitchTrack",
+      "type": "Grid",
+      "bounds": [
+        368,
+        257,
+        89,
+        95
+      ]
+    },
+    {
+      "native": "Disabled/Switch",
+      "type": "ToggleSwitchButton",
+      "bounds": [
+        344,
+        368,
+        136,
+        95
+      ]
+    },
+    {
+      "native": "Disabled/Root",
+      "type": "Border",
+      "bounds": [
+        344,
+        368,
+        136,
+        95
+      ]
+    },
+    {
+      "native": "Disabled/SwitchRoot",
+      "type": "Grid",
+      "bounds": [
+        344,
+        368,
+        136,
+        95
+      ]
+    },
+    {
+      "native": "Disabled/SwitchTrack",
+      "type": "Grid",
+      "bounds": [
+        368,
+        368,
+        89,
+        95
+      ]
+    }
+  ]
+}

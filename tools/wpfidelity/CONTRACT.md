@@ -233,19 +233,40 @@ a note, not a failure: exit code 0.
 ### `capture` (Windows, WP SDK, Glance and emulator only)
 
 ```text
-wpfidelity capture COMPONENT [--scenario ID] [--glance-app PATH] [--out ROOT] [--repeat N]
+wpfidelity capture COMPONENT [--scenario ID] [--glance-app PATH] [--msbuild EXE] [--out ROOT]
+                   [--repeat N] [--replace] [--skip-build] [--keep-runs DIR]
 ```
+
+Builds the fixture (`<fixture>/build.ps1`), deploys it, and for each scenario
+in the fixture's `scenarios.json`:
+1. Launches the app and waits for rest (two identical consecutive screenshots, not a fixed sleep).
+2. Runs the actions, waits for rest again, then sends Back. Back makes the probe save.
+3. Exports isolated storage with ISETool and converts it with `wpfidelity.native`.
+4. Adds the before and after stills (`frames/`, git-ignored) and validates.
+
+Existing packs are kept unless `--replace` is given. With `--repeat N` the
+first run is kept and the others are compared with it.
 
 ```json
 {"command": "capture", "ok": true, "component": "toggle-switch",
  "packs": [{"scenario": "wifi_tap", "path": "C:/.../research/packs/toggle-switch/wifi_tap",
-            "valid": true, "motion_rows": 412, "frames": 6,
-            "repeat": {"runs": 2, "tree_identical": true, "motion_max_delta_px": 0.0}}],
- "xap_sha256": "..."}
+            "valid": true, "motion_rows": 132, "frames": 2, "truncated": false,
+            "repeat": {"runs": 2, "tree_identical": true, "motion_max_delta_px": 0.0,
+                       "onset_delta_ms": 17.5, "input_max_delta_px": 0.0, "motion_within_tolerance": true}}],
+ "xap": "C:/.../ToggleSwitchReference.xap", "xap_sha256": "...",
+ "notes": [{"code": "frames_local_only", "message": "..."}], "elapsed_ms": 46298.3}
 ```
 
-Refuses with `environment` if the emulator is not ready or another bridge
-process is attached.
+Motion comparison (here and in `diff`) aligns the onsets of the two curves,
+because native motion starts on the first rendering tick after the input and
+so jitters by up to a frame. It reports that onset difference separately
+(`onset_delta_ms`). The pointwise error at each sample is its distance outside
+the other curve's bracketing samples. `input_max_delta_px` shows how far the
+injected input paths differed: drags are paced by host timers, so a drag can
+only repeat as well as its input does.
+
+Refuses with `environment` if Glance is missing, the emulator is not ready,
+or another bridge process is attached.
 
 ### `render`
 

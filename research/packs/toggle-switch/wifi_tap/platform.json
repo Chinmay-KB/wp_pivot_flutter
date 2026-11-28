@@ -1,0 +1,17 @@
+{
+  "probe_version": 1,
+  "os": "Microsoft Windows NT 8.10.12358.0",
+  "toolkit": "Microsoft.Phone.Controls.Toolkit, Version=8.0.1.0, Culture=neutral, PublicKeyToken=b772ad94eb9ca604",
+  "viewport": [
+    480,
+    800
+  ],
+  "theme": "dark",
+  "accent": "#FF3E65FF",
+  "stopwatch_frequency": 10000000,
+  "tracked": 33,
+  "rows": 177,
+  "row_cap": 200000,
+  "truncated": false,
+  "saved_at_ms": 2964.427
+}
