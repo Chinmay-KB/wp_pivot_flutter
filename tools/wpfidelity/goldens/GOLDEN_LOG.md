@@ -5,13 +5,13 @@ Every `wpfidelity golden update`, newest last. Regression goldens are Flutter ou
 ## 2026-11-28 toggle-switch (tester)
 
 - Reason: Initial regression goldens for the toggle switch after #84 (Selawik, both targets).
-- Commit: 6789580
+- Commit: widget code as of #84 (748a647), recorded on branch fidelity/88-goldens
 - Scenarios: bluetooth_tap, wifi_slow_drag_cancel, wifi_slow_drag_commit, wifi_tap
 - Versions: flutter 3.47.1, font selawik-fallback, wpfidelity 0.1.0
 
 ## 2026-11-28 toggle-switch (chrome)
 
 - Reason: Initial regression goldens for the toggle switch after #84 (Selawik, both targets).
-- Commit: 6789580
+- Commit: widget code as of #84 (748a647), recorded on branch fidelity/88-goldens
 - Scenarios: bluetooth_tap, wifi_slow_drag_cancel, wifi_slow_drag_commit, wifi_tap
 - Versions: flutter 3.47.1, chrome 158.0.8127.88, renderer canvaskit, font selawik-fallback, wpfidelity 0.1.0
