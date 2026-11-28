@@ -18,6 +18,31 @@ python -m wpfidelity doctor
 python -m wpfidelity check toggle-switch
 ```
 
+For the fix loop agents and people follow, see [AGENTS.md](../../AGENTS.md).
+
+## What is here
+
+| command | does | needs |
+|---|---|---|
+| `doctor`, `list` | what works on this machine; components, scenarios, pack status | Python |
+| `check` | `render` + `diff` (+ pixel diff); `--baseline REF` shows only what changed | Flutter |
+| `diff`, `explain` | ranked findings; one finding's crops, spec provenance and Dart line | Flutter, Pillow |
+| `render --target tester\|chrome\|all` | Flutter candidate packs: headless `flutter test`, or real CanvasKit in pinned headless Chrome | Flutter (+ Chrome, auto-installed) |
+| `golden check\|update` | Flutter's own regression goldens: numeric data and frame strips | Flutter |
+| `score` | the fidelity score and scoreboard (`research/fidelity/`) | Flutter |
+| `spec` | expected values from Toolkit and SDK XAML | Python (+ local WP SDK) |
+| `capture` | native reference packs from the emulator | Windows, WP SDK, Glance, emulator |
+
+Source layout:
+- `wpfidelity/`: the CLI.
+- `schema/`: the pack format.
+- `components/<id>/`: the node map, tolerances and scene for each component.
+- `native/`: the C# probe.
+- `flutter/`: the Dart probe, the `flutter test` entry point and the Chrome
+  web harness.
+- `goldens/`: regression goldens.
+- `spikes/`: findings from #69, #70 and #86.
+
 ## Pack storage policy
 
 This policy (#73, extending the media policy in #9) makes the testbench work
