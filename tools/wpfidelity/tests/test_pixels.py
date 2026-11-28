@@ -153,6 +153,7 @@ class ExplainTests(unittest.TestCase):
         from wpfidelity import components
         loc = explain.dart_location(components.load('toggle-switch'), 'thumb')
         self.assertIn("'toggle.thumb'", loc['adapter']['text'])
+        self.assertTrue(any('trackRightInset' in line for line in loc['geometry']['context']))
 
 
 if __name__ == '__main__':

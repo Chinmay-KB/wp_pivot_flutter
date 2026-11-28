@@ -75,7 +75,16 @@ def dart_location(component, part: str) -> dict:
         scene = repo / 'tools' / 'wpfidelity' / 'components' / component.id / 'scene.dart'
         out['adapter'] = source_location(repo, [scene], f"'{name}'")
         out['note'] = ('The adapter reads painted geometry from the widget\'s painter getters; change the widget '
-                       '(geometry constants or the painter), never the adapter, to fix a finding.')
+                       '(geometry constants, layout or the painter), never the adapter, to fix a finding.')
+        # Point at what to change: the widget's geometry constants, with context.
+        if widget.is_file():
+            lines = widget.read_text(encoding='utf-8').splitlines()
+            start = next((i for i, line in enumerate(lines) if re.match(r'class \w*Geometry\b', line)), None)
+            if start is not None:
+                end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith('}')), len(lines) - 1)
+                out['geometry'] = {'file': component.meta.get('widget'), 'line': start + 1,
+                                   'context': [f'{i + 1}: {lines[i]}' for i in range(start, end + 1)
+                                               if i == start or 'static const' in lines[i]]}
     else:
         out['root'] = source_location(repo, [widget], 'class ') if widget.is_file() else None
     return out

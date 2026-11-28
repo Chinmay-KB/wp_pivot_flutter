@@ -50,13 +50,28 @@ never need the emulator to check or fix a widget.
    value's source (Toolkit/SDK XAML, with element and attribute); and the
    **Dart file and line** to change.
 3. **Change the widget** (`lib/src/...`). Fix the cause, not the symptom: one
-   finding with many occurrences is usually one constant.
+   finding with many occurrences is usually one constant. **Fix structure and
+   geometry first, then re-check before chasing pixels**: pixel `region`
+   findings are usually the visible side effect of a geometry finding (a 2 px
+   offset shows up as thin strips at both edges of the part). For painted parts
+   (`flutter: adapter:` in the map), `explain` lists the widget's geometry
+   constants; the layout code that positions them is in the same file.
 4. **Check again.** Repeat until `ok` is true.
 5. **Prove you changed nothing else.**
-   `python -m wpfidelity check <component> --baseline origin/master` lists
-   only the findings your change added, removed or changed.
-6. Before opening a PR, run `flutter analyze`, `flutter test` and
-   `python -m unittest discover -s tools/wpfidelity -p "test_*.py"`.
+   `python -m wpfidelity check <component> --baseline <ref>` lists only the
+   findings that differ between `<ref>` and your working tree: added, removed
+   or changed. Use `origin/master` to show your branch's net effect. For a
+   refactor that must not change rendering, compare against the commit before
+   it: zero changes is the proof.
+6. Always finish with `flutter analyze`, `flutter test` and
+   `python -m unittest discover -s tools/wpfidelity -p "test_*.py"`, whether or
+   not you open a PR.
+
+**Reading the summary.** `ok` and the exit code count only unwaived, verified
+findings. `checks.passed` is lower than `checks.total` when waived findings
+exist: a waiver excuses the finding, it does not make the check pass. One
+waiver in `tolerances.toml` can cover several findings (for example a drag's
+tracking and its duration).
 
 ## Stop conditions
 
