@@ -19,7 +19,8 @@ def configure(parser):
     parser.add_argument('--out', help='directory for the candidate packs (must not exist); default a fresh temp dir')
 
 
-def render(component: components.Component, scenarios: list[str] | None, target: str, out: Path | None) -> dict:
+def render(component: components.Component, scenarios: list[str] | None, target: str, out: Path | None,
+           project: Path | None = None) -> dict:
     """Render candidates; returns the command's JSON fields (without ok)."""
     if target != 'tester':
         raise ToolError('not_implemented', f'--target {target} is not implemented yet (tracked in #87).', issue=87)
@@ -40,7 +41,8 @@ def render(component: components.Component, scenarios: list[str] | None, target:
     cfg = component.cfg
     exe = flutter.executable(cfg.machine.get('flutter'))
     raw = out / '.raw'
-    flutter.run_probe(component, [(r.name, r) for r in references], raw, flutter=exe, segoe_dir=cfg.machine.get('segoe_wp_dir'))
+    flutter.run_probe(component, [(r.name, r) for r in references], raw, flutter=exe,
+                      segoe_dir=cfg.machine.get('segoe_wp_dir'), project=project)
     version = flutter.version(exe)
     candidates, fonts = [], set()
     for ref in references:
