@@ -110,6 +110,7 @@ def run(args):
             continue
         fields = check_component(component, args.scenario, target, args.max_findings * 10, args.pixels, args.candidate)
         results.append({'component': cid, 'target': target, 'ok': fields['ok'], 'counts': fields['counts'],
+                        'score': fields['score']['score'], 'score_version': fields['score']['score_version'],
                         'checks': fields['checks'], 'pixels': fields['pixels'], 'font': fields['font'],
                         'candidate': fields['candidate']})
         findings += fields['findings']

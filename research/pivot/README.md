@@ -37,8 +37,11 @@ mismatches separately. The revised resting page bar matches native x/y/width
 24/165/432, versus the baseline's 16/134/448. Moving-page position MAE decreases
 from 313.0 to 32.2 px for the header tap, 158.6 to 4.7 px for the committed drag,
 and 305.3 to 16.1 px for previous wrapping in the `improved-02` pilot comparison.
-These are image-sampling comparisons with timing uncertainty, not a single
-fidelity percentage or proof of native display latency.
+These are image-sampling comparisons with timing uncertainty, not proof of
+native display latency. Pivot is not yet in the wpfidelity fidelity score
+([scoreboard](../fidelity/SCOREBOARD.md), #89), which comes with #85. That
+score measures agreement with the emulator reference for captured scenarios,
+not hardware latency.
 
 ## Sources and provenance
 

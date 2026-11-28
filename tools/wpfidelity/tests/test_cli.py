@@ -26,7 +26,7 @@ ARGV = {
     'check': ['check', 'no-such-component'],
     'explain': ['explain', 'toggle-switch/wifi_tap/wifi.thumb/x', '--candidate', 'no-such-dir'],
     'golden': ['golden', 'check', 'no-such-component'],
-    'score': ['score', 'toggle-switch'],
+    'score': ['score', 'no-such-component'],
 }
 
 

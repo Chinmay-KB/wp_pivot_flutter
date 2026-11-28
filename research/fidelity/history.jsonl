@@ -1,0 +1,2 @@
+{"date": "2026-11-28", "commit": "28c3cd2", "score_version": 1, "package": 60.72, "baseline_of": "748a647", "rows": [{"component": "toggle-switch", "target": "tester", "score": 60.72}]}
+{"date": "2026-11-28", "commit": "748a647", "score_version": 1, "package": 97.73, "rows": [{"component": "toggle-switch", "target": "tester", "score": 97.73}]}

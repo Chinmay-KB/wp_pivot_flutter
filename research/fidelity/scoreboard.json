@@ -1,0 +1,106 @@
+{
+  "score_version": 1,
+  "commit": "748a647",
+  "package": 97.68,
+  "missing": [],
+  "weights": {
+    "motion": 30,
+    "geometry": 25,
+    "colour": 15,
+    "typography": 15,
+    "pixels": 15
+  },
+  "spans": {
+    "px": 8.0,
+    "ms": 100.0,
+    "levels": 32.0,
+    "pixel_fraction": 0.05,
+    "opacity": 0.25,
+    "scale": 0.1,
+    "deg": 10.0,
+    "weight": 300.0,
+    "none": 1.0
+  },
+  "rows": [
+    {
+      "component": "toggle-switch",
+      "target": "tester",
+      "score": 97.73,
+      "categories": {
+        "motion": {
+          "score": 0.924269,
+          "checks": 32,
+          "failing": 4,
+          "weight": 30
+        },
+        "geometry": {
+          "score": 1.0,
+          "checks": 216,
+          "failing": 0,
+          "weight": 25
+        },
+        "colour": {
+          "score": 1.0,
+          "checks": 60,
+          "failing": 0,
+          "weight": 15
+        },
+        "typography": {
+          "score": 1.0,
+          "checks": 240,
+          "failing": 0,
+          "weight": 15
+        },
+        "pixels": {
+          "score": 1.0,
+          "checks": 8,
+          "failing": 0,
+          "weight": 15
+        }
+      },
+      "all_within_tolerance": false,
+      "verified_typography": true,
+      "font": "segoe-wp"
+    },
+    {
+      "component": "toggle-switch",
+      "target": "chrome",
+      "score": 97.68,
+      "categories": {
+        "motion": {
+          "score": 0.924269,
+          "checks": 32,
+          "failing": 4,
+          "weight": 30
+        },
+        "geometry": {
+          "score": 1.0,
+          "checks": 216,
+          "failing": 0,
+          "weight": 25
+        },
+        "colour": {
+          "score": 1.0,
+          "checks": 60,
+          "failing": 0,
+          "weight": 15
+        },
+        "typography": {
+          "score": 0.996875,
+          "checks": 240,
+          "failing": 6,
+          "weight": 15
+        },
+        "pixels": {
+          "score": 1.0,
+          "checks": 8,
+          "failing": 0,
+          "weight": 15
+        }
+      },
+      "all_within_tolerance": false,
+      "verified_typography": true,
+      "font": "segoe-wp"
+    }
+  ]
+}

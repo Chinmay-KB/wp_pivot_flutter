@@ -1,0 +1,34 @@
+# wpfidelity fidelity score (#89). Changing any value here bumps score_version.
+# Version 1 was frozen before tuning any widget against it.
+score_version = 1
+
+# Category weights (sum 100). Component score = weighted mean of category
+# means x 100, over the categories that are verified.
+[weights]
+motion = 30
+geometry = 25
+colour = 15
+typography = 15
+pixels = 15
+
+# A check scores 1 within tolerance, falling linearly to 0 at tolerance + span.
+# Spans are in the check's unit.
+[spans]
+px = 8.0              # geometry and motion position, text bounds and baselines
+ms = 100.0            # motion duration and start delay
+levels = 32.0         # sRGB channel levels
+pixel_fraction = 0.05 # differing pixels as a fraction of the compared area
+opacity = 0.25
+scale = 0.1
+deg = 10.0
+weight = 300.0        # font weight
+none = 1.0            # equality checks (content, presence): 1 or 0
+
+# Which diff category feeds which score category.
+[categories]
+structure = "geometry"
+geometry = "geometry"
+motion = "motion"
+colour = "colour"
+text = "typography"
+pixels = "pixels"
