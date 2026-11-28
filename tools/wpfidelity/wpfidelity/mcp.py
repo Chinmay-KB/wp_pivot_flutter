@@ -68,16 +68,23 @@ TOOLS = {
     'fidelity_golden': ('golden', "Check or update Flutter's own regression goldens (not the native reference).",
                         {'action': {'type': 'string', 'enum': ['check', 'update']}, 'component': COMPONENT,
                          'all': {'type': 'boolean'}, 'target': TARGET, 'reason': S}, ['action']),
+    'fidelity_study': ('study', 'Evidence-study tools behind the published research (tools/wpfidelity/studies): '
+                       'action list, run (a study script with args) or test (its unit tests).',
+                       {'action': {'type': 'string', 'enum': ['list', 'run', 'test']}, 'study': S, 'script': S,
+                        'python': {'type': 'string', 'description': 'interpreter with the study dependencies'},
+                        'args': {'type': 'array', 'items': S, 'description': 'arguments passed to the script'}},
+                       ['action']),
     'fidelity_score': ('score', 'Deterministic fidelity score per category, component and package.',
                        {'component': COMPONENT, 'all': {'type': 'boolean'}, 'target': TARGET,
                         'baseline': {'type': 'string'}}, []),
 }
 FLAGS = {'all': '--all', 'scenario': '--scenario', 'target': '--target', 'max_findings': '--max-findings',
          'baseline': '--baseline', 'candidate': '--candidate', 'pixels': '--pixels', 'repeat': '--repeat',
-         'replace': '--replace', 'glance_app': '--glance-app', 'probe_emulator': '--probe-emulator', 'reason': '--reason'}
+         'replace': '--replace', 'glance_app': '--glance-app', 'python': '--python', 'probe_emulator': '--probe-emulator', 'reason': '--reason'}
 POSITIONAL = {'doctor': [], 'list': ['component'], 'check': ['component'], 'explain': ['finding_id'],
               'diff': ['component'], 'render': ['component'], 'capture': ['component'], 'spec': ['component'],
-              'validate': ['pack'], 'golden': ['action', 'component'], 'score': ['component']}
+              'validate': ['pack'], 'golden': ['action', 'component'], 'score': ['component'],
+              'study': ['action', 'study', 'script']}
 
 
 def argv_for(tool: str, arguments: dict) -> list[str]:
@@ -89,11 +96,13 @@ def argv_for(tool: str, arguments: dict) -> list[str]:
     if unknown:
         raise ValueError(f'unknown argument(s) {sorted(unknown)}')
     argv = [command]
+    if command == 'study' and arguments.get('python'):
+        argv += ['--python', str(arguments['python'])]  # before the positionals: the script's args take the rest
     for name in POSITIONAL[command]:
         if arguments.get(name) is not None:
             argv.append(str(arguments[name]))
     for name, value in arguments.items():
-        if name in POSITIONAL[command] or value is None:
+        if name in POSITIONAL[command] or value is None or (command == 'study' and name in ('args', 'python')):
             continue
         flag = FLAGS[name]
         if isinstance(value, bool):
@@ -104,6 +113,8 @@ def argv_for(tool: str, arguments: dict) -> list[str]:
                 argv += [flag, str(item)]
         else:
             argv += [flag, str(value)]
+    if command == 'study' and arguments.get('args'):
+        argv += ['--', *map(str, arguments['args'])]
     return argv
 
 

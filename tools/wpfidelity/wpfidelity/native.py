@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from . import __version__, pack
@@ -29,15 +30,42 @@ def find_export(directory: Path) -> Path:
     raise ToolError('pack_invalid', f'No probe export (probe_platform.json) under {directory}', path=str(directory))
 
 
+# Linked files are hashed by content (below), so where a project file says they live is a
+# location, not source. Hash every such reference with the spelling the first packs were
+# captured with, so moving the fixture or the probe never marks packs stale.
+_LINK_INCLUDE = re.compile(rb'Include="[^"]*?([^"\\/]+\.cs)"')
+
+
+def _source_bytes(path: Path) -> bytes:
+    """Text in the form the packs were first hashed from (a Windows checkout: CRLF), so a
+    Linux checkout, an eol attribute or a move to a path with other attributes hashes alike."""
+    data = path.read_bytes()
+    if b'\0' in data:   # binary (images): exact bytes
+        return data
+    return data.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+
+
+def _file_sha256(path: Path, linked_names: set[bytes]) -> str:
+    data = _source_bytes(path)
+    if path.suffix == '.csproj':
+        data = _LINK_INCLUDE.sub(lambda m: b'Include="..\\wpfidelity\\native\\' + m.group(1) + b'"'
+                                 if m.group(1) in linked_names else m.group(0), data)
+    return hashlib.sha256(data).hexdigest()
+
+
 def fixture_source_sha256(fixture: Path, linked: list[Path]) -> str:
-    """Stable hash of a fixture's source: every file except build outputs, plus linked files."""
+    """Stable hash of a fixture's source: every file except build outputs, plus linked files.
+
+    Line endings and project references to linked files are hashed in one canonical form,
+    so the checkout's OS, moving the fixture, or moving the probe does not change the hash."""
     digest = hashlib.sha256()
+    names = {f.name.encode() for f in linked}
     files = [f for f in sorted(fixture.rglob('*')) if f.is_file()
              and not SOURCE_EXCLUDE.intersection(f.relative_to(fixture).parts)]
     for f in files:
-        digest.update(f.relative_to(fixture).as_posix().encode() + b'\0' + pack.sha256_file(f).encode() + b'\n')
+        digest.update(f.relative_to(fixture).as_posix().encode() + b'\0' + _file_sha256(f, names).encode() + b'\n')
     for f in linked:
-        digest.update(b'linked/' + f.name.encode() + b'\0' + pack.sha256_file(f).encode() + b'\n')
+        digest.update(b'linked/' + f.name.encode() + b'\0' + hashlib.sha256(_source_bytes(f)).hexdigest().encode() + b'\n')
     return digest.hexdigest()
 
 

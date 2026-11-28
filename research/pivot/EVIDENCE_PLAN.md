@@ -24,10 +24,10 @@ interchangeable label for emulator footage.
 
 ## What exists, and what is not yet established
 
-- Reference scene: `tools/native_pivot/`, with four differently colored pages and
+- Reference scene: `tools/wpfidelity/fixtures/native_pivot/`, with four differently colored pages and
   passive input/element-position logging.
-- Capture runner and initial seven scenarios: `tools/capture/record_native.py`
-  and `tools/capture/pivot_scenarios.json`.
+- Capture runner and initial seven scenarios: `tools/wpfidelity/studies/capture/record_native.py`
+  and `tools/wpfidelity/studies/capture/pivot_scenarios.json`.
 - Local native collections already contain 27 motion trials: three pilots,
   21 core trials, and three trajectory-logging controls. A separate resting style
   snapshot also exists. Preserve and index these before recording replacements.

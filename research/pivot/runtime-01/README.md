@@ -54,7 +54,7 @@ the report; the current entrypoint only removes an unused import from that build
 From the repository root, use a fresh output directory:
 
 ```powershell
-python tools/runtime_probe/build.py --flutter D:/sdk/flutter/bin/flutter.bat --output artifacts/runtime-site-new/runtime
+python tools/wpfidelity/studies/runtime_probe/build.py --flutter D:/sdk/flutter/bin/flutter.bat --output artifacts/runtime-site-new/runtime
 python -m http.server 8792 --bind 127.0.0.1 --directory artifacts/runtime-site-new
 ```
 
@@ -63,8 +63,8 @@ and wait for **Complete**. Save the full visible JSON report. Large DOM reads ma
 require multiple chunks; verify JSON parsing and length before analysis.
 
 ```powershell
-python tools/runtime_probe/analyze.py path/to/report.json --output path/to/analysis
-python -m unittest discover -s tools/runtime_probe -p 'test_*.py'
+python tools/wpfidelity/studies/runtime_probe/analyze.py path/to/report.json --output path/to/analysis
+python -m unittest discover -s tools/wpfidelity/studies/runtime_probe -p 'test_*.py'
 ```
 
 Do not run native recording, builds or other heavy benchmark workloads alongside

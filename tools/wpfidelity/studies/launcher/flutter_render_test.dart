@@ -19,7 +19,7 @@ void main() {
     output.createSync(recursive: true);
 
     final sourceFiles = <String>[
-      'tools/launcher/flutter_render_test.dart',
+      'tools/wpfidelity/studies/launcher/flutter_render_test.dart',
       'pubspec.yaml',
       'pubspec.lock',
       ...Directory('lib')

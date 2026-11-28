@@ -1,5 +1,8 @@
 # Experimental component studies
 
+> The tools named on this page now live under `tools/wpfidelity/` (`studies/` and `fixtures/`). Commands below use the new paths. Published snapshots and manifests still name the original `tools/<name>/` paths as identifiers; see [`tools/wpfidelity/studies/README.md`](../../tools/wpfidelity/studies/README.md).
+
+
 This work adds **Application Bar**, **Panorama**, **ToggleSwitch**, **Slider**,
 **ProgressBar**, and **TiltEffect** behind
 the opt-in `package:wp_pivot_flutter/wp_components.dart` import. The existing
@@ -77,16 +80,16 @@ this tree are licensed under the [Microsoft Public License (Ms-PL)](MS-PL.txt).
    the component's study, handoff and failed-attempt logs before choosing trials.
 2. Use the plugin's machine bindings and shared lease directory. One emulator
    owner at a time; one Flutter command owner per worktree. No hardware is required.
-3. Build the selected `tools/native_*/build.ps1` fixture and deploy its XAP with
+3. Build the selected `tools/wpfidelity/fixtures/native_*/build.ps1` fixture and deploy its XAP with
    Glance. ToggleSwitch restores a pinned Toolkit package with a checked hash;
    SDK/Toolkit binaries and licensed fonts are not committed.
-4. Acquire an emulator lease, then run `tools/components/capture.py --help` and
+4. Acquire an emulator lease, then run `tools/wpfidelity/studies/components/capture.py --help` and
    pass the component's `scenarios.json`, XAP and source directory. Choose a fresh
    output directory. Inspect initial frames and guest logs; launch success does
    not prove reset or rest. Release the lease after all clients exit.
-5. Run UI Fidelity `verify-native`, then `tools/components/summarize.py` on each
+5. Run UI Fidelity `verify-native`, then `tools/wpfidelity/studies/components/summarize.py` on each
    selected trial. Never edit raw inputs/PNGs or overwrite an old attempt.
-6. Replay with `tools/components/render_test.dart` as documented beside that
+6. Replay with `tools/wpfidelity/studies/components/render_test.dart` as documented beside that
    tool. Freeze source bytes, not only Git HEAD, before confirmation work.
 7. Next: calibrate reset/rest detection and clock correspondence, collect
    repeated bidirectional/interrupt/cancel trials, then freeze measurable layout

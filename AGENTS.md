@@ -32,6 +32,16 @@ Or use the MCP server in [`.mcp.json`](.mcp.json) (`fidelity_check`,
 The native reference is already in git (`research/packs/<component>/`). You
 never need the emulator to check or fix a widget.
 
+Everything for fidelity work is under `tools/wpfidelity/`:
+- `wpfidelity/`: the CLI.
+- `components/`: maps, tolerances and scenes.
+- `fixtures/`: the native reference apps.
+- `studies/`: the older evidence pipelines behind the published research.
+  Reach them with `wpfidelity study`, but don't use them for new work.
+- `goldens/` and `schema/`.
+
+`tool/` holds only release scripts.
+
 ## The fix loop
 
 1. **Check.** `python -m wpfidelity check <component>`. Read
@@ -106,7 +116,7 @@ Stop and report (in the issue or PR) instead of continuing when:
 
 ## Adding a scenario
 
-1. Add it to the fixture's `scenarios.json` (`tools/native_<fixture>/`): an
+1. Add it to the fixture's `scenarios.json` (`tools/wpfidelity/fixtures/native_<fixture>/`): an
    `id` and its `actions` (`tap`, `swipe`, `hold`, `wait`, `key`) in 480×800
    page coordinates.
 2. On the Windows machine with the emulator, run

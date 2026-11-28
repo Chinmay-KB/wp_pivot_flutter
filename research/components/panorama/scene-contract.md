@@ -10,7 +10,7 @@
 
 ## Capture plan
 
-`tools/native_panorama/scenarios.json` contains a clear next swipe and a deliberately too-small drag. It uses 0.5 second pre-roll and 0.8 second post-roll.
+`tools/wpfidelity/fixtures/native_panorama/scenarios.json` contains a clear next swipe and a deliberately too-small drag. It uses 0.5 second pre-roll and 0.8 second post-roll.
 
 ## Adaptive layout policy (batch-02)
 

@@ -31,7 +31,7 @@ void main() {
     Directory('$outputPath/frames').createSync();
     // Keep recoverable source bytes with every attempt, including failed ones.
     final sources = <String>[
-      'tools/components/render_test.dart',
+      'tools/wpfidelity/studies/components/render_test.dart',
       'pubspec.yaml',
       'pubspec.lock',
       ...Directory('lib')

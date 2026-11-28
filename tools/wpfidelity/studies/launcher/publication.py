@@ -2,8 +2,8 @@
 
 Example (all output paths must be new)::
 
-  <STUDY_PYTHON> tools/launcher/publication.py build --output <SNAPSHOT> --wp-mirror <WP_MIRROR_APP>
-  <STUDY_PYTHON> tools/launcher/publication.py verify <SNAPSHOT> --wp-mirror <WP_MIRROR_APP>
+  <STUDY_PYTHON> tools/wpfidelity/studies/launcher/publication.py build --output <SNAPSHOT> --wp-mirror <WP_MIRROR_APP>
+  <STUDY_PYTHON> tools/wpfidelity/studies/launcher/publication.py verify <SNAPSHOT> --wp-mirror <WP_MIRROR_APP>
 
 The final ZIP is deliberately made by the UI-Fidelity explicit-input bundler,
 not by this program.  This program only creates the portable ``publication``
@@ -17,19 +17,26 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
 import sys
 import zipfile
 from collections import Counter
 from pathlib import Path
 
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[4]
 STUDY = REPO / "artifacts" / "launcher-primitives-01"
 CAPTURE = STUDY / "runs" / "capture"
 ANALYSIS = STUDY / "runs" / "analysis"
 MEDIA = REPO / "docs" / "media" / "start-screen"
 CURRENT_ADAPTER = "b8f95994e06a9191feafe47c5afa3458843e2ba3e83f73dc14de09a16e45f94d"
 OLDER_PILOT_ADAPTER = "42036c503cc7ad9f4098dd453e5b49bb5a55345f9593aa2fe04b0aa85e643acb"
+# The native trials ran the adapter and the shared recorder at these paths. Both have
+# since moved under tools/wpfidelity/studies and their path constants changed, so the
+# captured bytes are read from git at the last commit before the move.
+CAPTURED_REV = "edbeaac9cd95f3cceac0ecd9f85f8a5f4ec25457"
+ADAPTER_AT_CAPTURE = "tools/launcher/capture.py"
+RECORDER_AT_CAPTURE = "tools/capture/record_native.py"
 LEGACY_SOURCE = "framesource/legacy_exe.py"
 LEGACY_REPLACEMENT = "<REDACTED_LEGACY_EXE_PATH>"
 TEXT_EXTENSIONS = {".json", ".md", ".py", ".ps1", ".csv", ".jsonl", ".txt", ".html", ".yml", ".yaml"}
@@ -51,6 +58,21 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def captured_bytes(path: str, digest: str, mismatch: str) -> bytes:
+    """A source as the native trials ran it, from git, in whichever line endings
+    (LF or a Windows CRLF checkout) its manifest hash was recorded from."""
+    try:
+        blob = subprocess.run(["git", "-C", str(REPO), "cat-file", "blob", f"{CAPTURED_REV}:{path}"],
+                              capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise PublicationError(f"cannot read {path} at {CAPTURED_REV[:12]} from git: {error}") from None
+    lf = blob.replace(b"\r\n", b"\n")
+    for candidate in (lf, lf.replace(b"\n", b"\r\n")):
+        if hashlib.sha256(candidate).hexdigest() == digest:
+            return candidate
+    raise PublicationError(mismatch)
 
 
 def read_json(path: Path) -> dict:
@@ -120,13 +142,21 @@ def audit_native_sources(wp_mirror: Path) -> dict:
     recorder_hashes = {manifest["provenance"]["shared_frame_recorder_sha256"] for _, manifest in manifests}
     if adapter_hashes != {CURRENT_ADAPTER, OLDER_PILOT_ADAPTER}:
         raise PublicationError(f"unexpected adapter source hashes: {sorted(adapter_hashes)}")
-    if sha256(REPO / "tools" / "launcher" / "capture.py") != CURRENT_ADAPTER:
-        raise PublicationError("current launcher adapter does not match confirmation-manifest hash")
-    recorder = REPO / "tools" / "capture" / "record_native.py"
-    if len(recorder_hashes) != 1 or sha256(recorder) != next(iter(recorder_hashes)):
+    captured_bytes(ADAPTER_AT_CAPTURE, CURRENT_ADAPTER, "current launcher adapter does not match confirmation-manifest hash")
+    if len(recorder_hashes) != 1:
         raise PublicationError("shared recorder does not match native manifest hash")
+    recorder_sha256 = next(iter(recorder_hashes))
+    captured_bytes(RECORDER_AT_CAPTURE, recorder_sha256, "shared recorder does not match native manifest hash")
     older = [str(path.relative_to(STUDY).as_posix()) for path, manifest in manifests if manifest["provenance"]["shell_adapter_sha256"] == OLDER_PILOT_ADAPTER]
-    return {"source_files": source_map, "trial_manifests": len(manifests), "recorder_sha256": sha256(recorder), "older_adapter_trials": older}
+    return {"source_files": source_map, "trial_manifests": len(manifests), "recorder_sha256": recorder_sha256, "older_adapter_trials": older}
+
+
+def captured_sources(native: dict) -> dict[str, bytes]:
+    """Snapshot path -> the adapter and recorder bytes the trials ran with."""
+    return {
+        ADAPTER_AT_CAPTURE: captured_bytes(ADAPTER_AT_CAPTURE, CURRENT_ADAPTER, "current launcher adapter does not match confirmation-manifest hash"),
+        RECORDER_AT_CAPTURE: captured_bytes(RECORDER_AT_CAPTURE, native["recorder_sha256"], "shared recorder does not match native manifest hash"),
+    }
 
 
 def validate_media() -> dict:
@@ -170,11 +200,11 @@ def portable_study(study: dict) -> dict:
 
 
 def selected_launcher_files() -> list[Path]:
-    root = REPO / "tools" / "launcher"
+    root = REPO / "tools" / "wpfidelity" / "studies" / "launcher"
     return sorted(path for path in root.iterdir() if path.is_file() and path.suffix in {".py", ".json", ".md"})
 
 
-def expected_snapshot_sources(wp_mirror: Path, native: dict | None = None) -> dict[str, Path | None]:
+def expected_snapshot_sources(wp_mirror: Path, native: dict | None = None) -> dict[str, Path | bytes | None]:
     """Return the authoritative, explicit snapshot allowlist.
 
     ``None`` marks a generated record whose bytes are validated separately. The
@@ -182,7 +212,7 @@ def expected_snapshot_sources(wp_mirror: Path, native: dict | None = None) -> di
     self-authored publication inventory cannot authorize an extra file.
     """
     native = native or audit_native_sources(wp_mirror)
-    expected: dict[str, Path | None] = {
+    expected: dict[str, Path | bytes | None] = {
         "study-public.json": None,
         "publication-inventory.json": None,
         "release-notes.md": None,
@@ -201,8 +231,10 @@ def expected_snapshot_sources(wp_mirror: Path, native: dict | None = None) -> di
         for source in sorted(path for path in source_dir.rglob("*") if path.is_file()):
             expected[f"docs/media/start-screen/{item['slug']}/{source.relative_to(source_dir).as_posix()}"] = source
     for source in selected_launcher_files():
+        # Published snapshots name sources by their paths when published (before the
+        # tools moved under tools/wpfidelity/studies); keep those keys.
         expected[f"tools/launcher/{source.name}"] = source
-    expected["tools/capture/record_native.py"] = REPO / "tools" / "capture" / "record_native.py"
+    expected.update(captured_sources(native))
     for relative in native["source_files"]:
         expected[f"sources/wp-mirror/wpmirror/{relative}"] = None if relative == LEGACY_SOURCE else wp_mirror / "wpmirror" / relative
     return expected
@@ -259,7 +291,7 @@ def write_inventory(snapshot: Path) -> dict:
 def release_notes(native: dict, media: dict, inventory: dict) -> str:
     measurements = read_json(REPO / "research" / "start-screen" / "measurements.json")
     canonical = sum(len(item["trials"]) for item in measurements["scenario_registry"])
-    return f"""# Windows Phone 8.1 Start-screen evidence\n\nRelease tag: `start-screen-evidence-2026-08-30`  \nArchive: `wp81-start-screen-evidence-2026-08-30.zip`\n\nThis release contains {native['trial_manifests']} immutable native trials, {canonical} registry trials across {len(measurements['scenario_registry'])} scenario IDs, and {media['items']} media items ({media['canonical']} canonical, {media['supplemental']} supplemental). The snapshot inventory records {inventory['snapshot_file_count']} files and {inventory['snapshot_bytes']} bytes before archive compression.\n\n## Integrity and source availability\n\nAll native manifests share one {len(native['source_files'])}-file wp-mirror source map and recorder SHA-256 `{native['recorder_sha256']}`; 18 wp-mirror files are published byte-exact, while the unused legacy projection-backend file is transparently privacy-redacted in `source-redactions.json`. The current adapter bytes match the confirmation hash. Two `pilot-01` trials retain older adapter hash `{OLDER_PILOT_ADAPTER}` whose exact adapter source bytes are not retained, so that older adapter is documented but not reconstructed.\n\n## Limits and rights\n\nFrames are WP8.1 emulator observations. Encoded 30 fps is a presentation schedule using held observations, not native acquisition/display/touch cadence. This release makes no Lumia/hardware, exact-easing, physical-latency, font-source, or launcher-package claim. Microsoft-origin emulator UI is attributed research evidence only; no proprietary font binary or standalone Windows artwork is redistributed.\n"""
+    return f"""# Windows Phone 8.1 Start-screen evidence\n\nRelease tag: `start-screen-evidence-2026-08-30`  \nArchive: `wp81-start-screen-evidence-2026-08-30.zip`\n\nThis release contains {native['trial_manifests']} immutable native trials, {canonical} registry trials across {len(measurements['scenario_registry'])} scenario IDs, and {media['items']} media items ({media['canonical']} canonical, {media['supplemental']} supplemental). The snapshot inventory records {inventory['snapshot_file_count']} files and {inventory['snapshot_bytes']} bytes before archive compression.\n\n## Integrity and source availability\n\nAll native manifests share one {len(native['source_files'])}-file wp-mirror source map and recorder SHA-256 `{native['recorder_sha256']}`; 18 wp-mirror files are published byte-exact, while the unused legacy projection-backend file is transparently privacy-redacted in `source-redactions.json`. The published adapter and recorder bytes match their manifest hashes. Two `pilot-01` trials retain older adapter hash `{OLDER_PILOT_ADAPTER}` whose exact adapter source bytes are not retained, so that older adapter is documented but not reconstructed.\n\n## Limits and rights\n\nFrames are WP8.1 emulator observations. Encoded 30 fps is a presentation schedule using held observations, not native acquisition/display/touch cadence. This release makes no Lumia/hardware, exact-easing, physical-latency, font-source, or launcher-package claim. Microsoft-origin emulator UI is attributed research evidence only; no proprietary font binary or standalone Windows artwork is redistributed.\n"""
 
 
 def build(output: Path, wp_mirror: Path) -> dict:
@@ -280,8 +312,11 @@ def build(output: Path, wp_mirror: Path) -> dict:
     for item in read_json(MEDIA / "media-index.json")["items"]:
         copy_tree(MEDIA / item["slug"], output / "docs" / "media" / "start-screen" / item["slug"])
     for source in selected_launcher_files():
-        copy_file(source, output / "tools" / "launcher" / source.name)
-    copy_file(REPO / "tools" / "capture" / "record_native.py", output / "tools" / "capture" / "record_native.py")
+        copy_file(source, output / "tools" / "launcher" / source.name)  # published layout keeps the original paths
+    for relative, data in captured_sources(native).items():  # the adapter and recorder as the trials ran them
+        destination = output / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(data)
     for relative in native["source_files"]:
         destination = output / "sources" / "wp-mirror" / "wpmirror" / relative
         source = wp_mirror / "wpmirror" / relative
@@ -326,7 +361,10 @@ def verify(snapshot: Path, wp_mirror: Path) -> dict:
             f"missing={sorted(set(expected) - set(actual_all))}, extra={sorted(set(actual_all) - set(expected))}"
         )
     for relative, source in expected.items():
-        if source is not None and sha256(actual_all[relative]) != sha256(source):
+        if source is None:
+            continue
+        wanted = hashlib.sha256(source).hexdigest() if isinstance(source, bytes) else sha256(source)
+        if sha256(actual_all[relative]) != wanted:
             raise PublicationError(f"snapshot source mismatch: {relative}")
     redactions = source_redactions(native, wp_mirror)
     redaction_path = f"sources/wp-mirror/wpmirror/{LEGACY_SOURCE}"

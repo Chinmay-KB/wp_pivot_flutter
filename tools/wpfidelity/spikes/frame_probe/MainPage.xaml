@@ -15,7 +15,7 @@
  </phone:PhoneApplicationPage.Resources>
  <Grid x:Name="LayoutRoot" Margin="12,0,12,0">
   <StackPanel>
-   <!-- Same rows as tools/native_toggle_switch so tap coordinates carry over. -->
+   <!-- Same rows as tools/wpfidelity/fixtures/native_toggle_switch so tap coordinates carry over. -->
    <TextBlock Text="TOGGLE SWITCH" Style="{StaticResource PhoneTextTitle1Style}" Margin="0,20,0,28" />
    <toolkit:ToggleSwitch x:Name="Wifi" Header="Wi-Fi" IsChecked="False" Checked="ToggleChecked" Unchecked="ToggleUnchecked" />
    <toolkit:ToggleSwitch x:Name="Bluetooth" Header="Bluetooth" IsChecked="True" Checked="ToggleChecked" Unchecked="ToggleUnchecked" />

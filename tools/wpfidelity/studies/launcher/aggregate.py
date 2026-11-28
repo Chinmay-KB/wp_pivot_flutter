@@ -3,8 +3,8 @@ from __future__ import annotations
 import hashlib,json
 from pathlib import Path
 
-ROOT=Path(__file__).resolve().parents[2]/"artifacts"/"launcher-primitives-01"
-OUT=Path(__file__).resolve().parents[2]/"research"/"start-screen"/"measurements.json"
+ROOT=Path(__file__).resolve().parents[4]/"artifacts"/"launcher-primitives-01"
+OUT=Path(__file__).resolve().parents[4]/"research"/"start-screen"/"measurements.json"
 
 def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def main():

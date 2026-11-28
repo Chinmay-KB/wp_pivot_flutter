@@ -8,8 +8,8 @@ from pathlib import Path
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[2] / "docs/media/start-screen"
-STUDY = Path(__file__).resolve().parents[2] / "artifacts/launcher-primitives-01"
+ROOT = Path(__file__).resolve().parents[4] / "docs/media/start-screen"
+STUDY = Path(__file__).resolve().parents[4] / "artifacts/launcher-primitives-01"
 CANON = {
     "start-entry", "start-exit-calendar", "start-to-app-list-drag",
     "start-to-app-list-flick", "app-list-to-start-drag",

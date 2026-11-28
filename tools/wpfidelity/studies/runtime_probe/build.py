@@ -5,7 +5,7 @@ import json
 import subprocess
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[4]
 
 
 def sha(path):
@@ -29,7 +29,7 @@ def main():
     asset = ROOT / 'example/assets/runtime_replays.json'
     asset.parent.mkdir(exist_ok=True)
     asset.write_text(json.dumps(cases, indent=2))
-    sources = [p for base in ['lib', 'example/lib', 'tools/runtime_probe']
+    sources = [p for base in ['lib', 'example/lib', 'tools/wpfidelity/studies/runtime_probe']
                for p in (ROOT / base).rglob('*') if p.is_file() and '__pycache__' not in p.parts]
     sources += [ROOT / p for p in ['pubspec.yaml', 'pubspec.lock', 'example/pubspec.yaml',
                                  'example/pubspec.lock', 'example/assets/runtime_replays.json']]
@@ -37,7 +37,7 @@ def main():
     command = [args.flutter, 'build', 'web', '--release', '--target', 'lib/runtime_probe.dart',
                '--base-href', '/runtime/', '--output', str(output)]
     subprocess.run(command, cwd=ROOT / 'example', check=True)
-    (output / 'index.html').write_bytes((ROOT / 'tools/runtime_probe/index.html').read_bytes())
+    (output / 'index.html').write_bytes((ROOT / 'tools/wpfidelity/studies/runtime_probe/index.html').read_bytes())
     version = subprocess.check_output([args.flutter, '--version', '--machine'], cwd=ROOT, text=True)
     manifest = dict(command=command, flutter=json.loads(version), source_sha256=hashes,
                     output_sha256={p.relative_to(output).as_posix(): sha(p)

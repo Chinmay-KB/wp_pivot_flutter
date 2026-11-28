@@ -22,7 +22,7 @@ turn the Pivot tracker into a generic motion adapter.
 From the repository root, with exclusive Flutter ownership:
 
 ```powershell
-flutter test --no-pub tools/components/render_test.dart `
+flutter test --no-pub tools/wpfidelity/studies/components/render_test.dart `
   --dart-define=COMPONENT=panorama `
   --dart-define=EVENTS=C:/absolute/native-trial/events.jsonl `
   --dart-define=OUTPUT=C:/absolute/new-flutter-replay
@@ -45,6 +45,6 @@ flutter test --no-pub test/viewport_capture_test.dart `
 
 Writes 20 PNGs plus `manifest.json` and `source-snapshot/` per run. Output must be a fresh directory.
 
-Checks: `python -m unittest discover -s tools/components -p 'test_*.py' -v`.
+Checks: `python -m unittest discover -s tools/wpfidelity/studies/components -p 'test_*.py' -v`.
 Python requires the existing capture dependencies, Pillow and imageio-ffmpeg.
 The broader study registry is [research/components](../../research/components/README.md).

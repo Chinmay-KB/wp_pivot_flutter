@@ -1,4 +1,4 @@
-// wpfidelity scene for toggle-switch: mirrors tools/native_toggle_switch/MainPage.xaml.
+// wpfidelity scene for toggle-switch: mirrors tools/wpfidelity/fixtures/native_toggle_switch/MainPage.xaml.
 //
 // Native page: Grid Margin 12,0,12,0 > StackPanel > title TextBlock (ends at
 // y=144) > Wi-Fi (off), Bluetooth (on), Disabled (on, IsEnabled=False). The

@@ -1,7 +1,7 @@
 # Frame-probe spike results (#69, #70)
 
 Fixture: `tools/wpfidelity/spikes/frame_probe` (ProductID
-`096827b3-7ed8-4370-8212-90cb1389f723`; `tools/native_toggle_switch` is
+`096827b3-7ed8-4370-8212-90cb1389f723`; `tools/wpfidelity/fixtures/native_toggle_switch` is
 untouched). Emulator 8.1 WVGA 512MB, OS 8.10.12358.0, WPtoolkit 4.2013.8.16
 (assembly 8.0.1.0). Raw guest output: `output/run1/`. Recompute every number
 below with:

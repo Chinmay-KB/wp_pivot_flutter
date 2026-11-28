@@ -11,7 +11,7 @@ import statistics
 
 from PIL import Image
 
-from tools.components.analyze_micro_controls import (
+from tools.wpfidelity.studies.components.analyze_micro_controls import (
     determinate_geometry,
     image,
     indeterminate_components,

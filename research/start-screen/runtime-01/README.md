@@ -32,16 +32,16 @@ sampling its 60 fps trajectory at native frame midpoints.
 Use the configured fidelity helper and fresh output paths. The relevant adapters
 are:
 
-- `tools/launcher/flutter_render_test.dart`
-- `tools/launcher/compare_flutter.py`
-- `tools/launcher/compare_primitives.py`
-- `tools/launcher/prepare_lateral.py`
-- `tools/launcher/record_flutter_lateral.py`
-- `tools/launcher/lateral_capture_test.dart`
-- `tools/launcher/compare_lateral.py`
-- `tools/launcher/compare_lateral_batch.py`
-- `tools/launcher/stagger_render_test.dart`
-- `tools/launcher/compare_stagger_poses.py`
+- `tools/wpfidelity/studies/launcher/flutter_render_test.dart`
+- `tools/wpfidelity/studies/launcher/compare_flutter.py`
+- `tools/wpfidelity/studies/launcher/compare_primitives.py`
+- `tools/wpfidelity/studies/launcher/prepare_lateral.py`
+- `tools/wpfidelity/studies/launcher/record_flutter_lateral.py`
+- `tools/wpfidelity/studies/launcher/lateral_capture_test.dart`
+- `tools/wpfidelity/studies/launcher/compare_lateral.py`
+- `tools/wpfidelity/studies/launcher/compare_lateral_batch.py`
+- `tools/wpfidelity/studies/launcher/stagger_render_test.dart`
+- `tools/wpfidelity/studies/launcher/compare_stagger_poses.py`
 
 The adapters require fresh outputs and preserve native/Flutter hashes and source
 provenance. Unit tests cover expected passes and deliberate geometry failures.

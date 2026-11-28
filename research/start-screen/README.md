@@ -1,5 +1,8 @@
 # Start screen and app list primitives
 
+> The tools named on this page now live under `tools/wpfidelity/` (`studies/` and `fixtures/`). Commands below use the new paths. Published snapshots and manifests still name the original `tools/<name>/` paths as identifiers; see [`tools/wpfidelity/studies/README.md`](../../tools/wpfidelity/studies/README.md).
+
+
 Release: `start-screen-evidence-2026-08-30`
 Archive: `wp81-start-screen-evidence-2026-08-30.zip`
 
@@ -26,12 +29,12 @@ and the post-precondition `reset.png`.
 $py = '<STUDY_PYTHON>'
 $helper = '<FIDELITY_HELPER>'
 & $py $helper doctor --study artifacts/launcher-primitives-01/study.json
-& $py $helper run --study artifacts/launcher-primitives-01/study.json --resource emulator --output artifacts/launcher-primitives-01/runs/capture/NEW -- $py tools/launcher/capture.py --glance-app <GLANCE_APP> --plan tools/launcher/scenarios.json --output artifacts/launcher-primitives-01/runs/capture/NEW --repetitions 3 --only alphabet_grid_cancel
+& $py $helper run --study artifacts/launcher-primitives-01/study.json --resource emulator --output artifacts/launcher-primitives-01/runs/capture/NEW -- $py tools/wpfidelity/studies/launcher/capture.py --glance-app <GLANCE_APP> --plan tools/wpfidelity/studies/launcher/scenarios.json --output artifacts/launcher-primitives-01/runs/capture/NEW --repetitions 3 --only alphabet_grid_cancel
 & $py $helper verify-native artifacts/launcher-primitives-01/runs/capture/NEW
-& $py tools/launcher/analyze.py artifacts/launcher-primitives-01/runs/capture/NEW --output artifacts/launcher-primitives-01/runs/analysis/NEW
-& $py tools/launcher/aggregate.py
-& $py tools/launcher/media_index.py
-& $py -m unittest discover -s tools/launcher -p 'test_*.py' -v
+& $py tools/wpfidelity/studies/launcher/analyze.py artifacts/launcher-primitives-01/runs/capture/NEW --output artifacts/launcher-primitives-01/runs/analysis/NEW
+& $py tools/wpfidelity/studies/launcher/aggregate.py
+& $py tools/wpfidelity/studies/launcher/media_index.py
+& $py -m unittest discover -s tools/wpfidelity/studies/launcher -p 'test_*.py' -v
 ```
 
 `<STUDY_PYTHON>` and `<GLANCE_APP>` are the configured runtime/bound Glance root

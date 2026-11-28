@@ -205,7 +205,7 @@ wpfidelity list [COMPONENT]
 
 ```json
 {"command": "list", "ok": true,
- "components": [{"component": "toggle-switch", "fixture": "tools/native_toggle_switch",
+ "components": [{"component": "toggle-switch", "fixture": "tools/wpfidelity/fixtures/native_toggle_switch",
    "widget": "lib/src/wp_toggle_switch.dart",
    "scenarios": [{"id": "wifi_tap", "pack": "present|stale|missing", "frames": "present|missing|none"}],
    "tolerances": {"source": "...", "overrides": {}, "waivers": 0}}]}
@@ -213,6 +213,12 @@ wpfidelity list [COMPONENT]
 
 `stale` means the fixture source hash recorded in `pack.json` differs from
 the current fixture source.
+
+The hash covers every fixture file except `bin/`, `obj/` and `packages/`,
+plus the linked probe. It reads text with CRLF line endings, and reads the
+project's references to linked files without their directory. A checkout on
+another OS and a move of the fixture or the probe do not change it; any
+other source change does.
 
 ### `validate`
 
@@ -542,6 +548,25 @@ change bumps `score_version`.
   own commit.
 - **`check`** includes `score` and `score_version` per component; `diff`
   includes a full `score` block.
+
+### `study`
+
+```text
+wpfidelity study list
+wpfidelity study [--python EXE] run STUDY SCRIPT [-- ARGS...]
+wpfidelity study [--python EXE] test STUDY
+```
+
+Reaches the evidence-study tools in `tools/wpfidelity/studies`. `list`
+returns every study's scripts (with their docstring summaries), Dart entry
+points and tests, and the fixtures.
+
+`run` and `test` run with the repository root as the working directory,
+under `--python` (default: the current interpreter). They return `argv`,
+`exit_code` and the last 40 lines of `stdout_tail` and `stderr_tail`. A
+non-zero exit is exit 2, `study_failed`, with the same fields in
+`error.details`. A study's own output formats are unchanged; this command
+only wraps them in the envelope.
 
 ## Stability
 

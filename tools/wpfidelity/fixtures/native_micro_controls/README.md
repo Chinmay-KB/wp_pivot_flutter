@@ -13,7 +13,7 @@ The fixture does not assign a `Style`, replace a `ControlTemplate`, or override 
 From PowerShell:
 
 ```powershell
-tools/native_micro_controls/build.ps1
+tools/wpfidelity/fixtures/native_micro_controls/build.ps1
 ```
 
 The build uses MSBuild 14, targets Windows Phone Silverlight 8.0, and produces `bin/Release/MicroControlsReference.xap`. Its fresh application ProductID is `00a800d5-a4fd-4da5-8ced-48f96b3f2a54`; the distinct project GUID is `a9f7df11-b113-4162-bf31-8420f15491c9`.
@@ -25,7 +25,7 @@ The build uses MSBuild 14, targets Windows Phone Silverlight 8.0, and produces `
 - Slider and ProgressBar come from the Windows Phone 8.0 SDK platform assemblies installed with the SDK. No platform source, font, or redistributed binary is committed by this fixture.
 - TiltEffect comes from the published [WPtoolkit 4.2013.8.16 NuGet package](https://www.nuget.org/packages/WPtoolkit/4.2013.8.16).
 - The archived upstream source is [microsoftarchive/WindowsPhoneToolkit](https://github.com/microsoftarchive/WindowsPhoneToolkit), licensed under the Microsoft Public License (MS-PL). The restore is a local build dependency; the package DLL is not committed.
-- The linked application icon is the repository's existing `tools/native_pivot/Assets/Icon.png`; it is packaging metadata and is not part of the measured surface.
+- The linked application icon is the repository's existing `tools/wpfidelity/fixtures/native_pivot/Assets/Icon.png`; it is packaging metadata and is not part of the measured surface.
 
 ## Evidence and capture boundary
 

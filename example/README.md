@@ -28,7 +28,7 @@ with placeholder data. It deliberately contains no Android launcher integration.
 
 `lib/runtime_probe.dart` is a separate web-only entrypoint that replays recorded
 inputs from `assets/runtime_replays.json`. It requires the JavaScript measurement
-harness from the repository's `tools/runtime_probe` directory, which is not part
+harness from the repository's `tools/wpfidelity/studies/runtime_probe` directory, which is not part
 of the published package. It measures engine frame timing, not physical display
 latency. See the [runtime evidence and reproduction notes](https://github.com/Chinmay-KB/wp_pivot_flutter/tree/master/research/pivot)
 for the harness, build conditions and limits.

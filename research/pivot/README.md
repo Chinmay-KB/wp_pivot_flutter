@@ -1,5 +1,8 @@
 # Native Pivot evidence: first collection
 
+> The tools named on this page now live under `tools/wpfidelity/` (`studies/` and `fixtures/`). Commands below use the new paths. Published snapshots and manifests still name the original `tools/<name>/` paths as identifiers; see [`tools/wpfidelity/studies/README.md`](../../tools/wpfidelity/studies/README.md).
+
+
 This is an ongoing study, not a completed fidelity claim. The retained baseline
 uses the existing 2.0.0 widget and example controller wiring. The revised
 `WpPivotView` owns the header and content motion; both versions are compared with
@@ -144,7 +147,7 @@ accompany them before implementation decisions are finalized.
 ## Reproduction
 
 The native SDK/Glance checkout are Windows-specific prerequisites. Build and deploy
-`tools/native_pivot/PivotReference.csproj`, then run `record_native.py` with the
+`tools/wpfidelity/fixtures/native_pivot/PivotReference.csproj`, then run `record_native.py` with the
 Glance app directory and a fresh output path. `build.ps1 -NoTrajectory` creates the
 trajectory-off variant. Never mix that variant's label with a trajectory-on build.
 
@@ -152,11 +155,11 @@ Analysis dependencies: NumPy, Pillow, SciPy, Matplotlib, and imageio-ffmpeg. Com
 below run from the repository root with those dependencies available:
 
 ```text
-python tools/capture/analyze_native.py artifacts/native-core-01 --output research/pivot/core-01
-python tools/capture/fit_headers.py artifacts/native-core-01 --output research/pivot/core-01
-python -m unittest discover -s tools/capture -p "test_*.py"
-python tools/capture/record_flutter.py research/pivot/pilot-01 --output artifacts/flutter-baseline-01 --flutter D:/sdk/flutter/bin/flutter.bat
-python tools/capture/make_comparison.py --native artifacts/native-pilot-01/drag_commit_r01 --analysis research/pivot/pilot-01/drag_commit_r01 --flutter artifacts/flutter-baseline-01/drag_commit_r01 --output artifacts/comparisons-pilot/drag_commit
+python tools/wpfidelity/studies/capture/analyze_native.py artifacts/native-core-01 --output research/pivot/core-01
+python tools/wpfidelity/studies/capture/fit_headers.py artifacts/native-core-01 --output research/pivot/core-01
+python -m unittest discover -s tools/wpfidelity/studies/capture -p "test_*.py"
+python tools/wpfidelity/studies/capture/record_flutter.py research/pivot/pilot-01 --output artifacts/flutter-baseline-01 --flutter D:/sdk/flutter/bin/flutter.bat
+python tools/wpfidelity/studies/capture/make_comparison.py --native artifacts/native-pilot-01/drag_commit_r01 --analysis research/pivot/pilot-01/drag_commit_r01 --flutter artifacts/flutter-baseline-01/drag_commit_r01 --output artifacts/comparisons-pilot/drag_commit
 ```
 
 Flutter images are captured using [RenderRepaintBoundary.toImage](https://api.flutter.dev/flutter/rendering/RenderRepaintBoundary/toImage.html).

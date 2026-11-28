@@ -99,3 +99,6 @@ tools/wpfidelity/.cache/
 # wpfidelity pack frames are Microsoft-rendered pixels: release bundles only (#73).
 research/packs/**/frames/
 research/packs/**/*.png
+
+# Native fixture build outputs and restored NuGet packages (Toolkit binaries are never committed).
+tools/wpfidelity/fixtures/*/packages/
