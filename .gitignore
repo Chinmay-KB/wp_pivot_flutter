@@ -89,3 +89,8 @@ __pycache__/
 # Cloudflare site sync
 .cloudflare_site_tmp/
 .wrangler/
+
+# wpfidelity machine-local configuration and environments
+tools/wpfidelity/wpfidelity.local.toml
+tools/wpfidelity/.venv/
+tools/wpfidelity/**/*.egg-info/
