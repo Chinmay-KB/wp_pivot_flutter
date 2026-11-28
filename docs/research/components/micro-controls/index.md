@@ -29,7 +29,7 @@ body_class: study-page
         <tr><td>TiltEffect</td><td>Pose formula error &lt;0.0001°/px; fresh corner edges exact, center maximum edge error 2 px.</td><td>Pose ≤0.25°/0.5 px; projected edges reported separately.</td></tr>
       </tbody>
     </table>
-    <p class="quiet-note">There is no aggregate fidelity score. Values, pixel edges, mark trajectories, pose, and timing stay in their native units.</p>
+    <p class="quiet-note">These controls are not yet in the wpfidelity fidelity score (that comes with #85), so values, pixel edges, mark trajectories, pose and timing stay in their native units here. The score measures agreement with the Windows Phone 8.1 emulator reference across the captured scenarios. It does not cover hardware latency or feel.</p>
   </div>
 </section>
 

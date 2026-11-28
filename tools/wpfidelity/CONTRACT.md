@@ -492,21 +492,50 @@ skipped as stale under a different Flutter version.
 ### `score`
 
 ```text
-wpfidelity score COMPONENT|--all [--target T] [--baseline GIT_REF] [--write-scoreboard]
+wpfidelity score COMPONENT|--all [--target T] [--baseline GIT_REF] [--write-scoreboard] [--append-history] [--pixels ...]
 ```
+
+The definition is version 1, in `tools/wpfidelity/scoring.toml`, and any
+change bumps `score_version`.
+- **Checks:** every structured, pixel and motion check scores 1 within
+  tolerance, falling linearly to 0 at tolerance plus a span for its unit.
+  The spans are px 8, ms 100, levels 32, `pixel_fraction` 0.05,
+  opacity 0.25, scale 0.1, deg 10, weight 300; equality checks score 1 or 0.
+  A missing node or series scores 0.
+- **Categories and weights:** motion 30, geometry 25 (including structure),
+  colour 15, typography 15 (`text`), pixels 15. A category is the mean of its
+  checks; a component is the weighted mean × 100.
+- **The 100 cap:** a component is 100 only if every check is within
+  tolerance, otherwise at most 99.9. Waived findings still cost points.
+- **Typography** counts only with Segoe WP; otherwise it is reported as
+  `unverified` and excluded, with a `typography_unverified` note.
+- **Not scored:** `reference_disagrees` checks, because they measure the
+  reference, not the widget.
+- **Package score:** the mean over all components. A component with no packs
+  counts 0 and is listed in `missing`. With several targets, a component
+  counts its lowest target score.
 
 ```json
-{"command": "score", "ok": true, "score_version": 1,
- "weights": {"motion": 30, "geometry": 25, "colour": 15, "typography": 15, "pixels": 15},
- "spans": {...}, "package": 87.4,
- "components": [{"component": "toggle-switch", "target": "tester", "score": 99.9,
-                 "categories": {"motion": {"score": 0.97, "checks": 120}, "typography": {"status": "unverified"}},
-                 "worst": {...finding...}}],
- "missing": ["slider"]}
+{"command": "score", "ok": true, "score_version": 1, "weights": {...}, "spans": {...}, "package": 97.68, "missing": [],
+ "components": [{"component": "toggle-switch", "target": "tester", "score": 97.73, "raw": 97.7281,
+                 "categories": {"motion": {"score": 0.924269, "checks": 32, "failing": 4, "weight": 30}, ...},
+                 "all_within_tolerance": false, "verified_typography": true, "worst": {...finding...},
+                 "baseline": {"ref": "748a647^", "commit": "...", "score": 60.72, "delta": {"score": 37.01, "categories": {...}}}}],
+ "lowest": [...]}
 ```
 
-Exit 0 always (the score informs; tolerances decide pass or fail) unless a
-tool error occurs.
+**Behaviour:**
+- **Exit code:** 0 unless a tool error occurs. The score informs; tolerances
+  decide pass or fail.
+- **Reproducibility:** the same inputs give the same output, bit for bit,
+  apart from `elapsed_ms`.
+- **`--write-scoreboard`** regenerates `research/fidelity/SCOREBOARD.md` and
+  `scoreboard.json`.
+- **`--append-history`** adds the run to `history.jsonl`. Run it on each merge
+  to `master`. With `--baseline`, the baseline run is recorded first, at its
+  own commit.
+- **`check`** includes `score` and `score_version` per component; `diff`
+  includes a full `score` block.
 
 ## Stability
 

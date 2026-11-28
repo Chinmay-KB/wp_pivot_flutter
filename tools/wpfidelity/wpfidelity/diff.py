@@ -75,6 +75,7 @@ class Check:
     tolerance: float | None
     passed: bool
     verified: bool = True
+    kind: str = 'value'
 
 
 @dataclass
@@ -157,7 +158,7 @@ class Differ:
         if error is None:
             error = abs(delta) if isinstance(delta, (int, float)) else None
         passed = (expected == actual) if error is None else error <= (tolerance or 0) + EPSILON
-        self.result.checks.append(Check(category, unit, error, tolerance, passed, verified))
+        self.result.checks.append(Check(category, unit, error, tolerance, passed, verified, kind))
         if passed:
             return
         finding = Finding(component=self.component.id, scenario=scenario, category=category, node=node, property=prop,
@@ -454,7 +455,10 @@ def pixel_checks(differ: 'Differ', scenario: str, ref: Pack, cand: Pack, font_ve
         r = pixels.compare_still(scenario, t_ms, ref_png, cand_png, ref, cand, differ.root_part, instances, bg)
         results.append(r)
         tol = differ.tol['pixels.non_text_px']
-        differ.result.checks.append(Check('pixels', 'pixels', float(r.differing), tol, r.differing <= tol + EPSILON))
+        # Scored as a fraction of the compared area (scoring.toml span: pixel_fraction).
+        area = max(1, r.compared)
+        differ.result.checks.append(Check('pixels', 'pixel_fraction', r.differing / area, tol / area,
+                                          r.differing <= tol + EPSILON))
         if r.differing > tol + EPSILON:
             for reg in r.regions:
                 node = reg.node or 'page'

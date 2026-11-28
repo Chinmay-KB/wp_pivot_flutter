@@ -59,8 +59,15 @@ shape, without interpolating native frames.
   native Segoe WP.
 - Emulator evidence does not establish physical display latency or Lumia
   hardware fidelity.
-- No aggregate “fidelity percentage” is reported; each supported metric retains
-  its own units and acceptance boundary.
+- This study reports each metric in its own units, against its own acceptance
+  boundary. The aggregate wpfidelity **fidelity score**
+  ([scoreboard](../../fidelity/SCOREBOARD.md), #89) covers controls captured
+  through the testbench. Slider, ProgressBar and TiltEffect join it in #85;
+  until then they have no score.
+- That score measures agreement with the Windows Phone 8.1 emulator reference
+  for the captured scenarios: geometry, motion, colour, typography (only with
+  Segoe WP) and pixels, each against its tolerance. It is not hardware latency,
+  feel, or behaviour no scenario exercises.
 
 The public study page links compact, fully decoded native and Flutter videos.
 Raw source evidence remains outside the package archive and is published as a

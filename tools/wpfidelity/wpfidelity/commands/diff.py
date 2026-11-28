@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .. import components, config, frames, pack
+from .. import components, config, frames, pack, scoring
 from ..diff import Differ, collapse, pixel_checks
 from ..errors import ToolError
 from ..findings import summarize
@@ -88,6 +88,8 @@ def diff_fields(component, candidate_root, scenarios, target, max_findings, pixe
         **summary,
         'checks': {'total': len(checks), 'passed': sum(c.passed for c in checks)},
         'pixels': pixel_info,
+        'score': {**scoring.describe(), **scoring.score_checks(checks, fonts == {'segoe-wp'}),
+                  'worst': summary['findings'][0] if summary['findings'] else None},
         'notes': notes,
     }
 
