@@ -166,7 +166,8 @@ class Differ:
                           message=message or f'{node}.{prop} expected {fmt(expected)} actual {fmt(actual)}'
                                              + (f' at t={fmt(t_ms)}ms' if t_ms is not None else ''),
                           t_ms=t_ms, kind=kind, target=self.target, hint=hint, unverified=not verified)
-        waiver = self.tol.waiver_for(scenario, node, prop, delta if isinstance(delta, (int, float)) else None)
+        waiver = self.tol.waiver_for(scenario, node, prop, delta if isinstance(delta, (int, float)) else None,
+                                    self.target)
         if waiver:
             finding.waived, finding.waiver_reason = True, waiver.reason
         self.result.findings.append(finding)

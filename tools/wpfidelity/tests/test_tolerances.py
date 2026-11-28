@@ -41,6 +41,18 @@ class ToleranceTests(unittest.TestCase):
         self.assertIsNone(tol.waiver_for('wifi_tap', 'wifi.thumb', 'x', 2.0))
         self.assertIsNone(tol.waiver_for('bluetooth_tap', 'bluetooth.thumb', 'x', 1.0))
 
+    def test_waiver_scoped_to_one_render_target(self):
+        tol = tolerances.parse('[[waivers]]\nnode = "*.label"\nproperty = "ink_bounds"\ntarget = "chrome"\n'
+                               'max_delta = 2.0\nreason = "engine glyph fitting"\n')
+        self.assertIsNotNone(tol.waiver_for('wifi_tap', 'wifi.label', 'ink_bounds', 2.0, 'chrome'))
+        self.assertIsNone(tol.waiver_for('wifi_tap', 'wifi.label', 'ink_bounds', 2.0, 'tester'))
+        self.assertIsNone(tol.waiver_for('wifi_tap', 'wifi.label', 'ink_bounds', 2.0))   # default target: tester
+        self.assertIsNone(tol.waiver_for('wifi_tap', 'wifi.label', 'ink_bounds', 3.0, 'chrome'))
+        # Without a target a waiver applies to every target, as before.
+        everywhere = tolerances.parse('[[waivers]]\nnode = "*"\nproperty = "x"\nreason = "r"\n')
+        self.assertIsNotNone(everywhere.waiver_for('s', 'n', 'x', 1.0, 'chrome'))
+        self.assertIsNotNone(everywhere.waiver_for('s', 'n', 'x', 1.0, 'tester'))
+
     def test_zero_tolerance_absorbs_float_noise_only(self):
         tol = tolerances.parse('')
         self.assertTrue(tol.within('geometry.edge_px', 1e-9))
