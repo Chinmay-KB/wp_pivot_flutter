@@ -1,0 +1,47 @@
+"""Turn raw Flutter probe output (render_test.dart) into a candidate pack."""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from . import __version__, pack
+from .errors import ToolError
+
+
+def finalize(raw: Path, reference: Path, out: Path, *, target: str, flutter_version: str,
+             renderer: str | None = None, chrome: str | None = None) -> dict:
+    """Write a candidate pack into `out` from the raw files in `raw`.
+
+    The candidate shares the reference's component, scenario, viewport, theme,
+    accent and clock; only the producer, tree, motion and frames differ.
+    """
+    raw, reference, out = Path(raw), Path(reference), Path(out)
+    required = ('tree.json', 'motion.jsonl', 'inputs.jsonl', 'render.json')
+    missing = [name for name in required if not (raw / name).is_file()]
+    if missing:
+        raise ToolError('render_failed', f'Flutter probe output is missing {missing}', path=str(raw))
+    ref_meta = pack.read_json(reference / 'pack.json')
+    render = pack.read_json(raw / 'render.json')
+    tree = pack.read_json(raw / 'tree.json')
+    motion = pack.read_jsonl(raw / 'motion.jsonl')
+    inputs = pack.read_jsonl(raw / 'inputs.jsonl')
+    frames = None
+    if render.get('frames'):
+        entries = []
+        for frame in render['frames']:
+            data = (raw / frame['file']).read_bytes()
+            target_file = out / frame['file']
+            target_file.parent.mkdir(parents=True, exist_ok=True)
+            target_file.write_bytes(data)
+            entries.append({'file': frame['file'], 't_ms': frame['t_ms'], 'sha256': hashlib.sha256(data).hexdigest(),
+                            'width': int.from_bytes(data[16:20], 'big'), 'height': int.from_bytes(data[20:24], 'big'),
+                            'kind': frame['kind']})
+        frames = {'schema_version': 1, 'bundle': None, 'frames': entries}
+    meta = {key: ref_meta[key] for key in ('schema_version', 'component', 'scenario', 'viewport', 'theme', 'accent', 'clock')}
+    meta['kind'] = 'candidate'
+    meta['producer'] = {'tool': 'wpfidelity', 'tool_version': __version__, 'target': target, 'flutter': flutter_version,
+                        'renderer': renderer, 'chrome': chrome, 'font': render['font']}
+    meta['truncated'] = False
+    meta['spec_sha256'] = ref_meta.get('spec_sha256')
+    return pack.write(out, meta, tree, motion, inputs, frames, extra_files={'render.json': json.dumps(render, indent=2) + '\n'})

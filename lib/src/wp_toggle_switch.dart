@@ -55,6 +55,18 @@ class WpToggleSwitch extends StatefulWidget {
   /// do not compete for initial focus.
   final bool autofocus;
 
+  /// Key of the header [Text], for fidelity probes and tests.
+  @visibleForTesting
+  static const headerKey = ValueKey<String>('wp-toggle-header');
+
+  /// Key of the On/Off label [Text], for fidelity probes and tests.
+  @visibleForTesting
+  static const labelKey = ValueKey<String>('wp-toggle-label');
+
+  /// Key of the painted track ([CustomPaint] with a [ToggleTrackPainter]).
+  @visibleForTesting
+  static const trackKey = ValueKey<String>('wp-toggle-track');
+
   @override
   State<WpToggleSwitch> createState() => _WpToggleSwitchState();
 }
@@ -280,7 +292,7 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
       accentColor: accentColor,
     );
     return CustomPaint(
-      key: const ValueKey('wp-toggle-track'),
+      key: WpToggleSwitch.trackKey,
       size: const Size(
         WpToggleSwitchGeometry.trackWidth,
         WpToggleSwitchGeometry.trackHeight,
@@ -364,7 +376,12 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          if (widget.header != null) Text(widget.header!, style: headerStyle),
+          if (widget.header != null)
+            Text(
+              widget.header!,
+              key: WpToggleSwitch.headerKey,
+              style: headerStyle,
+            ),
           const SizedBox(height: 4),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -372,6 +389,7 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
               Expanded(
                 child: Text(
                   label,
+                  key: WpToggleSwitch.labelKey,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: valueStyle,
