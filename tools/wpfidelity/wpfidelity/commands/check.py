@@ -87,25 +87,29 @@ def run(args):
     if args.candidate and len(ids) != 1:
         raise ToolError('usage', '--candidate needs a single component')
     results, findings, notes, missing = [], [], [], []
-    for cid in ids:
+    targets = render_cmd.targets_for(args.target)
+    if args.candidate and len(targets) != 1:
+        raise ToolError('usage', '--candidate needs a single --target')
+    for cid, target in [(c, t) for c in ids for t in targets]:
         component = components.load(cid, cfg)
         if not component.scenario_dirs(args.scenario if not args.all else None):
-            missing.append(cid)
+            if cid not in missing:
+                missing.append(cid)
             continue
         if args.baseline:
-            current = check_component(component, args.scenario, args.target, 10_000, args.pixels, args.candidate)
-            base, commit = check_baseline(component, args.baseline, args.scenario, args.target, 10_000, args.pixels)
+            current = check_component(component, args.scenario, target, 10_000, args.pixels, args.candidate)
+            base, commit = check_baseline(component, args.baseline, args.scenario, target, 10_000, args.pixels)
             delta = changes(base, current)
             ok = not any(delta.values())
-            results.append({'component': cid, 'target': args.target, 'ok': ok, 'counts': current['counts'],
+            results.append({'component': cid, 'target': target, 'ok': ok, 'counts': current['counts'],
                             'baseline': {'ref': args.baseline, 'commit': commit, 'counts': base['counts']},
                             'changed': {k: v[:args.max_findings] for k, v in delta.items()},
                             'changed_counts': {k: len(v) for k, v in delta.items()},
                             'candidate': current['candidate'], 'baseline_candidate': base['candidate']})
             notes += current['notes']
             continue
-        fields = check_component(component, args.scenario, args.target, args.max_findings * 10, args.pixels, args.candidate)
-        results.append({'component': cid, 'target': args.target, 'ok': fields['ok'], 'counts': fields['counts'],
+        fields = check_component(component, args.scenario, target, args.max_findings * 10, args.pixels, args.candidate)
+        results.append({'component': cid, 'target': target, 'ok': fields['ok'], 'counts': fields['counts'],
                         'checks': fields['checks'], 'pixels': fields['pixels'], 'font': fields['font'],
                         'candidate': fields['candidate']})
         findings += fields['findings']

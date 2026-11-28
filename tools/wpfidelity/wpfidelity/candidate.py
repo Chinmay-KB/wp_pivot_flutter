@@ -9,6 +9,20 @@ from . import __version__, pack
 from .errors import ToolError
 
 
+INTEGER_KEYS = {'schema_version', 'font_weight', 'pointer'}
+
+
+def as_floats(value, key=None):
+    """Every number becomes a float except schema versions, font weights and pointer ids."""
+    if isinstance(value, dict):
+        return {k: as_floats(v, k) for k, v in value.items()}
+    if isinstance(value, list):
+        return [as_floats(v, key) for v in value]
+    if isinstance(value, int) and not isinstance(value, bool) and key not in INTEGER_KEYS:
+        return float(value)
+    return value
+
+
 def finalize(raw: Path, reference: Path, out: Path, *, target: str, flutter_version: str,
              renderer: str | None = None, chrome: str | None = None) -> dict:
     """Write a candidate pack into `out` from the raw files in `raw`.
@@ -22,9 +36,11 @@ def finalize(raw: Path, reference: Path, out: Path, *, target: str, flutter_vers
     if missing:
         raise ToolError('render_failed', f'Flutter probe output is missing {missing}', path=str(raw))
     ref_meta = pack.read_json(reference / 'pack.json')
+    # The web target's JSON cannot tell 69 from 69.0; normalise numbers so
+    # both targets write byte-identical packs for identical values.
     render = pack.read_json(raw / 'render.json')
-    tree = pack.read_json(raw / 'tree.json')
-    motion = pack.read_jsonl(raw / 'motion.jsonl')
+    tree = as_floats(pack.read_json(raw / 'tree.json'))
+    motion = [as_floats(r) for r in pack.read_jsonl(raw / 'motion.jsonl')]
     inputs = pack.read_jsonl(raw / 'inputs.jsonl')
     frames = None
     if render.get('frames'):

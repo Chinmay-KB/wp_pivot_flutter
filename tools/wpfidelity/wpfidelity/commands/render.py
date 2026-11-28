@@ -4,12 +4,13 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from .. import candidate, components, config, flutter, pack
+from .. import candidate, chrome, components, config, flutter, pack, web
 from ..errors import ToolError
 from . import add_component, add_scenario, add_target
 
 HELP = 'Render the Flutter scene against the reference pack timeline and write a candidate pack.'
 REPORTS_ELAPSED = True
+SINGLE_TARGETS = ('tester', 'chrome')
 
 
 def configure(parser):
@@ -21,9 +22,9 @@ def configure(parser):
 
 def render(component: components.Component, scenarios: list[str] | None, target: str, out: Path | None,
            project: Path | None = None) -> dict:
-    """Render candidates; returns the command's JSON fields (without ok)."""
-    if target != 'tester':
-        raise ToolError('not_implemented', f'--target {target} is not implemented yet (tracked in #87).', issue=87)
+    """Render candidates for one target ('tester' or 'chrome'); returns the command's JSON fields (without ok)."""
+    if target not in SINGLE_TARGETS:
+        raise ToolError('usage', f'render() takes one target, not {target!r}; use targets_for() for "all".')
     references = component.scenario_dirs(scenarios)
     if not references:
         raise ToolError('pack_missing', f'No reference packs for {component.id} under {component.packs_dir}.')
@@ -41,13 +42,20 @@ def render(component: components.Component, scenarios: list[str] | None, target:
     cfg = component.cfg
     exe = flutter.executable(cfg.machine.get('flutter'))
     raw = out / '.raw'
-    flutter.run_probe(component, [(r.name, r) for r in references], raw, flutter=exe,
-                      segoe_dir=cfg.machine.get('segoe_wp_dir'), project=project)
+    pairs = [(r.name, r) for r in references]
+    if target == 'tester':
+        flutter.run_probe(component, pairs, raw, flutter=exe, segoe_dir=cfg.machine.get('segoe_wp_dir'), project=project)
+        extra = {}
+    else:
+        if project is not None:
+            raise ToolError('not_implemented', '--baseline with --target chrome is not supported yet; use --target tester.')
+        web.run_probe(component, pairs, raw, flutter=exe, segoe=cfg.machine.get('segoe_wp_dir'))
+        extra = {'renderer': web.RENDERER, 'chrome': chrome.VERSION}
     version = flutter.version(exe)
     candidates, fonts = [], set()
     for ref in references:
         dest = out / component.id / ref.name
-        meta = candidate.finalize(raw / ref.name, ref, dest, target=target, flutter_version=version)
+        meta = candidate.finalize(raw / ref.name, ref, dest, target=target, flutter_version=version, **extra)
         problems, _ = pack.validate(dest)
         if problems:
             raise ToolError('internal_error', f'Candidate pack {dest} is invalid', problems=[str(p) for p in problems])
@@ -59,11 +67,20 @@ def render(component: components.Component, scenarios: list[str] | None, target:
                       'message': 'Segoe WP was not found; rendered with Selawik. Text checks are not meaningful (set machine.segoe_wp_dir).'})
     return {'component': component.id, 'target': target, 'candidate': str(out / component.id),
             'font': sorted(fonts)[0] if len(fonts) == 1 else sorted(fonts), 'flutter': version,
-            'scenarios': candidates, 'notes': notes}
+            'scenarios': candidates, 'notes': notes, **extra}
+
+
+def targets_for(target: str) -> list[str]:
+    return list(SINGLE_TARGETS) if target == 'all' else [target]
 
 
 def run(args):
     cfg = config.load()
     component = components.load(args.component, cfg)
-    fields = render(component, args.scenario, args.target, Path(args.out) if args.out else None)
-    return {'ok': True, **fields}
+    targets = targets_for(args.target)
+    if len(targets) == 1:
+        return {'ok': True, **render(component, args.scenario, targets[0], Path(args.out) if args.out else None)}
+    out = Path(args.out) if args.out else None
+    results = {t: render(component, args.scenario, t, out / t if out else None) for t in targets}
+    notes = [n for r in results.values() for n in r.pop('notes')]
+    return {'ok': True, 'component': component.id, 'target': 'all', 'targets': results, 'notes': notes}

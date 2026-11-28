@@ -19,6 +19,8 @@ SEGOE_FACES = ('SegoeWP-Light.ttf', 'SegoeWP-Semilight.ttf', 'SegoeWP.ttf', 'Seg
 
 def configure(parser):
     parser.add_argument('--glance-app', help='path to the Glance app checkout (contains wpmirror/)')
+    parser.add_argument('--install-chrome', action='store_true',
+                        help=f'download the pinned Chrome for Testing used by --target chrome')
     parser.add_argument('--probe-emulator', action='store_true',
                         help='also attach to the emulator briefly to confirm it is ready (needs the bridge to be free)')
 
@@ -84,14 +86,22 @@ def run(args):
         check('toolkit', True, f'WPtoolkit {sources.TOOLKIT_VERSION} at {toolkit}')
     except ToolError:
         check('toolkit', None, f'WPtoolkit {sources.TOOLKIT_VERSION} not restored yet; `spec` downloads it once')
-    check('chrome', None, 'Chrome target not implemented yet (#87)')
+    from .. import chrome
+    if args.install_chrome:
+        chrome.install()
+    exe = chrome.executable()
+    has_chrome = check('chrome', exe is not None,
+                       f'Chrome for Testing {chrome.VERSION} at {exe}' if exe else
+                       f'Chrome for Testing {chrome.VERSION} not installed: run `python -m wpfidelity doctor --install-chrome`'
+                       ' (or let the first --target chrome render download it)')
 
     capture_ok = os.name == 'nt' and has_glance and has_msbuild and has_iset and bridge_free and emulator_ok is not False
     commands = {
         'list': {'available': True},
         'validate': {'available': True},
         'spec': {'available': True, **({} if has_sdk else {'note': 'without the SDK, theme values stay unresolved'})},
-        'render': {'available': has_flutter, **({} if has_flutter else {'reason': 'Flutter not found'})},
+        'render': {'available': has_flutter, **({} if has_flutter else {'reason': 'Flutter not found'}),
+                   'targets': {'tester': has_flutter, 'chrome': has_flutter and has_chrome}},
         'diff': {'available': has_flutter, **({} if has_pillow else {'note': 'no pixel diff without Pillow'})},
         'check': {'available': has_flutter},
         'explain': {'available': has_flutter},

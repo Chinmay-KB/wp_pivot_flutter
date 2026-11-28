@@ -8,7 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:wp_pivot_flutter/wp_components.dart';
 
-import '../../flutter/probe.dart';
+import '../../flutter/probe_core.dart';
 
 /// Native page title block height (title TextBlock plus its margins, measured
 /// by the probe: the first ToggleSwitch starts at y=144).
@@ -20,10 +20,10 @@ class ToggleSwitchScene extends ProbeScene {
 
   @override
   Map<String, PartAdapter> get adapters => {
-        'toggle.track': (e) => _track(e, _Part.track),
-        'toggle.thumb': (e) => _track(e, _Part.thumb),
-        'toggle.thumb_center': (e) => _track(e, _Part.thumbCenter),
-      };
+    'toggle.track': (e) => _track(e, _Part.track),
+    'toggle.thumb': (e) => _track(e, _Part.thumb),
+    'toggle.thumb_center': (e) => _track(e, _Part.thumbCenter),
+  };
 }
 
 enum _Part { track, thumb, thumbCenter }
@@ -35,8 +35,12 @@ enum _Part { track, thumb, thumbCenter }
 /// translate_x is the thumb travel from its off position (0 off, 69 on).
 final Map<Element, Element> _trackCache = {};
 
-List<double> _global(Offset origin, Rect r) =>
-    [origin.dx + r.left, origin.dy + r.top, r.width, r.height];
+List<double> _global(Offset origin, Rect r) => [
+  origin.dx + r.left,
+  origin.dy + r.top,
+  r.width,
+  r.height,
+];
 
 Map<String, Object?>? _track(Element instance, _Part part) {
   var element = _trackCache[instance];
@@ -73,7 +77,7 @@ Map<String, Object?>? _track(Element instance, _Part part) {
             inner.left - outer.left,
             0.0,
             outer.right - inner.right,
-            0.0
+            0.0,
           ],
         },
         'transform': {'translate_x': travel},
@@ -116,14 +120,17 @@ class _PageState extends State<_Page> {
                 alignment: Alignment.topLeft,
                 child: Padding(
                   padding: EdgeInsets.only(top: 20, left: 12),
-                  child: Text('TOGGLE SWITCH',
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.clip,
-                      style: TextStyle(
-                          fontSize: 72,
-                          fontWeight: FontWeight.w300,
-                          color: Colors.white)),
+                  child: Text(
+                    'TOGGLE SWITCH',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.clip,
+                    style: TextStyle(
+                      fontSize: 72,
+                      fontWeight: FontWeight.w300,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ),
