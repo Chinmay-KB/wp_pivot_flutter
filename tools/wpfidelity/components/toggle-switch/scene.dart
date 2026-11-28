@@ -16,7 +16,7 @@ const double _titleBlock = 144;
 
 class ToggleSwitchScene extends ProbeScene {
   @override
-  Widget build(BuildContext context) => const _Page();
+  Widget build(BuildContext context) => _Page(accent: accent);
 
   @override
   Map<String, PartAdapter> get adapters => {
@@ -89,7 +89,9 @@ Map<String, Object?>? _track(Element instance, _Part part) {
 }
 
 class _Page extends StatefulWidget {
-  const _Page();
+  const _Page({this.accent});
+
+  final Color? accent;
 
   @override
   State<_Page> createState() => _PageState();
@@ -129,18 +131,21 @@ class _PageState extends State<_Page> {
               key: const ValueKey('wifi'),
               value: wifi,
               header: 'Wi-Fi',
+              accentColor: widget.accent,
               onChanged: (v) => setState(() => wifi = v),
             ),
             WpToggleSwitch(
               key: const ValueKey('bluetooth'),
               value: bluetooth,
               header: 'Bluetooth',
+              accentColor: widget.accent,
               onChanged: (v) => setState(() => bluetooth = v),
             ),
-            const WpToggleSwitch(
-              key: ValueKey('disabled'),
+            WpToggleSwitch(
+              key: const ValueKey('disabled'),
               value: true,
               header: 'Disabled',
+              accentColor: widget.accent,
               onChanged: null,
             ),
           ],

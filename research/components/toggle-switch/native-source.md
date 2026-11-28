@@ -31,3 +31,46 @@ activation; the ring appears only after a keyboard `KeyDown` on the focused
 control (Tab traversal or Space/Enter activation). Track/thumb dimensions stay
 at the template 89×38 logical pixels; row `minHeight` and label fonts grow with
 `textScaler` while long labels ellipsize.
+
+## Measured through wpfidelity (#84)
+
+Reference packs: `research/packs/toggle-switch/` (wifi_tap, bluetooth_tap,
+wifi_slow_drag_cancel, wifi_slow_drag_commit). Each pack's rest tree also
+covers the off (Wi-Fi), on (Bluetooth) and disabled rest states. Stills:
+release `fidelity-frames-toggle-switch-2026-11-28`.
+
+What is now measured rather than provisional:
+
+- **Control box**: 456 x 111 in a 480-wide page; template grid margin
+  12,5,12,42. Header text box at (11, 5), 27 px line. Label at (11, 33), 43 px
+  line (margin -1,1,0,-7). Track (SwitchBottom) at (356, 33), 89 x 34. Thumb
+  (SwitchThumb) at (352, 31), 28 x 38. All relative to the control.
+- **Text**: Segoe WP lines are 1.33 x the font size with the font's own
+  baseline (26.6 px at 20, 42.56 px at 32). Header: Segoe WP 20, #99FFFFFF.
+  Label: Segoe WP Light 32, white. No letter spacing.
+- **Accent**: read from the guest (`#FF3E65FF` on the 8.1 emulator), not
+  assumed.
+- **Disabled**: header, label and switch at opacity 0.3, with the fill and
+  thumb in white. Silverlight composites by truncation (white at 0.3 over
+  black is #4C4C4C).
+- **Motion**: the check transition is **linear over 50 ms**, starting on the
+  first rendering tick after release (about 2 ms before the release is
+  logged).
+- **Drag and commit threshold** (the open question above): there is no
+  threshold. Toolkit `ToggleSwitchButton.OnManipulationCompleted` toggles
+  after any drag that leaves the thumb off its starting edge; a drag back to
+  the edge does nothing, and a touch without a drag toggles like a tap.
+  During a drag the thumb follows the finger 1:1. The emulator cannot show
+  this: XDE mouse injection never raises `ManipulationDelta`, so in both
+  captured drags the native thumb stays put and the release toggles through
+  the tap path. The drag packs carry a written waiver; drag motion needs a
+  hardware cross-check (#45).
+- **Known difference, not yet changed**: natively only the switch area
+  (`SwitchRoot`) takes touch input. Taps on the header or label do nothing,
+  because the outer ToggleSwitch has no input handler. The Flutter row
+  toggles from anywhere. No scenario measures this; it is left as a design
+  decision.
+
+With these, `wpfidelity check toggle-switch` exits 0 with Segoe WP, with zero
+differing non-text pixels across 8 stills. Typography is verified. It also
+exits 0 with the Selawik fallback, where text findings are unverified.

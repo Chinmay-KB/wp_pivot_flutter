@@ -1,0 +1,11 @@
+# ToggleSwitch tolerances. Defaults come from wpfidelity.toml (#68); nothing is
+# loosened here. Waivers excuse specific findings and must say why.
+schema_version = 1
+
+[[waivers]]
+node = "wifi.thumb"
+property = "translate_x"
+scenario = "wifi_slow_drag_*"
+max_delta = 70.0
+issue = "#84"
+reason = """Emulator input cannot drive a ToggleSwitch drag: XDE mouse injection never raises ManipulationDelta, so in both captured drags the native thumb stays put and the release toggles through the tap path. The Toolkit source (Primitives/ToggleSwitchButton.cs, OnManipulationDelta and OnManipulationCompleted, MS-PL) moves the thumb 1:1 with the finger and toggles on any move off the starting edge; the widget implements that. Re-check drag motion on hardware (#45)."""

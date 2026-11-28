@@ -139,22 +139,37 @@ void main() {
   });
 
   testWidgets(
-      'cancelled drag and a short drag leave controlled state untouched',
+      'drags follow the Toolkit rule: any move off the starting edge toggles',
       (tester) async {
+    // Toolkit ToggleSwitchButton.OnManipulationCompleted: a drag that leaves
+    // the thumb anywhere but its starting edge clicks; there is no midpoint.
     final changes = <bool>[];
     await tester.pumpWidget(scene(value: false, onChanged: changes.add));
     final short = await tester
         .startGesture(tester.getCenter(find.byType(WpToggleSwitch)));
     await short.moveBy(const Offset(30, 0));
     await short.up();
-    expect(changes, isEmpty, reason: 'short horizontal movement is not a tap');
+    expect(changes, <bool>[true], reason: 'a short drag toward on toggles');
+    final back = await tester
+        .startGesture(tester.getCenter(find.byType(WpToggleSwitch)));
+    await back.moveBy(const Offset(30, 0));
+    await back.moveBy(const Offset(-30, 0));
+    await back.up();
+    expect(changes, <bool>[true],
+        reason: 'a drag that returns to the starting edge does not toggle');
+    final away = await tester
+        .startGesture(tester.getCenter(find.byType(WpToggleSwitch)));
+    await away.moveBy(const Offset(-60, 0));
+    await away.up();
+    expect(changes, <bool>[true],
+        reason: 'dragging off further than the edge clamps at it: no toggle');
     final cancelled = await tester
         .startGesture(tester.getCenter(find.byType(WpToggleSwitch)));
     await cancelled.moveBy(const Offset(60, 0));
     await cancelled.cancel();
-    expect(changes, isEmpty);
+    expect(changes, <bool>[true]);
     await tester.tap(find.byType(WpToggleSwitch));
-    expect(changes, <bool>[true],
+    expect(changes, <bool>[true, true],
         reason: 'the next independent tap remains available after a drag');
   });
 
