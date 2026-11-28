@@ -76,7 +76,7 @@ def main():
     guest.mkdir()
     result = subprocess.run([str(isetool), 'ts', f"deviceindex:{target['index']}", PRODUCT_ID, str(guest.resolve())],
                             capture_output=True, text=True, timeout=60)
-    (args.output / 'host-steps.log').write_text('\n'.join(log) + '\n' + result.stdout + result.stderr, encoding='utf-8')
+    (args.output / 'host-steps.txt').write_text('\n'.join(log) + '\n' + result.stdout + result.stderr, encoding='utf-8')
     print(result.returncode, sorted(str(f.relative_to(guest)) for f in guest.rglob('*') if f.is_file()))
 
 
