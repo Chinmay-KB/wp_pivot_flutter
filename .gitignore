@@ -94,3 +94,4 @@ __pycache__/
 tools/wpfidelity/wpfidelity.local.toml
 tools/wpfidelity/.venv/
 tools/wpfidelity/**/*.egg-info/
+tools/wpfidelity/.cache/

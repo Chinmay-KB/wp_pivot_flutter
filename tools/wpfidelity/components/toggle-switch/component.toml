@@ -7,3 +7,61 @@ fixture = "tools/native_toggle_switch"
 fixture_project = "ToggleSwitchReference.csproj"
 product_id = "c895c055-b418-4c72-ab3f-07bc05eec203"
 scenarios = "tools/native_toggle_switch/scenarios.json"
+
+[spec]
+source = "toolkit"
+styles = ["controls:ToggleSwitch", "primitives:ToggleSwitchButton"]
+
+# What research/components/toggle-switch/native-source.md documented before #75.
+# `wpfidelity spec` reports every entry the source does not reproduce.
+[[spec.expect]]
+what = "track width 89"
+part = "switch_track"
+property = "width"
+value = 89.0
+
+[[spec.expect]]
+what = "bottom (accent frame) height 34"
+part = "track"
+property = "height"
+value = 34.0
+
+[[spec.expect]]
+what = "thumb 28 wide"
+part = "thumb"
+property = "width"
+value = 28.0
+
+[[spec.expect]]
+what = "thumb 38 high"
+part = "thumb"
+property = "height"
+value = 38.0
+
+[[spec.expect]]
+what = "thumb side borders 4 px"
+part = "thumb"
+property = "border_thickness"
+value = [4.0, 0.0, 4.0, 0.0]
+
+[[spec.expect]]
+what = "template grid margin 12,5,12,42"
+part = "root"
+property = "grid0.margin"
+value = [12.0, 5.0, 12.0, 42.0]
+
+[[spec.expect]]
+what = "checked thumb offset 69"
+storyboard = "primitives:ToggleSwitchButton/CheckStates/Checked"
+target = "thumb.translate_x"
+to = 69.0
+
+[[spec.expect]]
+what = "check transition 50 ms"
+storyboard = "primitives:ToggleSwitchButton/CheckStates/*->Checked"
+duration_ms = 50.0
+
+[[spec.expect]]
+what = "check transition exponential ease-out"
+storyboard = "primitives:ToggleSwitchButton/CheckStates/*->Checked"
+easing = "ExponentialEase/EaseOut"
