@@ -1,0 +1,32 @@
+851105.6879 wifi_tap_0 {'sent': 'tap'}
+851106.9840 wifi_tap_1 {'sent': 'tap'}
+851108.3038 wifi_tap_2 {'sent': 'tap'}
+851109.6254 wifi_tap_3 {'sent': 'tap'}
+851110.9358 wifi_tap_4 {'sent': 'tap'}
+851112.2183 wifi_tap_5 {'sent': 'tap'}
+851113.5181 bluetooth_tap_0 {'sent': 'tap'}
+851114.8453 bluetooth_tap_1 {'sent': 'tap'}
+851116.1525 play_0 {'sent': 'tap'}
+851118.0986 play_1 {'sent': 'tap'}
+851119.9972 nocache {'sent': 'tap'}
+851120.8910 wifi_nocache_tap_0 {'sent': 'tap'}
+851122.2040 wifi_nocache_tap_1 {'sent': 'tap'}
+851123.4997 wifi_nocache_tap_2 {'sent': 'tap'}
+851124.7939 wifi_nocache_tap_3 {'sent': 'tap'}
+851126.1322 seek_0 {'sent': 'tap'}
+851127.1823 seek_1 {'sent': 'tap'}
+851128.2338 seek_2 {'sent': 'tap'}
+851129.2678 seek_3 {'sent': 'tap'}
+851130.2874 seek_4 {'sent': 'tap'}
+851131.3162 seek_5 {'sent': 'tap'}
+851132.3664 seek_6 {'sent': 'tap'}
+851133.4097 seek_7 {'sent': 'tap'}
+851134.4401 seek_8 {'sent': 'tap'}
+851135.5029 seek_9 {'sent': 'tap'}
+851136.5457 seek_10 {'sent': 'tap'}
+851137.5816 seek_11 {'sent': 'tap'}
+851138.6205 seek_12 {'sent': 'tap'}
+851139.5691 back {'sent': 'back'}
+
+Done.
+

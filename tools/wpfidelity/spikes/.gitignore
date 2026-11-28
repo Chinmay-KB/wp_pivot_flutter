@@ -1,0 +1,7 @@
+# Native frames and build outputs never enter git (see #68 working rules).
+stills/
+*.png
+!**/Assets/*.png
+bin/
+obj/
+packages/

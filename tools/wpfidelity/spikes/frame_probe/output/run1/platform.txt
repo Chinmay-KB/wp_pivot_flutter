@@ -1,0 +1,5 @@
+os=Microsoft Windows NT 8.10.12358.0
+toolkit=Microsoft.Phone.Controls.Toolkit, Version=8.0.1.0, Culture=neutral, PublicKeyToken=b772ad94eb9ca604
+viewport=480x800
+stopwatch_frequency=10000000
+tracked=7

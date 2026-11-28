@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Deployment xmlns="http://schemas.microsoft.com/windowsphone/2012/deployment" AppPlatformVersion="8.0">
+ <DefaultLanguage xmlns="" code="en-US" />
+ <App xmlns="" ProductID="{096827B3-7ED8-4370-8212-90CB1389F723}" Title="Frame Probe Spike" RuntimeType="Silverlight" Version="1.0.0.0" Genre="apps.normal" Author="WP ToggleSwitch Research" Description="wpfidelity spike 69/70: per-frame reads and storyboard seek" Publisher="WP ToggleSwitch Research" PublisherID="{B932D4B2-0B34-4A2C-B6BA-6A18B03525A2}">
+  <IconPath IsRelative="true" IsResource="false">Assets\Icon.png</IconPath><Capabilities /><Tasks><DefaultTask Name="_default" NavigationPage="MainPage.xaml" /></Tasks>
+  <Tokens><PrimaryToken TokenID="FrameProbeSpikeToken" TaskName="_default"><TemplateFlip><SmallImageURI IsRelative="true" IsResource="false">Assets\Icon.png</SmallImageURI><Count>0</Count><BackgroundImageURI IsRelative="true" IsResource="false">Assets\Icon.png</BackgroundImageURI><Title>Frame Probe Spike</Title><BackContent /><BackBackgroundImageURI /><BackTitle /><DeviceLockImageURI /><HasLarge /></TemplateFlip></PrimaryToken></Tokens>
+  <ScreenResolutions><ScreenResolution Name="ID_RESOLUTION_WVGA" /></ScreenResolutions>
+ </App>
+</Deployment>
