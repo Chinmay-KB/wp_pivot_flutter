@@ -1,5 +1,21 @@
 ## Unreleased
 
+* `WpToggleSwitch` now matches the native Windows Phone Toolkit ToggleSwitch
+  within the wpfidelity tolerances (`wpfidelity check toggle-switch` exits 0;
+  zero differing non-text pixels against emulator stills):
+  * Template layout: 12,5,12,42 padding; header and label margins; switch
+    bottom-aligned 11 px from the right. The control is now 111 px tall
+    instead of 76.
+  * Segoe WP text metrics: line height 1.33 with no letter spacing.
+  * Header in Segoe WP 20 at 60% white; label in Segoe WP Light 32, white.
+  * Disabled state at 0.3 opacity with a white fill.
+  * Check transition is linear over 50 ms (it was exponential ease-out,
+    which the template never specified).
+  * Drags follow the finger 1:1. Any drag off the starting edge toggles, and
+    the thumb animates from where it was released (Toolkit
+    `ToggleSwitchButton`).
+  * New `@visibleForTesting` keys and painter geometry getters for the probe.
+
 * Keep `WpStaggeredSceneTransition` surface-agnostic: callers now own grid or
   list ordering and choose the transform origin explicitly when needed.
 * Remove the Start-grid-specific exit and entry order helpers from the shared

@@ -10,7 +10,10 @@ from wpfidelity.cli import run
 from wpfidelity.commands import diff as diff_cmd
 
 COMPONENT = components.load('toggle-switch')
-SCENARIOS = [p.name for p in COMPONENT.scenario_dirs()]
+# The emulator drag packs cannot show native drag motion (see the waiver in
+# components/toggle-switch/tolerances.toml), so the synthetic diff tests use
+# the tap scenarios; `check` still compares all four.
+SCENARIOS = [p.name for p in COMPONENT.scenario_dirs() if 'drag' not in p.name]
 
 
 def candidate_from_reference(ref_dir: Path, out: Path, *, tree_edit=None, motion_edit=None, font='segoe-wp'):
@@ -68,7 +71,7 @@ def stretch_duration(new_ms):
 
 
 def run_diff(root: Path, max_findings=50):
-    return diff_cmd.diff_fields(COMPONENT, root, None, 'tester', max_findings)
+    return diff_cmd.diff_fields(COMPONENT, root, SCENARIOS, 'tester', max_findings)
 
 
 class DiffTests(unittest.TestCase):
@@ -88,7 +91,7 @@ class DiffTests(unittest.TestCase):
         out = self.build()
         self.assertTrue(out['ok'], json.dumps(out['findings'], indent=1)[:3000])
         self.assertEqual(out['counts']['total'], 0)
-        self.assertGreater(out['checks']['total'], 300)
+        self.assertGreater(out['checks']['total'], 200)
         self.assertEqual(out['checks']['passed'], out['checks']['total'])
 
     def test_three_perturbations_give_exactly_three_findings(self):
@@ -190,7 +193,8 @@ class DiffTests(unittest.TestCase):
     def test_cli_diff_with_candidate(self):
         for name in SCENARIOS:
             candidate_from_reference(COMPONENT.packs_dir / name, self.root)
-        obj, code = run(['diff', 'toggle-switch', '--candidate', str(self.root)])
+        scenario_args = [a for name in SCENARIOS for a in ('--scenario', name)]
+        obj, code = run(['diff', 'toggle-switch', '--candidate', str(self.root), *scenario_args])
         self.assertEqual(code, 0, obj)
         obj, code = run(['diff', 'toggle-switch', '--candidate', str(self.root / 'nope')])
         self.assertEqual((code, obj['error']['code']), (2, 'pack_missing'))
@@ -199,7 +203,8 @@ class DiffTests(unittest.TestCase):
 class HelperTests(unittest.TestCase):
     def test_apparent_colour(self):
         self.assertEqual(diff.apparent('#99FFFFFF', 1.0, '#FF000000'), '#FF999999')
-        self.assertEqual(diff.apparent('#FFFFFFFF', 0.3, '#FF000000'), '#FF4D4D4D')
+        self.assertEqual(diff.apparent('#FFFFFFFF', 0.3, '#FF000000'), '#FF4C4C4C')  # truncation, as Silverlight
+        self.assertEqual(diff.apparent('#FFFFFFFF', 76 / 255, '#FF000000'), '#FF4C4C4C')
 
     def test_font_normalisation(self):
         self.assertEqual(diff.normalize_font('Segoe WP Light', 400), ('Segoe WP', 300))

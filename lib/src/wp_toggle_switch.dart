@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 /// Authoritative 89×38 ToggleSwitch chrome from batch-04 grok-toggle-audit-01.
@@ -21,6 +22,17 @@ class WpToggleSwitchGeometry {
   static const gutterOffRight = 24.0;
   static const gutterOnLeft = 65.0;
   static const gutterOnRight = 69.0;
+
+  /// Thumb travel from off to on (Toolkit checked translation).
+  static const travel = thumbOnWhiteLeft - thumbOffWhiteLeft;
+
+  /// Width of the template's Auto switch column: the 136 px SwitchRoot minus
+  /// its -22/-24 horizontal margins.
+  static const switchColumnWidth = 90.0;
+
+  /// Distance from the control's right edge to the painted track (measured
+  /// natively: track right edge at 445 in a 456 px control).
+  static const trackRightInset = 11.0;
 }
 
 /// A controlled, Windows Phone Toolkit-inspired on/off control.
@@ -85,8 +97,6 @@ class ToggleTrackPainter extends CustomPainter {
   final double thumbPosition;
   final Color accentColor;
 
-  static const Color _disabledChrome = Color(0xff484848);
-
   double get thumbWhiteLeft =>
       WpToggleSwitchGeometry.thumbOffWhiteLeft +
       thumbPosition *
@@ -113,21 +123,23 @@ class ToggleTrackPainter extends CustomPainter {
   // wpfidelity probe reads them, so the probe always reports what is drawn.
 
   /// Colour of the frame strokes and the thumb.
-  Color get chromeColor => enabled ? Colors.white : _disabledChrome;
+  Color get chromeColor => Colors.white;
 
   /// Colour of the "on" fill inside the frame.
-  Color get fillColor => enabled ? accentColor : _disabledChrome;
+  /// The Toolkit's Disabled state paints the fill in PhoneForegroundColor;
+  /// the widget dims the whole switch to 0.3 opacity.
+  Color get fillColor => enabled ? accentColor : Colors.white;
 
   /// Colour behind the track and of the gutter beside the thumb.
   Color get backgroundColor => Colors.black;
 
   /// The stroked frame (native `SwitchBottom`), in painter coordinates.
   Rect get frameRect => const Rect.fromLTWH(
-    0,
-    WpToggleSwitchGeometry.frameTop,
-    WpToggleSwitchGeometry.trackWidth,
-    WpToggleSwitchGeometry.frameHeight,
-  );
+        0,
+        WpToggleSwitchGeometry.frameTop,
+        WpToggleSwitchGeometry.trackWidth,
+        WpToggleSwitchGeometry.frameHeight,
+      );
 
   /// The accent fill, or null when off.
   Rect? get fillRect => value
@@ -141,21 +153,21 @@ class ToggleTrackPainter extends CustomPainter {
 
   /// The thumb's chrome-coloured body (native `ThumbCenter`).
   Rect get thumbRect => Rect.fromLTWH(
-    thumbWhiteLeft,
-    0,
-    WpToggleSwitchGeometry.thumbWhiteWidth,
-    WpToggleSwitchGeometry.trackHeight,
-  );
+        thumbWhiteLeft,
+        0,
+        WpToggleSwitchGeometry.thumbWhiteWidth,
+        WpToggleSwitchGeometry.trackHeight,
+      );
 
   /// The thumb including its background-coloured sides (native
   /// `SwitchThumb`). Only the side facing the track interior is painted
   /// ([gutterRange]); the outer side falls outside the frame.
   Rect get thumbOuterRect => Rect.fromLTRB(
-    thumbRect.left - WpToggleSwitchGeometry.thumbSideWidth,
-    thumbRect.top,
-    thumbRect.right + WpToggleSwitchGeometry.thumbSideWidth,
-    thumbRect.bottom,
-  );
+        thumbRect.left - WpToggleSwitchGeometry.thumbSideWidth,
+        thumbRect.top,
+        thumbRect.right + WpToggleSwitchGeometry.thumbSideWidth,
+        thumbRect.bottom,
+      );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -243,6 +255,11 @@ class ToggleTrackPainter extends CustomPainter {
 class _WpToggleSwitchState extends State<WpToggleSwitch> {
   static const _tapSlop = 18.0;
 
+  /// The Toolkit's Disabled state sets Opacity 0.3. Silverlight composites it
+  /// by truncation (white at 0.3 over black is #4C4C4C in emulator stills),
+  /// where Flutter rounds 0.3 x 255 to 77; 76/255 reproduces the native pixel.
+  static const _disabledOpacity = 76 / 255;
+
   bool _dragging = false;
   double _dragValue = 0;
   double _dragStartX = 0;
@@ -295,8 +312,9 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
   double _valueAtX(double x, TextDirection direction) {
     final sign = direction == TextDirection.rtl ? -1.0 : 1.0;
     final startValue = widget.value ? 1.0 : 0.0;
+    // The Toolkit moves the thumb 1:1 with the finger over its travel.
     return (startValue +
-            (x - _dragStartX) * sign / WpToggleSwitchGeometry.trackWidth)
+            (x - _dragStartX) * sign / WpToggleSwitchGeometry.travel)
         .clamp(0.0, 1.0);
   }
 
@@ -310,9 +328,12 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
 
   void _dragEnd(TextDirection direction, {bool cancelled = false}) {
     if (!_dragging) return;
-    final target = _valueAtX(_dragLatestX, direction) >= .5;
+    // Toolkit ToggleSwitchButton.OnManipulationCompleted: a drag that leaves
+    // the thumb anywhere but its starting edge toggles; no midpoint rule.
+    final start = widget.value ? 1.0 : 0.0;
+    final moved = (_valueAtX(_dragLatestX, direction) - start).abs() > 1e-9;
     setState(() => _dragging = false);
-    if (!cancelled && !_pointerCancelled) _request(target);
+    if (!cancelled && !_pointerCancelled && moved) _request(!widget.value);
   }
 
   Widget _buildTrack({
@@ -338,42 +359,45 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
   @override
   Widget build(BuildContext context) {
     final direction = Directionality.of(context);
-    final textScaler = MediaQuery.textScalerOf(context);
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final activeColor = widget.accentColor ?? const Color(0xff3b5fff);
     final thumbPosition = _dragging ? _dragValue : (widget.value ? 1.0 : 0.0);
-    final duration = reducedMotion || _dragging
-        ? Duration.zero
-        : widget.duration;
+    // While dragging the thumb follows the finger instantly; on release the
+    // same builder animates from the dragged position to the target, as the
+    // Toolkit's generated visual transition does (50 ms, linear: #69, #75).
+    final duration =
+        reducedMotion || _dragging ? Duration.zero : widget.duration;
     final label = widget.value ? widget.onLabel : widget.offLabel;
-    final headerStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
-      fontSize: 20,
-      height: 1.1,
-      fontWeight: FontWeight.w300,
-      color: _enabled ? const Color(0xffa6a6a6) : const Color(0xff282828),
-    );
-    final valueStyle = Theme.of(context).textTheme.headlineSmall?.copyWith(
-      fontSize: 32,
-      height: 1.05,
-      fontWeight: FontWeight.w300,
-      color: _enabled ? const Color(0xfff8f8f8) : const Color(0xff484848),
-    );
+    // Toolkit Generic.xaml: Header is PhoneFontFamilyNormal (Segoe WP)
+    // PhoneFontSizeNormal (20) in PhoneSubtleBrush (#99FFFFFF); Content
+    // inherits PhoneFontFamilyLight (Segoe WP Light) PhoneFontSizeLarge (32)
+    // in PhoneForegroundBrush. Segoe WP lines are 1.33 x the font size with
+    // the baseline where the font puts it (native TextBlocks: 26.6 px at 20,
+    // 42.56 px at 32), and Silverlight applies no letter spacing. Built from
+    // the ambient family, not a Material text style, whose height and letter
+    // spacing would leak in.
+    final family = DefaultTextStyle.of(context).style;
+    TextStyle text(double size, FontWeight weight, Color color) => TextStyle(
+          fontFamily: family.fontFamily,
+          fontFamilyFallback: family.fontFamilyFallback,
+          fontSize: size,
+          fontWeight: weight,
+          color: color,
+          height: 1.33,
+          leadingDistribution: TextLeadingDistribution.even,
+          letterSpacing: 0,
+          wordSpacing: 0,
+        );
+    final headerStyle = text(20, FontWeight.w400, const Color(0x99ffffff));
+    final valueStyle = text(32, FontWeight.w300, Colors.white);
 
-    Widget switchVisual;
-    if (duration == Duration.zero) {
-      switchVisual = _buildTrack(
-        thumbPosition: thumbPosition,
-        accentColor: activeColor,
-      );
-    } else {
-      switchVisual = TweenAnimationBuilder<double>(
-        tween: Tween<double>(end: widget.value ? 1.0 : 0.0),
-        duration: duration,
-        curve: Curves.easeOutExpo,
-        builder: (context, position, child) =>
-            _buildTrack(thumbPosition: position, accentColor: activeColor),
-      );
-    }
+    Widget switchVisual = TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: thumbPosition),
+      duration: duration,
+      curve: Curves.linear,
+      builder: (context, position, child) =>
+          _buildTrack(thumbPosition: position, accentColor: activeColor),
+    );
 
     switchVisual = SizedBox(
       width: WpToggleSwitchGeometry.trackWidth,
@@ -401,34 +425,57 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
       ),
     );
 
-    final content = ConstrainedBox(
-      constraints: BoxConstraints(minHeight: textScaler.scale(76)),
+    // Native template (ToggleSwitch): Border > Grid Margin="12,5,12,42" with
+    // the Header (margin -1,0,0,0) and Content (margin -1,1,0,-7) in a left
+    // column, and the switch in an Auto right column (90 px wide), bottom
+    // aligned. The painted track sits 11 px from the control's right edge.
+    // The Disabled visual state sets opacity 0.3 on all three.
+    final texts = Padding(
+      padding: const EdgeInsets.only(
+        right: WpToggleSwitchGeometry.switchColumnWidth,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           if (widget.header != null)
-            Text(
-              widget.header!,
-              key: WpToggleSwitch.headerKey,
-              style: headerStyle,
-            ),
-          const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  label,
-                  key: WpToggleSwitch.labelKey,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: valueStyle,
-                ),
+            _XamlMargin(
+              left: -1,
+              child: Text(
+                widget.header!,
+                key: WpToggleSwitch.headerKey,
+                style: headerStyle,
               ),
-              const SizedBox(width: 16),
-              switchVisual,
-            ],
+            ),
+          _XamlMargin(
+            left: -1,
+            top: 1,
+            bottom: -7,
+            child: Text(
+              label,
+              key: WpToggleSwitch.labelKey,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: valueStyle,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 5, 12, 42),
+      child: Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.passthrough,
+        children: <Widget>[
+          _enabled ? texts : Opacity(opacity: _disabledOpacity, child: texts),
+          Positioned(
+            right: WpToggleSwitchGeometry.trackRightInset - 12,
+            bottom: 0,
+            child: _enabled
+                ? switchVisual
+                : Opacity(opacity: _disabledOpacity, child: switchVisual),
           ),
         ],
       ),
@@ -488,17 +535,17 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
                 if (!_pointerMoved) _request(!widget.value);
               }
             : null,
-        onHorizontalDragStart: _enabled
-            ? (details) => _dragStart(details, direction)
-            : null,
-        onHorizontalDragUpdate: _enabled
-            ? (details) => _dragUpdate(details, direction)
-            : null,
+        onHorizontalDragStart:
+            _enabled ? (details) => _dragStart(details, direction) : null,
+        onHorizontalDragUpdate:
+            _enabled ? (details) => _dragUpdate(details, direction) : null,
         onHorizontalDragEnd: _enabled ? (_) => _dragEnd(direction) : null,
-        onHorizontalDragCancel: _enabled
-            ? () => _dragEnd(direction, cancelled: true)
-            : null,
+        onHorizontalDragCancel:
+            _enabled ? () => _dragEnd(direction, cancelled: true) : null,
         child: Listener(
+          // Opaque: the whole control (including the gap between the text
+          // and the switch) takes focus on pointer down, like the tap does.
+          behavior: HitTestBehavior.opaque,
           onPointerDown: _enabled
               ? (event) {
                   _suppressKeyboardFocusHighlight = true;
@@ -520,8 +567,7 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
           onPointerMove: _enabled
               ? (event) {
                   _dragLatestX = event.position.dx;
-                  _pointerMoved =
-                      _pointerMoved ||
+                  _pointerMoved = _pointerMoved ||
                       (_dragLatestX - _dragStartX).abs() > _tapSlop;
                 }
               : null,
@@ -534,6 +580,83 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
             child: ExcludeSemantics(child: content),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A XAML-style margin: may be negative (the child overflows its slot), and
+/// the child's size is rounded up to whole pixels as Silverlight's layout
+/// rounding does (a 26.6 px text line occupies 27 px).
+class _XamlMargin extends SingleChildRenderObjectWidget {
+  const _XamlMargin({
+    this.left = 0,
+    this.top = 0,
+    this.bottom = 0,
+    required Widget super.child,
+  });
+
+  final double left;
+  final double top;
+  final double bottom;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderXamlMargin(left, top, 0, bottom);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderXamlMargin renderObject,
+  ) {
+    renderObject
+      ..left = left
+      ..top = top
+      ..bottom = bottom;
+  }
+}
+
+class _RenderXamlMargin extends RenderShiftedBox {
+  _RenderXamlMargin(this._left, this._top, this._right, this._bottom)
+      : super(null);
+
+  double _left, _top, _right, _bottom;
+  set left(double v) => _update(() => _left = v);
+  set top(double v) => _update(() => _top = v);
+  set right(double v) => _update(() => _right = v);
+  set bottom(double v) => _update(() => _bottom = v);
+
+  void _update(VoidCallback change) {
+    change();
+    markNeedsLayout();
+  }
+
+  static double _ceil(double v) => (v - 1e-6).ceilToDouble();
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    final horizontal = _left + _right;
+    final vertical = _top + _bottom;
+    final maxWidth = constraints.hasBoundedWidth
+        ? (constraints.maxWidth - horizontal).clamp(0.0, double.infinity)
+        : double.infinity;
+    final maxHeight = constraints.hasBoundedHeight
+        ? (constraints.maxHeight - vertical).clamp(0.0, double.infinity)
+        : double.infinity;
+    child.layout(
+      BoxConstraints(maxWidth: maxWidth, maxHeight: maxHeight),
+      parentUsesSize: true,
+    );
+    (child.parentData! as BoxParentData).offset = Offset(_left, _top);
+    size = constraints.constrain(
+      Size(
+        (_ceil(child.size.width) + horizontal).clamp(0.0, double.infinity),
+        (_ceil(child.size.height) + vertical).clamp(0.0, double.infinity),
       ),
     );
   }

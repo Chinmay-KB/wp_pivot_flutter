@@ -58,6 +58,14 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
+      final referenceMeta = jsonDecode(
+        File('${scenario['reference']}/pack.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final accentHex = referenceMeta['accent'] as String?;
+      if (accentHex != null) {
+        scene.accent = Color(int.parse(accentHex.substring(1), radix: 16));
+      }
+
       final boundary = GlobalKey();
       await tester.pumpWidget(
         RepaintBoundary(
@@ -170,7 +178,7 @@ void main() {
       File('${out.path}/render.json').writeAsStringSync(
         jsonEncode({
           'font': fontLabel(font),
-          'accent': scene.accent,
+          'accent': accentHex,
           'frames': rendered,
           'samples': times.length,
         }),

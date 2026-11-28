@@ -38,10 +38,11 @@ MOTION_UNITS = {'translate_x': ('px', 'motion.px'), 'translate_y': ('px', 'motio
                 'opacity': ('opacity', 'motion.opacity'), 'scale_x': ('scale', 'motion.scale'),
                 'scale_y': ('scale', 'motion.scale'), 'rotate': ('deg', 'motion.deg')}
 FACE_WEIGHTS = (('Semilight', 350), ('Semibold', 600), ('Light', 300), ('Bold', 700), ('Black', 900))
-# Native motion can start a few ms before the guest logs the release (the
-# toggle acts on the input before the touch frame is logged), so free-running
+# Native motion can start before the guest logs the release: the control acts
+# on the input before Touch.FrameReported delivers the touch frame (2 ms for
+# taps, up to 30 ms after a swipe in the captured packs), so free-running
 # segments start this long before each release.
-RELEASE_LOOKBACK_MS = 20.0
+RELEASE_LOOKBACK_MS = 50.0
 # Native samples are stamped with the Stopwatch when the rendering tick is
 # read, but clustered ticks report the animation value of their frame, up to
 # about 0.7 ms off that stamp (#69, #79). A native sample may therefore match
@@ -91,7 +92,10 @@ def parse_color(text: str) -> tuple[int, int, int, int]:
 
 
 def color_hex(argb) -> str:
-    return '#' + ''.join(f'{max(0, min(255, math.floor(c + 0.5))):02X}' for c in argb)
+    # Silverlight composites opacity by truncation: white at 0.3 over black
+    # is #4C4C4C (76) in emulator stills, not 77 (#84). The 0.02 allowance
+    # absorbs pack rounding (opacity is stored to 1e-4, about 0.013 levels).
+    return '#' + ''.join(f'{max(0, min(255, math.floor(c + 0.02))):02X}' for c in argb)
 
 
 def apparent(color: str, opacity: float, background: str) -> str:
