@@ -89,7 +89,9 @@ waived). Findings are ranked and capped (default 10, `--max-findings N`).
 | `id` | stable, readable: `component/scenario/node/property`, plus `#kind` when `kind` is not `value`. Pass it to `explain`. |
 | `category` | `structure`, `geometry`, `motion`, `colour`, `text`, `pixels` |
 | `severity` | index of `category` in that list; lower is more severe |
-| `kind` | `value` (a measured value differs), `missing_node`, `unmapped_node`, `duration`, `delay`, `reference_disagrees` (native measurement disagrees with source spec: fix the reference, not the widget), `region` (pixel diff) |
+| `kind` | `value` (a measured value differs; for motion: the onset-aligned curve after release), `tracking` (motion while a pointer is down, compared in absolute time), `duration`, `delay` (start latency after release), `content` (text differs), `missing_node`, `missing_series`, `reference_disagrees` (native measurement disagrees with the source spec: fix the reference, not the widget), `region` (pixel diff) |
+| `occurrences`, `also` | raw findings collapsed into this one (one root cause): geometry by property and delta across parts, instances and scenarios; colour and text by part, property and values; motion by part, property and kind. `also` lists other `scenario:node` occurrences |
+| `unverified` | text findings when the candidate was not rendered with Segoe WP: reported, never failing |
 | `expected` / `actual` | reference and candidate values; null when absent |
 | `delta` | `actual - expected` for numbers; for colours the largest channel difference; null when not numeric |
 | `unit` | `px`, `ms`, `opacity`, `scale`, `deg`, `levels`, `weight`, `pixels` |
@@ -300,7 +302,34 @@ toggle-switch scenarios. `flutter test` startup alone is about 12 s.
 wpfidelity diff COMPONENT [--scenario ID] [--target T] [--candidate DIR] [--pixels auto|on|off] [--max-findings N]
 ```
 
-Without `--candidate`, renders first. Exit 0 or 1.
+Without `--candidate`, renders first. Exit 0 or 1 (unverified, waived findings do not count).
+
+What is compared, per scenario:
+- **geometry**: each part's x and y relative to its instance root, and its
+  width and height. The root itself is compared in page coordinates. Border
+  widths are checked too, and resting opacity for parts with no colour.
+  Parts with text use `text.bounds_px`.
+- **colour**: apparent colour, i.e. colour times effective opacity composited
+  over the page background (so a disabled state is one finding). Includes
+  text foreground.
+- **text**: content, size, weight (face names fold into weight: "Segoe WP
+  Light" 400 is Segoe WP 300), and baseline relative to the instance root.
+- **motion**: series split at each release, with free segments starting 20 ms
+  before the logged release, because native acts on it slightly before
+  logging it. Each segment runs from one release to the next.
+  - **While a pointer is down** (`tracking`): compared in absolute time.
+  - **Free-running segments**: onset-aligned. Duration, start delay
+    (latency after release) and the pointwise curve (`value`) are checked,
+    and one finding is reported per transition, preferring duration, then
+    delay, then value.
+  - **Native timestamp slack**: native samples may match within ±1 ms of
+    their timestamp, because clustered rendering ticks carry their frame's
+    animation time.
+  - **Hints**: `value` findings name the easing the candidate curve fits
+    best, beside the spec's.
+- **reference_disagrees**: reference sizes, colours and border widths against
+  `spec.json`, and reference transitions against the matching
+  generated-transition storyboard.
 
 ```json
 {"command": "diff", "ok": false, "component": "toggle-switch", "target": "tester", "candidate": "...",
