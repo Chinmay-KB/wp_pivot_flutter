@@ -18,6 +18,52 @@ python -m wpfidelity doctor
 python -m wpfidelity check toggle-switch
 ```
 
+## Pack storage policy
+
+This policy (#73, extending the media policy in #9) makes the testbench work
+on a fresh clone and in CI without putting Microsoft-rendered pixels in git or
+in the pub.dev archive.
+
+| what | where | why |
+|---|---|---|
+| `pack.json`, `tree.json`, `motion.jsonl`, `inputs.jsonl`, `frames.json` | git, `research/packs/<component>/<scenario>/` | Small structured measurements (numbers, ids, times). Everything `check` needs. |
+| `spec.json` | git, `research/packs/<component>/spec.json` | Values read from the MS-PL Toolkit XAML, plus resolved theme values (colours, sizes) from the local SDK, each with provenance. |
+| `frames/*.png` (native stills) | GitHub Release bundle, downloaded on demand | Microsoft-rendered pixels, including Segoe WP glyphs. Never in git. |
+| candidate packs (Flutter renders) | a fresh temp directory per `render` | Regenerated on demand; never written into the repository. |
+| Toolkit or SDK binaries, SDK XAML, Segoe WP fonts | never stored | Restored from pinned, hash-checked sources (`Restore-Toolkit.ps1`, `wpfidelity.sources`) or read from the local install. |
+
+- **Location**: `research/packs/<component>/<scenario>/`, configured as
+  `paths.packs` in `wpfidelity.toml`.
+- **Release tags** follow the existing `<topic>-evidence-YYYY-MM-DD`
+  convention: `fidelity-frames-<component>-YYYY-MM-DD`. Each release has one
+  asset, `<component>-frames.zip` (`<scenario>/frames/*.png`), and a
+  `SHA256SUMS` inventory. `frames.json` names the bundle in `bundle`
+  (`<tag>/<asset>`). Existing evidence releases keep their names.
+- **Fetch behaviour**: when a check needs frames, `wpfidelity` downloads the
+  bundle named in `frames.json` (with `gh release download`, or plain HTTPS
+  for public releases), extracts it into the pack's `frames/` directory, and
+  verifies every PNG against the SHA-256 in `pack.json`. A mismatch is a tool
+  error (exit 2). If the bundle is absent or cannot be downloaded, structured
+  checks still run, and the output carries a non-fatal `frames_unavailable`
+  note instead of pixel findings.
+- **Ignore rules**: `.gitignore` excludes `research/packs/**/frames/` and
+  `research/packs/**/*.png`. `.pubignore` already excludes `/research/` and
+  `/tools/`, so no pack or tool ships to pub.dev.
+
+**Licence position** (to be confirmed by the owner on #73):
+
+- **Structured measurements** (bounds, colours, timings, sampled animation
+  values) are factual observations of a running control, recorded by this
+  project's own probe. They are kept in git under the repository licence,
+  with the observed platform and versions in `pack.json`.
+- **`spec.json`** quotes values from Windows Phone Toolkit XAML, which is
+  MS-PL licensed (`licenses/MS-PL.txt`); provenance names the file and hash.
+  Theme values from the SDK are recorded as resolved facts (a colour, a font
+  size), never as copies of SDK files.
+- **Frames** are screenshots of Microsoft software, kept only for research
+  comparison. They stay out of git and the package, and live in GitHub
+  Release bundles like the existing evidence releases.
+
 ## Test
 
 ```sh
