@@ -6,8 +6,8 @@ import hashlib
 import json
 from pathlib import Path
 
-from tools.components.analyze_micro_controls import analyze_tilt, image, tilt_image_geometry, verify_trial
-from tools.components.compare_micro_controls import edge_error, verify_candidate
+from tools.wpfidelity.studies.components.analyze_micro_controls import analyze_tilt, image, tilt_image_geometry, verify_trial
+from tools.wpfidelity.studies.components.compare_micro_controls import edge_error, verify_candidate
 
 
 TRIALS = ("tilt_center_press_pilot_r01", "tilt_corner_press_pilot_r01")

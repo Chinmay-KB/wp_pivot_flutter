@@ -3,8 +3,9 @@
 Windows Phone 8 Silverlight apps that host the real controls on the
 emulator. They are the native side of every comparison. Each builds with its
 `build.ps1` (MSBuild 14 and the WP 8.0 SDK). Toolkit controls come from the
-hash-pinned `WPtoolkit` NuGet package restored by
-`native_toggle_switch/Restore-Toolkit.ps1`.
+hash-pinned `WPtoolkit` NuGet package, restored into the fixture's
+`packages/` by its `Restore-Toolkit.ps1` (`native_application_bar` borrows
+the toggle-switch copy). `packages/`, `bin/` and `obj/` are git-ignored.
 
 | fixture | control | used by |
 |---|---|---|
@@ -14,8 +15,9 @@ hash-pinned `WPtoolkit` NuGet package restored by
 | [`native_panorama/`](native_panorama) | `Panorama` | the `components` study; the testbench in #85 |
 | [`native_pivot/`](native_pivot) | `Pivot` | the `capture` study; the testbench in #85 |
 
-A fixture's `scenarios.json` drives its captures. To bring a fixture into
-the testbench:
+A fixture's `scenarios.json` drives its captures. `native_pivot` has none:
+its scenarios are in [`../studies/capture`](../studies/capture)
+(`pivot_*scenarios.json`). To bring a fixture into the testbench:
 - link the probe and call `FidelityProbe.Attach` (see [`../native/README.md`](../native/README.md));
 - point the component's `component.toml` `fixture` at it;
 - capture with `wpfidelity capture`.

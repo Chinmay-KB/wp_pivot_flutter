@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import os
 import subprocess
 import sys
 
@@ -83,7 +84,9 @@ def run(args):
                             known=sorted(f.name for f in directory.glob('*.py') if not f.name.startswith('test_')))
         passthrough = args.args[1:] if args.args[:1] == ['--'] else args.args
         argv = [python, str(script), *passthrough]
-    result = subprocess.run(argv, cwd=cfg.repo, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    # Some studies import siblings as tools.wpfidelity.studies.<study>.<module>.
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, [str(cfg.repo), os.environ.get('PYTHONPATH')])))
+    result = subprocess.run(argv, cwd=cfg.repo, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace')
     fields = {'study': args.study, 'argv': argv[1:], 'exit_code': result.returncode,
               'stdout_tail': _tail(result.stdout), 'stderr_tail': _tail(result.stderr)}
     if result.returncode:
