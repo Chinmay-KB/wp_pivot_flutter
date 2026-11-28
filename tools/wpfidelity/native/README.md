@@ -1,0 +1,36 @@
+# Native probe
+
+`FidelityProbe.cs` is one C# file linked into every `tools/native_*` fixture.
+It records what a reference pack needs, on the guest's own clock, and
+`wpfidelity.native.convert` turns the export into a pack.
+
+## Link it into a fixture
+
+```xml
+<Compile Include="..\wpfidelity\native\FidelityProbe.cs"><Link>FidelityProbe.cs</Link></Compile>
+```
+
+```csharp
+probe = WpFidelity.FidelityProbe.Attach(this, "Wifi", "Bluetooth", "Disabled"); // x:Name of each instance
+App.SaveEvidence = () => { Save(); probe.Save(); };   // from Closing and Deactivated
+probe.Mark("checked", sender.Name);                   // optional fixture events
+```
+
+Element keys are `<instance>/<x:Name>`, or `page/<x:Name>` outside every
+instance. `components/<component>/map.json` maps them to pack node ids.
+
+## What it writes (isolated storage)
+
+| file | content |
+|---|---|
+| `probe_tree_initial.json` | every named element, plus unnamed `TextBlock`s (`<owner>~TextBlock#n`), at the first touch-down: bounds (page coordinates, render transform included), own and effective opacity, visibility, transform, background, fill, border, foreground, and text (content, family, size, weight, foreground, baseline) |
+| `probe_tree_final.json` | the same tree at exit |
+| `probe_ticks.csv` | `t_ms` of every `CompositionTarget.Rendering` tick |
+| `probe_values.csv` | `t_ms,key,property,value` whenever translate, scale, rotate or opacity changes |
+| `probe_inputs.csv` | `t_ms,event,pointer,x,y` from `Touch.FrameReported` |
+| `probe_events.csv` | `t_ms,name,detail` from `Mark` |
+| `probe_platform.json` | probe version, OS, Toolkit assembly, viewport, theme, accent (`PhoneAccentColor`), row count, `truncated` |
+
+Times are Stopwatch milliseconds. The #69 spike showed UI-thread reads during
+compositor animations are accurate to about 0.1 px. Memory is bounded: after
+200,000 rows the probe stops logging and sets `truncated`.

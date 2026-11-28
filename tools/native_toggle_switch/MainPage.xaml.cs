@@ -14,13 +14,15 @@ namespace ToggleSwitchReference
         private readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
         private readonly StringBuilder states = new StringBuilder("t_ms,id,event,is_checked\n");
         private readonly StringBuilder inputs = new StringBuilder("t_ms,event,id,x,y\n");
+        private readonly WpFidelity.FidelityProbe probe;
 
         public MainPage()
         {
             InitializeComponent();
             Loaded += (sender, args) => Touch.FrameReported += RecordTouch;
             Unloaded += (sender, args) => Touch.FrameReported -= RecordTouch;
-            App.SaveEvidence = Save;
+            probe = WpFidelity.FidelityProbe.Attach(this, "Wifi", "Bluetooth", "Disabled");
+            App.SaveEvidence = () => { Save(); probe.Save(); };
         }
 
         private void ToggleChecked(object sender, RoutedEventArgs args) { RecordState((FrameworkElement)sender, "checked", true); }
@@ -29,6 +31,7 @@ namespace ToggleSwitchReference
         private void RecordState(FrameworkElement sender, string action, bool value)
         {
             states.AppendFormat(CultureInfo.InvariantCulture, "{0:F4},{1},{2},{3}\n", clock.Elapsed.TotalMilliseconds, sender.Name, action, value);
+            probe.Mark(action, sender.Name);
         }
 
         private void RecordTouch(object sender, TouchFrameEventArgs args)

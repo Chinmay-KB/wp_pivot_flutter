@@ -37,6 +37,7 @@
     <Reference Include="System.Xml" />
     <Compile Include="App.xaml.cs"><DependentUpon>App.xaml</DependentUpon></Compile>
     <Compile Include="MainPage.xaml.cs"><DependentUpon>MainPage.xaml</DependentUpon></Compile>
+    <Compile Include="..\wpfidelity\native\FidelityProbe.cs"><Link>FidelityProbe.cs</Link></Compile>
     <ApplicationDefinition Include="App.xaml"><Generator>MSBuild:Compile</Generator></ApplicationDefinition>
     <Page Include="MainPage.xaml"><Generator>MSBuild:Compile</Generator></Page>
     <None Include="Properties\AppManifest.xml" />
