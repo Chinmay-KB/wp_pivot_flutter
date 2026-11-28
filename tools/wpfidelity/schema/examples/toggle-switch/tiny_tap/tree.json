@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "nodes": [
+    {
+      "id": "wifi.header",
+      "native": "Wifi/Header",
+      "type": "ContentControl",
+      "bounds": [
+        23,
+        149,
+        47,
+        27
+      ],
+      "opacity": 1.0,
+      "text": {
+        "content": "Wi-Fi",
+        "font_family": "Segoe WP",
+        "font_size": 20.0,
+        "font_weight": 400,
+        "foreground": "#FFA6A6A6",
+        "baseline": 170.0
+      }
+    },
+    {
+      "id": "wifi.track",
+      "native": "Wifi/SwitchBottom",
+      "type": "Grid",
+      "bounds": [
+        368,
+        177,
+        89,
+        34
+      ],
+      "opacity": 1.0,
+      "background": "#FF3B5FFF"
+    },
+    {
+      "id": "wifi.thumb",
+      "native": "Wifi/SwitchThumb",
+      "type": "Border",
+      "bounds": [
+        364,
+        175,
+        28,
+        38
+      ],
+      "opacity": 1.0,
+      "transform": {
+        "translate_x": 0.0
+      },
+      "border": {
+        "color": "#FF000000",
+        "widths": [
+          4,
+          0,
+          4,
+          0
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pack.schema.json",
+  "title": "pack.json: identity, provenance and file hashes of one scenario pack",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "component",
+    "scenario",
+    "viewport",
+    "theme",
+    "accent",
+    "clock",
+    "producer",
+    "files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "kind": {
+      "enum": [
+        "reference",
+        "candidate"
+      ]
+    },
+    "component": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "scenario": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "device_pixel_ratio"
+      ],
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        },
+        "device_pixel_ratio": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "theme": {
+      "enum": [
+        "dark",
+        "light"
+      ]
+    },
+    "accent": {
+      "type": "string",
+      "pattern": "^#[0-9A-F]{8}$"
+    },
+    "clock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin"
+      ],
+      "properties": {
+        "origin": {
+          "enum": [
+            "first_touch_down",
+            "scene_start"
+          ],
+          "description": "first_touch_down: t=0 is the first pointer down; scene_start for scenarios with no input"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tool",
+        "tool_version"
+      ],
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "tool_version": {
+          "type": "string"
+        },
+        "platform": {
+          "type": "string"
+        },
+        "os": {
+          "type": "string"
+        },
+        "toolkit": {
+          "type": "string"
+        },
+        "fixture": {
+          "type": "string"
+        },
+        "fixture_source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "xap_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "probe_version": {
+          "type": "integer"
+        },
+        "target": {
+          "enum": [
+            "tester",
+            "chrome"
+          ]
+        },
+        "flutter": {
+          "type": "string"
+        },
+        "renderer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "chrome": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "font": {
+          "enum": [
+            "segoe-wp",
+            "selawik-fallback",
+            "native"
+          ]
+        }
+      },
+      "description": "Reference: platform, os, toolkit, fixture, hashes, probe_version. Candidate: target, flutter, renderer, chrome, font."
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "the probe hit its row cap; motion is incomplete"
+    },
+    "spec_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "hash of the component spec.json in force when the pack was made"
+    },
+    "files": {
+      "type": "object",
+      "required": [
+        "tree.json",
+        "motion.jsonl",
+        "inputs.jsonl"
+      ],
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "description": "relative path -> sha256 for every other file in the pack"
+    }
+  }
+}

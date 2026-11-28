@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "kind": "reference",
+  "component": "toggle-switch",
+  "scenario": "tiny_tap",
+  "viewport": {
+    "width": 480,
+    "height": 800,
+    "device_pixel_ratio": 1
+  },
+  "theme": "dark",
+  "accent": "#FF3B5FFF",
+  "clock": {
+    "origin": "first_touch_down"
+  },
+  "producer": {
+    "tool": "hand-written example",
+    "tool_version": "1",
+    "platform": "wp8-emulator",
+    "os": "8.10.12358.0",
+    "toolkit": "WPtoolkit 4.2013.8.16",
+    "fixture": "tools/native_toggle_switch",
+    "probe_version": 1
+  },
+  "truncated": false,
+  "spec_sha256": null,
+  "files": {
+    "frames.json": "dc9e6607e92c60ceaf5620888a2af9822a0d00fa53ec6addd5d9b181e7aaee3f",
+    "frames/rest.png": "0000000000000000000000000000000000000000000000000000000000000000",
+    "inputs.jsonl": "3a83e0b493ee887af6fae61d27b3982cbb549a21cb22c12a1e9761add306e982",
+    "motion.jsonl": "85bd6cae3cb5ff953f5d6383ebcf0303701f268c8b7afb2665935d3e4d004a05",
+    "tree.json": "cf27324f35af035dca10b7488146b7cb3a3b94fe358a8db3b474827f7acfd1d8"
+  }
+}
