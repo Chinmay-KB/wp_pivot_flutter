@@ -112,8 +112,16 @@ void main() {
           if (t >= 0) stills.add(t);
         }
       }
+      // Extra still times (regression golden frame strips, #88).
+      final extra = ((scenario['extra_still_times'] as List?) ?? const [])
+          .map((t) => (t as num).toDouble())
+          .toList();
+      for (final t in extra) {
+        if (t >= 0 && !stills.contains(t)) stills.add(t);
+      }
+      stills.sort();
       final rendered = <Map<String, Object?>>[];
-      if (framesFile.existsSync()) {
+      if (framesFile.existsSync() || extra.isNotEmpty) {
         Directory('${out.path}/frames').createSync();
         // The rest still (t < 0 in the reference) is the scene before any input.
         final png = await capturePng(tester, boundary);

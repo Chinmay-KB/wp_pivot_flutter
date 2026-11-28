@@ -23,9 +23,9 @@ ARGV = {
     'capture': ['capture', 'no-such-component'],
     'render': ['render', 'toggle-switch', '--scenario', 'no_such_scenario'],
     'diff': ['diff', 'toggle-switch', '--candidate', 'no-such-dir'],
-    'check': ['check', 'toggle-switch'],
+    'check': ['check', 'no-such-component'],
     'explain': ['explain', 'toggle-switch/wifi_tap/wifi.thumb/x', '--candidate', 'no-such-dir'],
-    'golden': ['golden', 'check', 'toggle-switch'],
+    'golden': ['golden', 'check', 'no-such-component'],
     'score': ['score', 'toggle-switch'],
 }
 
@@ -43,6 +43,12 @@ class EnvelopeTests(unittest.TestCase):
         self.assertEqual(set(ARGV), set(COMMANDS))
 
     def test_every_command_returns_one_wellformed_object(self):
+        from unittest import mock
+        from wpfidelity import emulator
+        with mock.patch.object(emulator, 'bridge_processes', return_value=[]):
+            self._every_command()
+
+    def _every_command(self):
         for name, argv in ARGV.items():
             with self.subTest(command=name):
                 obj, code = run(argv)

@@ -93,7 +93,8 @@ def segoe_dir(configured: str | None) -> Path | None:
 
 
 def run_probe(component: Component, scenarios: list[tuple[str, Path]], raw_root: Path, *, flutter: str,
-              segoe: str | None, grid_ms: float = 1.0, timeout_s: float = 300) -> dict:
+              segoe: str | None, grid_ms: float = 1.0, timeout_s: float = 300,
+              extra_still_times: dict | None = None) -> dict:
     cfg = component.cfg
     site = build(cfg.repo, flutter, cfg.repo / 'tools' / 'wpfidelity' / '.cache')
     exe = chrome.install()
@@ -112,8 +113,9 @@ def run_probe(component: Component, scenarios: list[tuple[str, Path]], raw_root:
                 'inputs': _jsonl(ref / 'inputs.jsonl'),
                 'reference_motion': _jsonl(ref / 'motion.jsonl'),
                 'sample_grid_ms': grid_ms,
-                'rest_still': bool(stills),
-                'still_times': [f['t_ms'] for f in stills if f['t_ms'] >= 0],
+                'rest_still': bool(stills) or bool((extra_still_times or {}).get(name)),
+                'still_times': sorted({f['t_ms'] for f in stills if f['t_ms'] >= 0}
+                                      | {t for t in (extra_still_times or {}).get(name, []) if t >= 0}),
             }
             browser = chrome.Chrome(exe, f'http://127.0.0.1:{port}/index.html')
             try:

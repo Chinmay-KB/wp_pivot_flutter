@@ -444,17 +444,50 @@ Images are null with a `frames_unavailable` note when frames are absent.
 ### `golden`
 
 ```text
-wpfidelity golden check COMPONENT|--all [--target T]
-wpfidelity golden update COMPONENT|--all [--target T] --reason TEXT
+wpfidelity golden check  COMPONENT|--all [--scenario ID] [--target tester|chrome|all] [--max-findings N]
+wpfidelity golden update COMPONENT|--all [--scenario ID] [--target ...] --reason TEXT
 ```
 
-Regression goldens are the Flutter output last approved for each target,
-not the native reference. `check` exits 0 or 1, with findings of kind
-`golden` naming the frame time, region and nearest node. `update` refuses
-(exit 2) without `--reason` or with uncommitted changes outside the golden
-directory, and appends to `GOLDEN_LOG.md`. When the recorded Flutter or
-Chrome version or font differs from the current one, the output is
-`stale: true` with exit 2, not a list of failures.
+Regression goldens are Flutter's own last approved output per target, stored
+under `tools/wpfidelity/goldens/<component>/<target>/<scenario>/`:
+- `tree.json` and `motion.jsonl`: compared exactly. These are the primary
+  check.
+- `strip.png`: one tile per strip time (rest before input, every native
+  sample while anything moves, rest after), cropped to the mapped instances.
+- `strip.json`: times, crop, per-frame SHA-256, and the version keys
+  (`flutter`, `chrome`, `renderer`, `font`).
+
+Goldens always render with the package's Selawik, so they can be committed
+and match on any machine. They are not the native reference: never use them
+to judge fidelity.
+
+**`check`** exits 0 or 1. Findings have `kind: golden`:
+- motion and geometry: the changed series or node, the worst time, the
+  golden value and the new value;
+- pixels: the frame time, the differing region and the nearest node. Frames
+  are compared exactly; #86 showed byte-stable output.
+
+With `--target all` it also compares tester against chrome. Numeric data must
+be identical. Pixels must agree outside text and a 1 px band around every
+node edge; the edges are taken from the tree, at the node's position at that
+frame's time. One exception is explained by a `fallback_baselines` note
+instead of a finding: Selawik's `hhea` and Windows vertical metrics differ, so
+desktop Skia and CanvasKit place text baselines up to about 0.8 px apart.
+Segoe WP's tables agree.
+
+**Errors (exit 2):**
+- `golden_missing`: no goldens for a scenario yet.
+- `golden_stale`: the Flutter, Chrome, renderer or font key differs from the
+  current one. The goldens are stale, not failing: review and update.
+
+**`update`** needs `--reason`. It refuses (exit 2, `usage`) when tracked files
+outside the golden directory have uncommitted changes, so goldens always
+match a commit. It appends the reason, the commit and the versions to
+`goldens/GOLDEN_LOG.md`.
+
+The tester goldens' numeric data is also checked by
+`flutter test --tags golden` (`test/fidelity_golden_test.dart`). That test is
+skipped as stale under a different Flutter version.
 
 ### `score`
 

@@ -36,14 +36,15 @@ def version(flutter: str) -> str:
 
 def run_probe(component: Component, scenarios: list[tuple[str, Path]], raw_root: Path, *,
               flutter: str, segoe_dir: str | None, grid_ms: float = 1.0, timeout_s: int = 600,
-              project: Path | None = None) -> dict:
+              project: Path | None = None, extra_still_times: dict | None = None) -> dict:
     """Render every (scenario, reference_dir) into raw_root/<scenario>. Returns {scenario: raw_dir}."""
     request = {
         'component': component.id,
         'map': component.mapping,
         'segoe_wp_dir': segoe_dir or '',
         'sample_grid_ms': grid_ms,
-        'scenarios': [{'scenario': s, 'reference': str(ref), 'out': str(raw_root / s)} for s, ref in scenarios],
+        'scenarios': [{'scenario': s, 'reference': str(ref), 'out': str(raw_root / s),
+                       'extra_still_times': (extra_still_times or {}).get(s, [])} for s, ref in scenarios],
     }
     repo = project or component.cfg.repo  # `check --baseline` renders another checkout's lib/
     if not (repo / '.dart_tool' / 'package_config.json').is_file():

@@ -21,8 +21,11 @@ def configure(parser):
 
 
 def render(component: components.Component, scenarios: list[str] | None, target: str, out: Path | None,
-           project: Path | None = None) -> dict:
-    """Render candidates for one target ('tester' or 'chrome'); returns the command's JSON fields (without ok)."""
+           project: Path | None = None, *, fallback_font: bool = False, extra_still_times: dict | None = None) -> dict:
+    """Render candidates for one target ('tester' or 'chrome'); returns the command's JSON fields (without ok).
+
+    fallback_font forces Selawik (regression goldens, #88); extra_still_times adds stills per scenario.
+    """
     if target not in SINGLE_TARGETS:
         raise ToolError('usage', f'render() takes one target, not {target!r}; use targets_for() for "all".')
     references = component.scenario_dirs(scenarios)
@@ -44,12 +47,15 @@ def render(component: components.Component, scenarios: list[str] | None, target:
     raw = out / '.raw'
     pairs = [(r.name, r) for r in references]
     if target == 'tester':
-        flutter.run_probe(component, pairs, raw, flutter=exe, segoe_dir=cfg.machine.get('segoe_wp_dir'), project=project)
+        segoe = None if fallback_font else cfg.machine.get('segoe_wp_dir')
+        flutter.run_probe(component, pairs, raw, flutter=exe, segoe_dir=segoe, project=project,
+                          extra_still_times=extra_still_times)
         extra = {}
     else:
         if project is not None:
             raise ToolError('not_implemented', '--baseline with --target chrome is not supported yet; use --target tester.')
-        web.run_probe(component, pairs, raw, flutter=exe, segoe=cfg.machine.get('segoe_wp_dir'))
+        web.run_probe(component, pairs, raw, flutter=exe, segoe=None if fallback_font else cfg.machine.get('segoe_wp_dir'),
+                      extra_still_times=extra_still_times)
         extra = {'renderer': web.RENDERER, 'chrome': chrome.VERSION}
     version = flutter.version(exe)
     candidates, fonts = [], set()
