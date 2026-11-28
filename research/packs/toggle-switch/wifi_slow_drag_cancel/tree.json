@@ -83,27 +83,6 @@
       "background": "#FF3E65FF"
     },
     {
-      "id": "wifi.gutter",
-      "native": "Wifi/SwitchBackground",
-      "type": "Rectangle",
-      "bounds": [
-        374,
-        184,
-        77,
-        20
-      ],
-      "opacity": 1,
-      "visible": true,
-      "transform": {
-        "translate_x": 0,
-        "translate_y": 0,
-        "scale_x": 1,
-        "scale_y": 1,
-        "rotate": 0
-      },
-      "fill": "#FF000000"
-    },
-    {
       "id": "wifi.thumb",
       "native": "Wifi/SwitchThumb",
       "type": "Border",
@@ -226,27 +205,6 @@
       "opacity": 1,
       "visible": true,
       "background": "#FF3E65FF"
-    },
-    {
-      "id": "bluetooth.gutter",
-      "native": "Bluetooth/SwitchBackground",
-      "type": "Rectangle",
-      "bounds": [
-        443,
-        295,
-        77,
-        20
-      ],
-      "opacity": 1,
-      "visible": true,
-      "transform": {
-        "translate_x": 69,
-        "translate_y": 0,
-        "scale_x": 1,
-        "scale_y": 1,
-        "rotate": 0
-      },
-      "fill": "#FF000000"
     },
     {
       "id": "bluetooth.thumb",
@@ -373,27 +331,6 @@
       "background": "#FFFFFFFF"
     },
     {
-      "id": "disabled.gutter",
-      "native": "Disabled/SwitchBackground",
-      "type": "Rectangle",
-      "bounds": [
-        443,
-        406,
-        77,
-        20
-      ],
-      "opacity": 0.3,
-      "visible": true,
-      "transform": {
-        "translate_x": 69,
-        "translate_y": 0,
-        "scale_x": 1,
-        "scale_y": 1,
-        "rotate": 0
-      },
-      "fill": "#FF000000"
-    },
-    {
       "id": "disabled.thumb",
       "native": "Disabled/SwitchThumb",
       "type": "Border",
@@ -439,42 +376,12 @@
   ],
   "unmapped": [
     {
-      "native": "Wifi/Switch",
-      "type": "ToggleSwitchButton",
-      "bounds": [
-        344,
-        146,
-        136,
-        95
-      ]
-    },
-    {
-      "native": "Wifi/Root",
+      "native": "Bluetooth/Root",
       "type": "Border",
       "bounds": [
         344,
-        146,
+        257,
         136,
-        95
-      ]
-    },
-    {
-      "native": "Wifi/SwitchRoot",
-      "type": "Grid",
-      "bounds": [
-        344,
-        146,
-        136,
-        95
-      ]
-    },
-    {
-      "native": "Wifi/SwitchTrack",
-      "type": "Grid",
-      "bounds": [
-        368,
-        146,
-        89,
         95
       ]
     },
@@ -489,13 +396,13 @@
       ]
     },
     {
-      "native": "Bluetooth/Root",
-      "type": "Border",
+      "native": "Bluetooth/SwitchBackground",
+      "type": "Rectangle",
       "bounds": [
-        344,
-        257,
-        136,
-        95
+        443,
+        295,
+        77,
+        20
       ]
     },
     {
@@ -519,6 +426,16 @@
       ]
     },
     {
+      "native": "Disabled/Root",
+      "type": "Border",
+      "bounds": [
+        344,
+        368,
+        136,
+        95
+      ]
+    },
+    {
       "native": "Disabled/Switch",
       "type": "ToggleSwitchButton",
       "bounds": [
@@ -529,13 +446,13 @@
       ]
     },
     {
-      "native": "Disabled/Root",
-      "type": "Border",
+      "native": "Disabled/SwitchBackground",
+      "type": "Rectangle",
       "bounds": [
-        344,
-        368,
-        136,
-        95
+        443,
+        406,
+        77,
+        20
       ]
     },
     {
@@ -554,6 +471,56 @@
       "bounds": [
         368,
         368,
+        89,
+        95
+      ]
+    },
+    {
+      "native": "Wifi/Root",
+      "type": "Border",
+      "bounds": [
+        344,
+        146,
+        136,
+        95
+      ]
+    },
+    {
+      "native": "Wifi/Switch",
+      "type": "ToggleSwitchButton",
+      "bounds": [
+        344,
+        146,
+        136,
+        95
+      ]
+    },
+    {
+      "native": "Wifi/SwitchBackground",
+      "type": "Rectangle",
+      "bounds": [
+        374,
+        184,
+        77,
+        20
+      ]
+    },
+    {
+      "native": "Wifi/SwitchRoot",
+      "type": "Grid",
+      "bounds": [
+        344,
+        146,
+        136,
+        95
+      ]
+    },
+    {
+      "native": "Wifi/SwitchTrack",
+      "type": "Grid",
+      "bounds": [
+        368,
+        146,
         89,
         95
       ]

@@ -63,7 +63,7 @@ class ExtractorTests(unittest.TestCase):
         self.assertEqual(thumb_w['provenance'], {'source': 'toolkit', 'template': 'primitives:ToggleSwitchButton',
                                                  'element': 'SwitchThumb', 'attribute': 'Width'})
         self.assertEqual(self.value('root', 'grid0.margin')['value'], [12.0, 5.0, 12.0, 42.0])
-        self.assertEqual(self.value('gutter', 'width')['value'], 77.0)
+        self.assertEqual(self.value('switch_background', 'width')['value'], 77.0)
 
     def test_brushes_resolve_through_template_binding_and_theme(self):
         track = self.value('track', 'background')
@@ -80,7 +80,7 @@ class ExtractorTests(unittest.TestCase):
         self.assertEqual(sb['duration_ms'], 50.0)
         self.assertIsNone(sb['easing'])
         targets = {(t['part'], t['property']): t['to'] for t in sb['targets']}
-        self.assertEqual(targets, {('gutter', 'translate_x'): 69.0, ('thumb', 'translate_x'): 69.0})
+        self.assertEqual(targets, {('switch_background', 'translate_x'): 69.0, ('thumb', 'translate_x'): 69.0})
 
     def test_state_storyboard_keeps_its_ignored_easing(self):
         sb = spec_cmd.storyboard(self.spec, 'primitives:ToggleSwitchButton/CheckStates/Checked')

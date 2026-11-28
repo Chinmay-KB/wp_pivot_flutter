@@ -97,7 +97,18 @@ def settle(s: list[tuple[float, float]], eps: float = EPS) -> float | None:
     if last_away is None:
         return None
     later = [t for t, _ in s if t > last_away]
-    return later[0] if later else None
+    if not later:
+        return None
+    # Extrapolate the last moving segment forward to the final value, so a
+    # curve sampled every frame and the same curve sampled every millisecond
+    # settle at the same time (mirror of `onset`).
+    i = next(k for k, (t, _) in enumerate(s) if t == last_away)
+    if i > 0 and abs(s[i][1] - s[i - 1][1]) > 1e-9:
+        (t0, v0), (t1, v1) = s[i - 1], s[i]
+        slope = (v1 - v0) / (t1 - t0)
+        guess = t1 + (final - v1) / slope
+        return max(t1, min(later[0], guess))
+    return later[0]
 
 
 @dataclass

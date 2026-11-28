@@ -2,24 +2,76 @@
   "schema_version": 1,
   "component": "toggle-switch",
   "instances": {
-    "wifi": {"native": "Wifi", "flutter": "wifi"},
-    "bluetooth": {"native": "Bluetooth", "flutter": "bluetooth"},
-    "disabled": {"native": "Disabled", "flutter": "disabled"}
+    "wifi": {
+      "native": "Wifi",
+      "flutter": "wifi"
+    },
+    "bluetooth": {
+      "native": "Bluetooth",
+      "flutter": "bluetooth"
+    },
+    "disabled": {
+      "native": "Disabled",
+      "flutter": "disabled"
+    }
   },
   "parts": {
-    "root": {"native": ".", "flutter": "root:", "checks": ["bounds"],
-             "note": "Whole control row. Native ToggleSwitch includes the template's 12,5,12,42 grid margin."},
-    "header": {"native": "Header", "flutter": "key:wp-toggle-header", "checks": ["bounds", "opacity", "text"]},
-    "label": {"native": "Content", "flutter": "key:wp-toggle-label", "checks": ["bounds", "opacity", "text"],
-              "note": "On/Off state text."},
-    "track": {"native": "SwitchBottom", "flutter": "adapter:toggle.track", "checks": ["bounds", "background", "opacity"],
-              "note": "89x34 accent-filled frame behind the thumb."},
-    "gutter": {"native": "SwitchBackground", "flutter": "adapter:toggle.gutter", "checks": ["bounds", "fill"],
-               "motion": ["translate_x"],
-               "note": "77x20 background-coloured rectangle that slides with the thumb and reveals the accent."},
-    "thumb": {"native": "SwitchThumb", "flutter": "adapter:toggle.thumb", "checks": ["bounds", "border"],
-              "motion": ["translate_x"],
-              "note": "28x38 including 4 px background-coloured side borders; translate_x 0 (off) to 69 (on)."},
-    "thumb_center": {"native": "ThumbCenter", "flutter": "adapter:toggle.thumb_center", "checks": ["bounds", "background"]}
+    "root": {
+      "native": ".",
+      "flutter": "root:",
+      "checks": [
+        "bounds"
+      ],
+      "note": "Whole control row. Native ToggleSwitch includes the template's 12,5,12,42 grid margin."
+    },
+    "header": {
+      "native": "Header",
+      "flutter": "key:wp-toggle-header",
+      "checks": [
+        "bounds",
+        "opacity",
+        "text"
+      ]
+    },
+    "label": {
+      "native": "Content",
+      "flutter": "key:wp-toggle-label",
+      "checks": [
+        "bounds",
+        "opacity",
+        "text"
+      ],
+      "note": "On/Off state text."
+    },
+    "track": {
+      "native": "SwitchBottom",
+      "flutter": "adapter:toggle.track",
+      "checks": [
+        "bounds",
+        "background",
+        "opacity"
+      ],
+      "note": "89x34 accent-filled frame behind the thumb."
+    },
+    "thumb": {
+      "native": "SwitchThumb",
+      "flutter": "adapter:toggle.thumb",
+      "checks": [
+        "bounds",
+        "border"
+      ],
+      "motion": [
+        "translate_x"
+      ],
+      "note": "28x38 including background-coloured side borders; translate_x 0 (off) to 69 (on). Native SwitchBackground (the 77x20 gutter that slides with the thumb) is not mapped: Flutter paints the visible accent directly, so it has no counterpart, and its motion duplicates the thumb's."
+    },
+    "thumb_center": {
+      "native": "ThumbCenter",
+      "flutter": "adapter:toggle.thumb_center",
+      "checks": [
+        "bounds",
+        "background"
+      ]
+    }
   }
 }

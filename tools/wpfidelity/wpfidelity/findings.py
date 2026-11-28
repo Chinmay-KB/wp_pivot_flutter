@@ -28,6 +28,9 @@ class Finding:
     waived: bool = False
     waiver_reason: str | None = None
     hint: str | None = None
+    unverified: bool = False          # text checks without Segoe WP: reported, never failing
+    occurrences: int = 1              # raw findings collapsed into this one (same root cause)
+    also: list | None = None          # other "scenario:node" occurrences (capped)
     id: str = ''
 
     def __post_init__(self):
@@ -50,23 +53,31 @@ class Finding:
         out['severity'] = CATEGORIES.index(self.category)
         if self.t_ms is None:
             out.pop('t_ms')
-        for key in ('waiver_reason', 'hint'):
+        for key in ('waiver_reason', 'hint', 'also'):
             if out[key] is None:
                 out.pop(key)
+        if not out['unverified']:
+            out.pop('unverified')
         return out
+
+    @property
+    def counts(self) -> bool:
+        """Whether this finding affects the exit code."""
+        return not self.waived and not self.unverified
 
 
 def rank(findings: list[Finding]) -> list[Finding]:
-    """Deterministic order: unwaived first, then category, then excess, then id."""
-    return sorted(findings, key=lambda f: (f.waived, CATEGORIES.index(f.category), -f.excess, f.id))
+    """Deterministic order: failing first, then category, then excess, then id."""
+    return sorted(findings, key=lambda f: (not f.counts, f.waived, CATEGORIES.index(f.category), -f.excess, f.id))
 
 
 def summarize(findings: list[Finding], max_findings: int = DEFAULT_MAX_FINDINGS) -> dict:
     ranked = rank(findings)
-    active = [f for f in ranked if not f.waived]
+    active = [f for f in ranked if f.counts]
     counts = {c: sum(1 for f in active if f.category == c) for c in CATEGORIES}
     return {
-        'counts': {'total': len(active), 'waived': len(ranked) - len(active), 'by_category': counts},
+        'counts': {'total': len(active), 'waived': sum(1 for f in ranked if f.waived),
+                   'unverified': sum(1 for f in ranked if f.unverified and not f.waived), 'by_category': counts},
         'findings': [f.to_json() for f in ranked[:max_findings]],
         'truncated': len(ranked) > max_findings,
     }

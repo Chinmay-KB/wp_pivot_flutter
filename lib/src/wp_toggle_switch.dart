@@ -109,14 +109,58 @@ class ToggleTrackPainter extends CustomPainter {
     );
   }
 
-  Color get _chromeColor => enabled ? Colors.white : _disabledChrome;
+  // Painted geometry and colours. paint() draws from these getters, and the
+  // wpfidelity probe reads them, so the probe always reports what is drawn.
 
-  Color get _fillColor => enabled ? accentColor : _disabledChrome;
+  /// Colour of the frame strokes and the thumb.
+  Color get chromeColor => enabled ? Colors.white : _disabledChrome;
+
+  /// Colour of the "on" fill inside the frame.
+  Color get fillColor => enabled ? accentColor : _disabledChrome;
+
+  /// Colour behind the track and of the gutter beside the thumb.
+  Color get backgroundColor => Colors.black;
+
+  /// The stroked frame (native `SwitchBottom`), in painter coordinates.
+  Rect get frameRect => const Rect.fromLTWH(
+    0,
+    WpToggleSwitchGeometry.frameTop,
+    WpToggleSwitchGeometry.trackWidth,
+    WpToggleSwitchGeometry.frameHeight,
+  );
+
+  /// The accent fill, or null when off.
+  Rect? get fillRect => value
+      ? const Rect.fromLTRB(
+          WpToggleSwitchGeometry.fillLeft,
+          WpToggleSwitchGeometry.fillTop,
+          WpToggleSwitchGeometry.fillRight,
+          WpToggleSwitchGeometry.fillBottom,
+        )
+      : null;
+
+  /// The thumb's chrome-coloured body (native `ThumbCenter`).
+  Rect get thumbRect => Rect.fromLTWH(
+    thumbWhiteLeft,
+    0,
+    WpToggleSwitchGeometry.thumbWhiteWidth,
+    WpToggleSwitchGeometry.trackHeight,
+  );
+
+  /// The thumb including its background-coloured sides (native
+  /// `SwitchThumb`). Only the side facing the track interior is painted
+  /// ([gutterRange]); the outer side falls outside the frame.
+  Rect get thumbOuterRect => Rect.fromLTRB(
+    thumbRect.left - WpToggleSwitchGeometry.thumbSideWidth,
+    thumbRect.top,
+    thumbRect.right + WpToggleSwitchGeometry.thumbSideWidth,
+    thumbRect.bottom,
+  );
 
   @override
   void paint(Canvas canvas, Size size) {
-    final black = Paint()..color = Colors.black;
-    final chrome = Paint()..color = _chromeColor;
+    final black = Paint()..color = backgroundColor;
+    final chrome = Paint()..color = chromeColor;
     canvas.drawRect(
       Rect.fromLTWH(
         0,
@@ -128,8 +172,8 @@ class ToggleTrackPainter extends CustomPainter {
     );
 
     final (gutterLeft, gutterRight) = gutterRange;
-    final frameBottom =
-        WpToggleSwitchGeometry.frameTop + WpToggleSwitchGeometry.frameHeight;
+    final frame = frameRect;
+    final frameBottom = frame.bottom;
 
     void rect(
       Paint paint,
@@ -144,8 +188,8 @@ class ToggleTrackPainter extends CustomPainter {
     }
 
     for (final yRange in <(double, double)>[
-      (2, 5),
-      (frameBottom - 3, frameBottom)
+      (frame.top, frame.top + WpToggleSwitchGeometry.strokeWidth),
+      (frameBottom - WpToggleSwitchGeometry.strokeWidth, frameBottom),
     ]) {
       rect(chrome, 0, yRange.$1, gutterLeft, yRange.$2);
       rect(
@@ -172,30 +216,20 @@ class ToggleTrackPainter extends CustomPainter {
       frameBottom,
     );
 
-    if (value) {
+    final fill = fillRect;
+    if (fill != null) {
       rect(
-        Paint()..color = _fillColor,
-        WpToggleSwitchGeometry.fillLeft,
-        WpToggleSwitchGeometry.fillTop,
-        WpToggleSwitchGeometry.fillRight,
-        WpToggleSwitchGeometry.fillBottom,
+        Paint()..color = fillColor,
+        fill.left,
+        fill.top,
+        fill.right,
+        fill.bottom,
       );
     }
 
-    rect(
-      black,
-      gutterLeft,
-      0,
-      gutterRight,
-      WpToggleSwitchGeometry.trackHeight,
-    );
-    rect(
-      chrome,
-      thumbWhiteLeft,
-      0,
-      thumbWhiteLeft + WpToggleSwitchGeometry.thumbWhiteWidth,
-      WpToggleSwitchGeometry.trackHeight,
-    );
+    rect(black, gutterLeft, 0, gutterRight, WpToggleSwitchGeometry.trackHeight);
+    final thumb = thumbRect;
+    rect(chrome, thumb.left, thumb.top, thumb.right, thumb.bottom);
   }
 
   @override
@@ -308,21 +342,22 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final activeColor = widget.accentColor ?? const Color(0xff3b5fff);
     final thumbPosition = _dragging ? _dragValue : (widget.value ? 1.0 : 0.0);
-    final duration =
-        reducedMotion || _dragging ? Duration.zero : widget.duration;
+    final duration = reducedMotion || _dragging
+        ? Duration.zero
+        : widget.duration;
     final label = widget.value ? widget.onLabel : widget.offLabel;
     final headerStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
-          fontSize: 20,
-          height: 1.1,
-          fontWeight: FontWeight.w300,
-          color: _enabled ? const Color(0xffa6a6a6) : const Color(0xff282828),
-        );
+      fontSize: 20,
+      height: 1.1,
+      fontWeight: FontWeight.w300,
+      color: _enabled ? const Color(0xffa6a6a6) : const Color(0xff282828),
+    );
     final valueStyle = Theme.of(context).textTheme.headlineSmall?.copyWith(
-          fontSize: 32,
-          height: 1.05,
-          fontWeight: FontWeight.w300,
-          color: _enabled ? const Color(0xfff8f8f8) : const Color(0xff484848),
-        );
+      fontSize: 32,
+      height: 1.05,
+      fontWeight: FontWeight.w300,
+      color: _enabled ? const Color(0xfff8f8f8) : const Color(0xff484848),
+    );
 
     Widget switchVisual;
     if (duration == Duration.zero) {
@@ -332,15 +367,11 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
       );
     } else {
       switchVisual = TweenAnimationBuilder<double>(
-        tween: Tween<double>(
-          end: widget.value ? 1.0 : 0.0,
-        ),
+        tween: Tween<double>(end: widget.value ? 1.0 : 0.0),
         duration: duration,
         curve: Curves.easeOutExpo,
-        builder: (context, position, child) => _buildTrack(
-          thumbPosition: position,
-          accentColor: activeColor,
-        ),
+        builder: (context, position, child) =>
+            _buildTrack(thumbPosition: position, accentColor: activeColor),
       );
     }
 
@@ -457,13 +488,16 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
                 if (!_pointerMoved) _request(!widget.value);
               }
             : null,
-        onHorizontalDragStart:
-            _enabled ? (details) => _dragStart(details, direction) : null,
-        onHorizontalDragUpdate:
-            _enabled ? (details) => _dragUpdate(details, direction) : null,
+        onHorizontalDragStart: _enabled
+            ? (details) => _dragStart(details, direction)
+            : null,
+        onHorizontalDragUpdate: _enabled
+            ? (details) => _dragUpdate(details, direction)
+            : null,
         onHorizontalDragEnd: _enabled ? (_) => _dragEnd(direction) : null,
-        onHorizontalDragCancel:
-            _enabled ? () => _dragEnd(direction, cancelled: true) : null,
+        onHorizontalDragCancel: _enabled
+            ? () => _dragEnd(direction, cancelled: true)
+            : null,
         child: Listener(
           onPointerDown: _enabled
               ? (event) {
@@ -486,7 +520,8 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
           onPointerMove: _enabled
               ? (event) {
                   _dragLatestX = event.position.dx;
-                  _pointerMoved = _pointerMoved ||
+                  _pointerMoved =
+                      _pointerMoved ||
                       (_dragLatestX - _dragStartX).abs() > _tapSlop;
                 }
               : null,

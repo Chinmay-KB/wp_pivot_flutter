@@ -26,14 +26,14 @@
     "xap_sha256": "2d926ec6e7b22e85b1f98facd608a576bd68839306f67218f17432c8268a599c"
   },
   "truncated": false,
-  "spec_sha256": "57f7b73fa60218970703903112afb11d5cadce9ce5354c46b830daab546381f0",
+  "spec_sha256": "8f215885e258151c597f3971ebb4cf1cc7b435bad0840ab390f048ae45b036ab",
   "files": {
-    "frames.json": "b240bc3f4ff59273b4dd7c836c38484560a9c0654d36e3f7767084cfcd1114c9",
+    "frames.json": "5995776dcd786adc454cb321b07081eb8e46187f7e3ad58f7f10bcd5f9a8ef0e",
     "frames/after.png": "af09049c7c08d655437777520e76c2d7be65b37fbad147a2a7d8e01bc3ff4fc1",
     "frames/rest.png": "36e7406f58dae93a8c8b1993464cb3fdbb2d0f243f213e50f88310be68bfd75e",
     "inputs.jsonl": "aa70c610141757fb0ef844aa25829aa32c6d70c39d07cc997b0fb706506e76ea",
-    "motion.jsonl": "2d69dfc53d9246325c6aff110cfdbbb56adaab96f8f6e0568be53b3b3c268b83",
+    "motion.jsonl": "9b360e1ff82554b1f45a3cb81ce2384dfbe3f92f0edcb1142e786a073d0aff03",
     "platform.json": "4cc3fcf82bcca67b8bb8539045711beb4aa034be3e9098b3b1437ecebcfd185b",
-    "tree.json": "e7618d6361e2badd180438a7bca4e5123e2c7b4f5e72181019d2e80676d97ffe"
+    "tree.json": "ca69786d8fe842cb4e1248073e5b9788498fff287eee0ded5a5e867ddba73866"
   }
 }

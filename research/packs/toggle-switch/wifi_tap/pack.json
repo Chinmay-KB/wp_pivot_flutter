@@ -26,14 +26,14 @@
     "xap_sha256": "2d926ec6e7b22e85b1f98facd608a576bd68839306f67218f17432c8268a599c"
   },
   "truncated": false,
-  "spec_sha256": "57f7b73fa60218970703903112afb11d5cadce9ce5354c46b830daab546381f0",
+  "spec_sha256": "8f215885e258151c597f3971ebb4cf1cc7b435bad0840ab390f048ae45b036ab",
   "files": {
-    "frames.json": "5c94e4fb43ac2b1cc0592f9f62b989cfb6a3bdacaf7fe3de38ef82d915dc60b7",
+    "frames.json": "fddd98d266430f7eb2fa2d59a47f4f42bb9bac502498cc59ee4de4c8738e407f",
     "frames/after.png": "af09049c7c08d655437777520e76c2d7be65b37fbad147a2a7d8e01bc3ff4fc1",
     "frames/rest.png": "36e7406f58dae93a8c8b1993464cb3fdbb2d0f243f213e50f88310be68bfd75e",
     "inputs.jsonl": "bfa012933569a17ec929b74e4bf76d7887ee97812b0bed4c194e74c8d369cdd7",
-    "motion.jsonl": "171de2a0e598838eccff1e59978103a87dbe7f75e59fcd381ae6e8aac7eec913",
+    "motion.jsonl": "60fd15e4b10d8fc10048f2a027a8f069a7b8b24112869c1c4b8d6e1a25b5832a",
     "platform.json": "9c4cd8b5318f6c078bc9666eae301b71a51886b9cfb178f5a0cb3041454ace4b",
-    "tree.json": "e7618d6361e2badd180438a7bca4e5123e2c7b4f5e72181019d2e80676d97ffe"
+    "tree.json": "ca69786d8fe842cb4e1248073e5b9788498fff287eee0ded5a5e867ddba73866"
   }
 }

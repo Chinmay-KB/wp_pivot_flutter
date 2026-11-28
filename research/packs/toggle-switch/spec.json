@@ -526,7 +526,7 @@
       }
     },
     {
-      "part": "gutter",
+      "part": "switch_background",
       "property": "fill",
       "value": "#FF000000",
       "unit": "color",
@@ -539,7 +539,7 @@
       }
     },
     {
-      "part": "gutter",
+      "part": "switch_background",
       "property": "width",
       "value": 77.0,
       "unit": "px",
@@ -551,7 +551,7 @@
       }
     },
     {
-      "part": "gutter",
+      "part": "switch_background",
       "property": "height",
       "value": 20.0,
       "unit": "px",
@@ -563,7 +563,7 @@
       }
     },
     {
-      "part": "gutter",
+      "part": "switch_background",
       "property": "horizontal_alignment",
       "value": "Center",
       "unit": "none",
@@ -575,7 +575,7 @@
       }
     },
     {
-      "part": "gutter",
+      "part": "switch_background",
       "property": "vertical_alignment",
       "value": "Center",
       "unit": "none",
@@ -900,7 +900,7 @@
       "easing": null,
       "targets": [
         {
-          "part": "gutter",
+          "part": "switch_background",
           "property": "translate_x",
           "native_target": "BackgroundTranslation",
           "native_property": "(TranslateTransform.X)",
@@ -963,7 +963,7 @@
       "easing": null,
       "targets": [
         {
-          "part": "gutter",
+          "part": "switch_background",
           "property": "translate_x",
           "native_target": "BackgroundTranslation",
           "native_property": "(TranslateTransform.X)",
@@ -999,7 +999,7 @@
       "easing": null,
       "targets": [
         {
-          "part": "gutter",
+          "part": "switch_background",
           "property": "translate_x",
           "to": 0.0,
           "native_target": "BackgroundTranslation"
@@ -1030,7 +1030,7 @@
       "easing": null,
       "targets": [
         {
-          "part": "gutter",
+          "part": "switch_background",
           "property": "translate_x",
           "to": 69.0,
           "native_target": "BackgroundTranslation"

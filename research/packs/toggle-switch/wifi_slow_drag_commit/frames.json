@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "bundle": null,
+  "bundle": "fidelity-frames-toggle-switch-2026-11-28/toggle-switch-frames.zip",
   "frames": [
     {
       "file": "frames/rest.png",

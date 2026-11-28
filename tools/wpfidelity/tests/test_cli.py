@@ -22,7 +22,7 @@ ARGV = {
     'spec': ['spec', 'no-such-component'],
     'capture': ['capture', 'no-such-component'],
     'render': ['render', 'toggle-switch', '--scenario', 'no_such_scenario'],
-    'diff': ['diff', 'toggle-switch'],
+    'diff': ['diff', 'toggle-switch', '--candidate', 'no-such-dir'],
     'check': ['check', 'toggle-switch'],
     'explain': ['explain', 'toggle-switch/wifi_tap/wifi.thumb/x'],
     'golden': ['golden', 'check', 'toggle-switch'],
