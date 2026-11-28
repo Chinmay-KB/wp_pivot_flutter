@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wpfidelity"
+version = "0.1.0"
+description = "Fidelity testbench comparing wp_pivot_flutter controls with Windows Phone reference packs."
+requires-python = ">=3.11"
+# Core is standard library only. Pillow is needed for pixel diff, contact
+# sheets and explain crops; commands that need it report its absence.
+dependencies = []
+
+[project.optional-dependencies]
+pixels = ["Pillow>=10"]
+
+[project.scripts]
+wpfidelity = "wpfidelity.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["wpfidelity*"]

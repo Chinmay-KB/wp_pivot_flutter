@@ -1,0 +1,45 @@
+# wpfidelity configuration. Checked in; machine paths may be overridden in
+# wpfidelity.local.toml (git-ignored), WPFIDELITY_<KEY> env vars, or flags.
+schema_version = 1
+
+[paths]
+# Relative to the repository root.
+packs = "research/packs"
+components = "tools/wpfidelity/components"
+goldens = "tools/wpfidelity/goldens"
+scoreboard = "research/fidelity"
+
+[machine]
+# Leave empty here; set in wpfidelity.local.toml or the environment.
+glance_app = ""
+msbuild = "C:/Program Files (x86)/MSBuild/14.0/Bin/MSBuild.exe"
+flutter = "flutter"
+chrome = ""
+segoe_wp_dir = "C:/Windows/Fonts"
+sdk_root = "C:/Program Files (x86)/Microsoft SDKs/Windows Phone"
+
+# Initial tolerances from tracking issue #68, frozen by #72. Components may
+# tighten them; loosening needs a written reason (see CONTRACT.md).
+[tolerances.geometry]
+edge_px = 0.0
+opacity = 0.0
+
+[tolerances.colour]
+channel = 0
+
+[tolerances.text]
+bounds_px = 1.0
+baseline_px = 1.0
+size_px = 0.0
+weight = 0
+
+[tolerances.motion]
+px = 1.0
+opacity = 0.00392156862745098   # one 8-bit level
+scale = 0.002
+deg = 0.5
+duration_ms = 16.666666666666668  # one 60 Hz frame
+delay_ms = 16.666666666666668
+
+[tolerances.pixels]
+non_text_px = 0

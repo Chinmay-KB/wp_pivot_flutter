@@ -1,0 +1,342 @@
+# wpfidelity CLI contract
+
+This file is the interface every harness (MCP adapter, `AGENTS.md` loop, CI)
+depends on. You can write an adapter from it without reading the code. Output
+schema version: **1** (`schema_version` in every object). Any incompatible
+change bumps it.
+
+## Invocation
+
+```text
+python -m wpfidelity <command> [args]      # after: pip install -e tools/wpfidelity
+wpfidelity <command> [args]                # console script from the same install
+PYTHONPATH=tools/wpfidelity python -m wpfidelity <command>   # no install
+```
+
+Run from anywhere; paths in the configuration are resolved against the
+repository root. Python 3.11 or newer. The core is standard library only;
+Pillow is required for pixel diff, contact sheets and `explain` crops.
+
+## Output envelope
+
+- **stdout** carries exactly one JSON object, always, including for usage
+  errors, `--help` and crashes. Nothing else is ever written to stdout.
+- **stderr** carries human-readable logs (`-v` for debug). Never parse it.
+- **Images are never inlined.** Every image is an absolute file path.
+- No NaN or Infinity values. Times are milliseconds as floats, lengths are
+  logical pixels as floats, colours are `#RRGGBB` or `#AARRGGBB` strings.
+
+Every object has these fields:
+
+| field | type | meaning |
+|---|---|---|
+| `schema_version` | int | `1` |
+| `command` | string or null | the command, or null if none was parsed |
+| `ok` | bool | true exactly when the exit code is 0 |
+| `tool_version` | string | wpfidelity version |
+| `notes` | list of `{code, message}` | non-fatal remarks, for example `frames_unavailable`, `font_fallback` |
+| `error` | object, only on exit 2 | `{code, message, details?}` |
+| `elapsed_ms` | float, `render`/`check`/`capture` only | wall time |
+
+### Exit codes
+
+| code | meaning | `ok` | `error` |
+|---|---|---|---|
+| 0 | success, or every finding within tolerance (waived findings allowed) | true | absent |
+| 1 | fidelity failures: at least one unwaived finding | false | absent |
+| 2 | tool or environment error: nothing about fidelity was decided | false | present |
+
+### Error codes (exit 2)
+
+`usage`, `not_implemented`, `config_missing`, `config_invalid`,
+`unknown_component`, `unknown_scenario`, `pack_missing`, `pack_invalid`,
+`tolerances_invalid`, `tolerance_weakened`, `environment` (missing toolchain,
+emulator not ready, bridge already attached), `build_failed`, `render_failed`,
+`timeout`, `interrupted`, `internal_error`. `details` is free-form context,
+for example `stderr_tail` (list of lines), `path`, `known` (valid values).
+
+## Findings
+
+A finding is one property of one node that is outside tolerance (or was
+waived). Findings are ranked and capped (default 10, `--max-findings N`).
+
+```json
+{
+  "id": "toggle-switch/wifi_tap/wifi.thumb/translate_x",
+  "component": "toggle-switch",
+  "scenario": "wifi_tap",
+  "target": "tester",
+  "category": "motion",
+  "severity": 2,
+  "kind": "value",
+  "node": "wifi.thumb",
+  "property": "translate_x",
+  "expected": 69.0,
+  "actual": 67.0,
+  "delta": -2.0,
+  "unit": "px",
+  "t_ms": 33.3,
+  "tolerance": 1.0,
+  "source": "native:motion.jsonl (measured)",
+  "message": "wifi.thumb.translate_x expected 69.0 actual 67.0 at t=33.3ms",
+  "hint": "duration looks like 80 ms, spec says 50 ms",
+  "waived": false
+}
+```
+
+| field | meaning |
+|---|---|
+| `id` | stable, readable: `component/scenario/node/property`, plus `#kind` when `kind` is not `value`. Pass it to `explain`. |
+| `category` | `structure`, `geometry`, `motion`, `colour`, `text`, `pixels` |
+| `severity` | index of `category` in that list; lower is more severe |
+| `kind` | `value` (a measured value differs), `missing_node`, `unmapped_node`, `duration`, `delay`, `reference_disagrees` (native measurement disagrees with source spec: fix the reference, not the widget), `region` (pixel diff) |
+| `expected` / `actual` | reference and candidate values; null when absent |
+| `delta` | `actual - expected` for numbers; for colours the largest channel difference; null when not numeric |
+| `unit` | `px`, `ms`, `opacity`, `scale`, `deg`, `levels`, `weight`, `pixels` |
+| `t_ms` | motion only: time of the worst sample, relative to the guest touch-down |
+| `tolerance` | the tolerance applied, in `unit` |
+| `source` | where `expected` came from: `native:<file> (measured|seeked|analytic)` or `spec:<file>#<template>/<element>@<attribute>` |
+| `hint` | optional: the parameter that best explains a motion error |
+| `waived`, `waiver_reason` | a waiver matched; the finding does not affect the exit code |
+
+**Ranking**: unwaived before waived; then category order above; then by how
+far past tolerance (relative to the tolerance); then `id`. The order is
+deterministic.
+
+## Tolerances
+
+Defaults: `[tolerances]` in `tools/wpfidelity/wpfidelity.toml` (values from
+tracking issue #68). Per component:
+`tools/wpfidelity/components/<component>/tolerances.toml`.
+
+```toml
+schema_version = 1
+
+[tolerances.motion]
+px = 0.5                        # tightening needs no reason
+
+[tolerances.text]
+baseline_px = 2.0               # loosening is refused unless...
+
+[reasons]
+"text.baseline_px" = "Segoe WP hinting differs at 25.33 px; see #123"
+
+[[waivers]]
+node = "wifi.header"            # glob
+property = "baseline"           # glob
+scenario = "*"                  # glob, optional
+max_delta = 1.5                 # optional: waiver lapses if the error grows past this
+reason = "Selawik fallback metrics; re-check with Segoe WP"   # required
+issue = "#84"                   # optional
+```
+
+Keys and units:
+
+| key | unit | default |
+|---|---|---|
+| `geometry.edge_px` | px, each edge of non-text bounds | 0 |
+| `geometry.opacity` | 0..1 | 0 |
+| `colour.channel` | 8-bit levels per channel | 0 |
+| `text.bounds_px` | px, each edge of text bounds | 1 |
+| `text.baseline_px` | px | 1 |
+| `text.size_px` | px | 0 |
+| `text.weight` | weight | 0 |
+| `motion.px` | px, every sampled frame | 1 |
+| `motion.opacity` | 0..1, every sampled frame | 1/255 |
+| `motion.scale` | factor, every sampled frame | 0.002 |
+| `motion.deg` | degrees, every sampled frame | 0.5 |
+| `motion.duration_ms` | ms | 16.67 (one frame) |
+| `motion.delay_ms` | ms | 16.67 |
+| `pixels.non_text_px` | differing pixels outside text masks | 0 |
+
+A check passes when `|delta| <= tolerance + 1e-6`. A component value looser
+than the default without a `[reasons]` entry fails with `tolerance_weakened`
+(exit 2). Unknown keys fail with `tolerances_invalid`.
+
+## Commands
+
+Common options: `--scenario ID` (repeatable; default all scenarios that have
+a pack), `--target tester|chrome|all` (default `tester`), `--max-findings N`.
+
+### `doctor`
+
+```text
+wpfidelity doctor [--glance-app PATH]
+```
+
+Always exit 0 unless the configuration itself is broken (exit 2).
+
+```json
+{"command": "doctor", "ok": true,
+ "checks": [{"name": "flutter", "ok": true, "detail": "Flutter 3.47.1", "source": "wpfidelity.toml"}],
+ "commands": {"check": {"available": true}, "capture": {"available": false, "reason": "emulator not running"}},
+ "packs": [{"component": "toggle-switch", "scenario": "wifi_tap", "status": "present", "frames": "missing"}]}
+```
+
+Check names: `python`, `install` (editable install or PYTHONPATH),
+`pillow`, `flutter`, `segoe_wp`, `wp_sdk`, `msbuild`, `isetool`, `glance`,
+`emulator`, `bridge_free`, `chrome`.
+
+### `list`
+
+```text
+wpfidelity list [COMPONENT]
+```
+
+```json
+{"command": "list", "ok": true,
+ "components": [{"component": "toggle-switch", "fixture": "tools/native_toggle_switch",
+   "widget": "lib/src/wp_toggle_switch.dart",
+   "scenarios": [{"id": "wifi_tap", "pack": "present|stale|missing", "frames": "present|missing|none"}],
+   "tolerances": {"source": "...", "overrides": {}, "waivers": 0}}]}
+```
+
+`stale` means the fixture source hash recorded in `pack.json` differs from
+the current fixture source.
+
+### `validate`
+
+```text
+wpfidelity validate PACK_DIR
+```
+
+Exit 0 when the pack conforms to the schema in `schema/`, 1 with
+`problems: [{file, line?, path, message}]` when it does not.
+
+### `spec`
+
+```text
+wpfidelity spec COMPONENT [--out PATH]
+```
+
+```json
+{"command": "spec", "ok": true, "component": "toggle-switch", "spec_path": "C:/.../spec.json",
+ "values": 42, "storyboards": 4, "sources": ["Generic.xaml (Toolkit 8.0, sha256 ...)"]}
+```
+
+### `capture` (Windows, WP SDK, Glance and emulator only)
+
+```text
+wpfidelity capture COMPONENT [--scenario ID] [--glance-app PATH] [--out ROOT] [--repeat N]
+```
+
+```json
+{"command": "capture", "ok": true, "component": "toggle-switch",
+ "packs": [{"scenario": "wifi_tap", "path": "C:/.../research/packs/toggle-switch/wifi_tap",
+            "valid": true, "motion_rows": 412, "frames": 6,
+            "repeat": {"runs": 2, "tree_identical": true, "motion_max_delta_px": 0.0}}],
+ "xap_sha256": "..."}
+```
+
+Refuses with `environment` if the emulator is not ready or another bridge
+process is attached.
+
+### `render`
+
+```text
+wpfidelity render COMPONENT [--scenario ID] [--target T] [--out DIR]
+```
+
+```json
+{"command": "render", "ok": true, "component": "toggle-switch", "target": "tester",
+ "candidate": "C:/Users/.../Temp/wpfidelity-render-xxxx", "font": "segoe-wp",
+ "scenarios": ["wifi_tap"], "elapsed_ms": 9120.4}
+```
+
+`--out` must not exist; render never overwrites. A compile or test failure
+is exit 2, `render_failed`, with `details.stderr_tail`. With the Selawik
+fallback a `font_fallback` note is added.
+
+### `diff`
+
+```text
+wpfidelity diff COMPONENT [--scenario ID] [--target T] [--candidate DIR] [--pixels auto|on|off] [--max-findings N]
+```
+
+Without `--candidate`, renders first. Exit 0 or 1.
+
+```json
+{"command": "diff", "ok": false, "component": "toggle-switch", "target": "tester", "candidate": "...",
+ "counts": {"total": 3, "waived": 0, "by_category": {"structure": 0, "geometry": 1, "motion": 1, "colour": 1, "text": 0, "pixels": 0}},
+ "checks": {"total": 812, "passed": 809},
+ "findings": [ ...finding objects... ], "truncated": false,
+ "font": "segoe-wp", "pixels": {"status": "compared|frames_unavailable|off", "contact_sheet": "C:/.../contact.png"}}
+```
+
+### `check`
+
+```text
+wpfidelity check COMPONENT|--all [--scenario ID] [--target T] [--max-findings N] [--baseline GIT_REF]
+```
+
+Render, diff and (when frames exist) pixel diff. Exit 0 or 1.
+
+```json
+{"command": "check", "ok": true,
+ "components": [{"component": "toggle-switch", "target": "tester", "ok": true,
+                 "counts": {...}, "score": 100.0, "candidate": "..."}],
+ "findings": [ ...top findings across components... ], "truncated": false,
+ "elapsed_ms": 11234.0}
+```
+
+With `--baseline REF`: the same check runs on a temporary worktree of `REF`
+and the output adds `baseline: {ref, commit}` and `changed: {added: [...],
+removed: [...], changed: [{before, after}]}`; `ok` is true when `changed` is
+empty. Comparison key: finding `id` and `target`.
+
+### `explain`
+
+```text
+wpfidelity explain FINDING_ID [--target T] [--candidate DIR]
+```
+
+```json
+{"command": "explain", "ok": true, "finding": {...},
+ "images": {"native": "C:/.../native-crop.png", "flutter": "C:/.../flutter-crop.png", "difference": "C:/.../diff-crop.png"},
+ "spec": {"value": 69.0, "provenance": {"file": "Generic.xaml", "template": "ToggleSwitchButton", "element": "SwitchThumb", "attribute": "TranslateTransform.X"}},
+ "dart": {"key": "WpToggleSwitch.thumbKey", "file": "lib/src/wp_toggle_switch.dart", "line": 123},
+ "native": {"element": "SwitchThumb", "instance": "Wifi"}}
+```
+
+Images are null with a `frames_unavailable` note when frames are absent.
+
+### `golden`
+
+```text
+wpfidelity golden check COMPONENT|--all [--target T]
+wpfidelity golden update COMPONENT|--all [--target T] --reason TEXT
+```
+
+Regression goldens are the Flutter output last approved for each target,
+not the native reference. `check` exits 0 or 1, with findings of kind
+`golden` naming the frame time, region and nearest node. `update` refuses
+(exit 2) without `--reason` or with uncommitted changes outside the golden
+directory, and appends to `GOLDEN_LOG.md`. When the recorded Flutter or
+Chrome version or font differs from the current one, the output is
+`stale: true` with exit 2, not a list of failures.
+
+### `score`
+
+```text
+wpfidelity score COMPONENT|--all [--target T] [--baseline GIT_REF] [--write-scoreboard]
+```
+
+```json
+{"command": "score", "ok": true, "score_version": 1,
+ "weights": {"motion": 30, "geometry": 25, "colour": 15, "typography": 15, "pixels": 15},
+ "spans": {...}, "package": 87.4,
+ "components": [{"component": "toggle-switch", "target": "tester", "score": 99.9,
+                 "categories": {"motion": {"score": 0.97, "checks": 120}, "typography": {"status": "unverified"}},
+                 "worst": {...finding...}}],
+ "missing": ["slider"]}
+```
+
+Exit 0 always (the score informs; tolerances decide pass or fail) unless a
+tool error occurs.
+
+## Stability
+
+- Fields may be added in a minor version; existing fields keep their meaning.
+- Finding ids are stable across runs for the same node and property.
+- Every command is deterministic for the same inputs, apart from
+  `elapsed_ms` and temporary paths.
