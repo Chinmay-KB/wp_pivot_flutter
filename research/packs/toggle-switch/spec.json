@@ -1,0 +1,1080 @@
+{
+  "schema_version": 1,
+  "component": "toggle-switch",
+  "theme": "dark",
+  "sources": [
+    {
+      "id": "toolkit",
+      "file": "Generic.xaml",
+      "sha256": "857f0e93bd9092b6c8474bb6e5816fe5a266dd547ec4884ed3ac57b9df308574",
+      "package": "WPtoolkit 4.2013.8.16 (lib/wp8/Microsoft.Phone.Controls.Toolkit.dll, nupkg sha256 c54e3547a0c89433...)",
+      "license": "MS-PL"
+    },
+    {
+      "id": "sdk-theme",
+      "file": "Design/ThemeResources.xaml",
+      "sha256": "02e9546bbb47a57ec0f132d94763a4d8c0f254826517d4da5f6d33d275f26230",
+      "package": "Windows Phone SDK 8.0 (local install, not redistributed)"
+    }
+  ],
+  "values": [
+    {
+      "part": "style_toggle_switch",
+      "property": "background",
+      "value": "#FF000000",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": null,
+        "attribute": "Setter Background",
+        "resolved_from": "PhoneBackgroundBrush -> PhoneBackgroundColor"
+      }
+    },
+    {
+      "part": "style_toggle_switch",
+      "property": "font_family",
+      "value": "Segoe WP Light",
+      "unit": "family",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": null,
+        "attribute": "Setter FontFamily",
+        "resolved_from": "PhoneFontFamilyLight"
+      }
+    },
+    {
+      "part": "style_toggle_switch",
+      "property": "font_size",
+      "value": 32.0,
+      "unit": "px",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": null,
+        "attribute": "Setter FontSize",
+        "resolved_from": "PhoneFontSizeLarge"
+      }
+    },
+    {
+      "part": "style_toggle_switch",
+      "property": "foreground",
+      "value": "#FFFFFFFF",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": null,
+        "attribute": "Setter Foreground",
+        "resolved_from": "PhoneForegroundBrush -> PhoneForegroundColor"
+      }
+    },
+    {
+      "part": "style_toggle_switch",
+      "property": "switch_foreground",
+      "value": "accent",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": null,
+        "attribute": "Setter SwitchForeground",
+        "resolved_from": "PhoneAccentBrush -> PhoneAccentColor"
+      }
+    },
+    {
+      "part": "root",
+      "property": "border_thickness",
+      "value": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "(root)",
+        "attribute": "BorderThickness",
+        "resolved_from": "TemplateBinding BorderThickness (unset: property default)"
+      }
+    },
+    {
+      "part": "root",
+      "property": "padding",
+      "value": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "(root)",
+        "attribute": "Padding",
+        "resolved_from": "TemplateBinding Padding (unset: property default)"
+      }
+    },
+    {
+      "part": "root",
+      "property": "cache_mode",
+      "value": "BitmapCache",
+      "unit": "none",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "(root)",
+        "attribute": "CacheMode"
+      }
+    },
+    {
+      "part": "root",
+      "property": "grid0.margin",
+      "value": [
+        12.0,
+        5.0,
+        12.0,
+        42.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "grid0",
+        "attribute": "Margin"
+      }
+    },
+    {
+      "part": "header",
+      "property": "font_family",
+      "value": "Segoe WP",
+      "unit": "family",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Header",
+        "attribute": "FontFamily",
+        "resolved_from": "PhoneFontFamilyNormal"
+      }
+    },
+    {
+      "part": "header",
+      "property": "font_size",
+      "value": 20.0,
+      "unit": "px",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Header",
+        "attribute": "FontSize",
+        "resolved_from": "PhoneFontSizeNormal"
+      }
+    },
+    {
+      "part": "header",
+      "property": "foreground",
+      "value": "#99FFFFFF",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Header",
+        "attribute": "Foreground",
+        "resolved_from": "PhoneSubtleBrush -> PhoneSubtleColor"
+      }
+    },
+    {
+      "part": "header",
+      "property": "horizontal_alignment",
+      "value": "Left",
+      "unit": "none",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Header",
+        "attribute": "HorizontalAlignment"
+      }
+    },
+    {
+      "part": "header",
+      "property": "margin",
+      "value": [
+        -1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Header",
+        "attribute": "Margin"
+      }
+    },
+    {
+      "part": "header",
+      "property": "opacity",
+      "value": 1.0,
+      "unit": "opacity",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Header",
+        "attribute": "Opacity",
+        "resolved_from": "TemplateBinding Opacity (unset: property default)"
+      }
+    },
+    {
+      "part": "header",
+      "property": "vertical_alignment",
+      "value": "Bottom",
+      "unit": "none",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Header",
+        "attribute": "VerticalAlignment"
+      }
+    },
+    {
+      "part": "label",
+      "property": "horizontal_alignment",
+      "value": "Left",
+      "unit": "none",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Content",
+        "attribute": "HorizontalAlignment",
+        "resolved_from": "TemplateBinding HorizontalContentAlignment"
+      }
+    },
+    {
+      "part": "label",
+      "property": "margin",
+      "value": [
+        -1.0,
+        1.0,
+        0.0,
+        -7.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Content",
+        "attribute": "Margin"
+      }
+    },
+    {
+      "part": "label",
+      "property": "opacity",
+      "value": 1.0,
+      "unit": "opacity",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Content",
+        "attribute": "Opacity",
+        "resolved_from": "TemplateBinding Opacity (unset: property default)"
+      }
+    },
+    {
+      "part": "label",
+      "property": "vertical_alignment",
+      "value": "Top",
+      "unit": "none",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Content",
+        "attribute": "VerticalAlignment",
+        "resolved_from": "TemplateBinding VerticalContentAlignment"
+      }
+    },
+    {
+      "part": "switch",
+      "property": "background",
+      "value": "#FF000000",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Switch",
+        "attribute": "Background",
+        "resolved_from": "TemplateBinding Background -> PhoneBackgroundBrush -> PhoneBackgroundColor"
+      }
+    },
+    {
+      "part": "switch",
+      "property": "margin",
+      "value": [
+        -22.0,
+        -29.0,
+        -24.0,
+        -28.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Switch",
+        "attribute": "Margin"
+      }
+    },
+    {
+      "part": "switch",
+      "property": "opacity",
+      "value": 1.0,
+      "unit": "opacity",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Switch",
+        "attribute": "Opacity",
+        "resolved_from": "TemplateBinding Opacity (unset: property default)"
+      }
+    },
+    {
+      "part": "switch",
+      "property": "switch_foreground",
+      "value": "accent",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Switch",
+        "attribute": "SwitchForeground",
+        "resolved_from": "TemplateBinding SwitchForeground -> PhoneAccentBrush -> PhoneAccentColor"
+      }
+    },
+    {
+      "part": "switch",
+      "property": "vertical_alignment",
+      "value": "Bottom",
+      "unit": "none",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Switch",
+        "attribute": "VerticalAlignment"
+      }
+    },
+    {
+      "part": "style_toggle_switch_button",
+      "property": "background",
+      "value": "#FF000000",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": null,
+        "attribute": "Setter Background",
+        "resolved_from": "PhoneBackgroundBrush -> PhoneBackgroundColor"
+      }
+    },
+    {
+      "part": "style_toggle_switch_button",
+      "property": "switch_foreground",
+      "value": "accent",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": null,
+        "attribute": "Setter SwitchForeground",
+        "resolved_from": "PhoneAccentBrush -> PhoneAccentColor"
+      }
+    },
+    {
+      "part": "toggle_switch_button_root",
+      "property": "border_thickness",
+      "value": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "Root",
+        "attribute": "BorderThickness",
+        "resolved_from": "TemplateBinding BorderThickness (unset: property default)"
+      }
+    },
+    {
+      "part": "toggle_switch_button_root",
+      "property": "cache_mode",
+      "value": "BitmapCache",
+      "unit": "none",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "Root",
+        "attribute": "CacheMode"
+      }
+    },
+    {
+      "part": "toggle_switch_button_root",
+      "property": "opacity",
+      "value": 1.0,
+      "unit": "opacity",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "Root",
+        "attribute": "Opacity",
+        "resolved_from": "TemplateBinding Opacity (unset: property default)"
+      }
+    },
+    {
+      "part": "toggle_switch_button_root",
+      "property": "padding",
+      "value": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "Root",
+        "attribute": "Padding",
+        "resolved_from": "TemplateBinding Padding (unset: property default)"
+      }
+    },
+    {
+      "part": "switch_root",
+      "property": "background",
+      "value": "#00FFFFFF",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchRoot",
+        "attribute": "Background"
+      }
+    },
+    {
+      "part": "switch_root",
+      "property": "height",
+      "value": 95.0,
+      "unit": "px",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchRoot",
+        "attribute": "Height"
+      }
+    },
+    {
+      "part": "switch_root",
+      "property": "width",
+      "value": 136.0,
+      "unit": "px",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchRoot",
+        "attribute": "Width"
+      }
+    },
+    {
+      "part": "switch_track",
+      "property": "width",
+      "value": 89.0,
+      "unit": "px",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchTrack",
+        "attribute": "Width"
+      }
+    },
+    {
+      "part": "track",
+      "property": "background",
+      "value": "accent",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchBottom",
+        "attribute": "Background",
+        "resolved_from": "TemplateBinding SwitchForeground -> PhoneAccentBrush -> PhoneAccentColor"
+      }
+    },
+    {
+      "part": "track",
+      "property": "height",
+      "value": 34.0,
+      "unit": "px",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchBottom",
+        "attribute": "Height"
+      }
+    },
+    {
+      "part": "gutter",
+      "property": "fill",
+      "value": "#FF000000",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchBackground",
+        "attribute": "Fill",
+        "resolved_from": "TemplateBinding Background -> PhoneBackgroundBrush -> PhoneBackgroundColor"
+      }
+    },
+    {
+      "part": "gutter",
+      "property": "width",
+      "value": 77.0,
+      "unit": "px",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchBackground",
+        "attribute": "Width"
+      }
+    },
+    {
+      "part": "gutter",
+      "property": "height",
+      "value": 20.0,
+      "unit": "px",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchBackground",
+        "attribute": "Height"
+      }
+    },
+    {
+      "part": "gutter",
+      "property": "horizontal_alignment",
+      "value": "Center",
+      "unit": "none",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchBackground",
+        "attribute": "HorizontalAlignment"
+      }
+    },
+    {
+      "part": "gutter",
+      "property": "vertical_alignment",
+      "value": "Center",
+      "unit": "none",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchBackground",
+        "attribute": "VerticalAlignment"
+      }
+    },
+    {
+      "part": "track",
+      "property": "border0.border_color",
+      "value": "#FFFFFFFF",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "border0",
+        "attribute": "BorderBrush",
+        "resolved_from": "PhoneForegroundBrush -> PhoneForegroundColor"
+      }
+    },
+    {
+      "part": "track",
+      "property": "border0.border_thickness",
+      "value": [
+        3.0,
+        3.0,
+        3.0,
+        3.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "border0",
+        "attribute": "BorderThickness"
+      }
+    },
+    {
+      "part": "track",
+      "property": "border0.border0.border_color",
+      "value": "#FF000000",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "border0.border0",
+        "attribute": "BorderBrush",
+        "resolved_from": "PhoneBackgroundBrush -> PhoneBackgroundColor"
+      }
+    },
+    {
+      "part": "track",
+      "property": "border0.border0.border_thickness",
+      "value": [
+        4.0,
+        4.0,
+        4.0,
+        4.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "border0.border0",
+        "attribute": "BorderThickness"
+      }
+    },
+    {
+      "part": "thumb",
+      "property": "border_color",
+      "value": "#FF000000",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchThumb",
+        "attribute": "BorderBrush",
+        "resolved_from": "PhoneBackgroundBrush -> PhoneBackgroundColor"
+      }
+    },
+    {
+      "part": "thumb",
+      "property": "border_thickness",
+      "value": [
+        4.0,
+        0.0,
+        4.0,
+        0.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchThumb",
+        "attribute": "BorderThickness"
+      }
+    },
+    {
+      "part": "thumb",
+      "property": "margin",
+      "value": [
+        -4.0,
+        0.0,
+        -4.0,
+        0.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchThumb",
+        "attribute": "Margin"
+      }
+    },
+    {
+      "part": "thumb",
+      "property": "width",
+      "value": 28.0,
+      "unit": "px",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchThumb",
+        "attribute": "Width"
+      }
+    },
+    {
+      "part": "thumb",
+      "property": "height",
+      "value": 38.0,
+      "unit": "px",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchThumb",
+        "attribute": "Height"
+      }
+    },
+    {
+      "part": "thumb",
+      "property": "horizontal_alignment",
+      "value": "Left",
+      "unit": "none",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "SwitchThumb",
+        "attribute": "HorizontalAlignment"
+      }
+    },
+    {
+      "part": "thumb_center",
+      "property": "border_color",
+      "value": "#FFFFFFFF",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "ThumbCenter",
+        "attribute": "BorderBrush",
+        "resolved_from": "PhoneForegroundBrush -> PhoneForegroundColor"
+      }
+    },
+    {
+      "part": "thumb_center",
+      "property": "border_thickness",
+      "value": [
+        2.0,
+        2.0,
+        2.0,
+        2.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "ThumbCenter",
+        "attribute": "BorderThickness"
+      }
+    },
+    {
+      "part": "thumb_center",
+      "property": "background",
+      "value": "#FFFFFFFF",
+      "unit": "color",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "ThumbCenter",
+        "attribute": "Background",
+        "resolved_from": "PhoneForegroundBrush -> PhoneForegroundColor"
+      }
+    }
+  ],
+  "storyboards": [
+    {
+      "id": "controls:ToggleSwitch/CommonStates/Normal",
+      "kind": "state",
+      "group": "CommonStates",
+      "from": null,
+      "to": "Normal",
+      "duration_ms": 0.0,
+      "begin_ms": 0.0,
+      "easing": null,
+      "targets": [],
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Normal",
+        "attribute": "VisualState.Storyboard"
+      }
+    },
+    {
+      "id": "controls:ToggleSwitch/CommonStates/Disabled",
+      "kind": "state",
+      "group": "CommonStates",
+      "from": null,
+      "to": "Disabled",
+      "duration_ms": 0.0,
+      "begin_ms": 0.0,
+      "easing": null,
+      "targets": [
+        {
+          "part": "header",
+          "property": "opacity",
+          "native_target": "Header",
+          "native_property": "Opacity",
+          "animation": "DoubleAnimation",
+          "duration_ms": 0.0,
+          "to": 0.3
+        },
+        {
+          "part": "label",
+          "property": "opacity",
+          "native_target": "Content",
+          "native_property": "Opacity",
+          "animation": "DoubleAnimation",
+          "duration_ms": 0.0,
+          "to": 0.3
+        }
+      ],
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "Disabled",
+        "attribute": "VisualState.Storyboard"
+      }
+    },
+    {
+      "id": "primitives:ToggleSwitchButton/CommonStates/Normal",
+      "kind": "state",
+      "group": "CommonStates",
+      "from": null,
+      "to": "Normal",
+      "duration_ms": 0.0,
+      "begin_ms": 0.0,
+      "easing": null,
+      "targets": [],
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "Normal",
+        "attribute": "VisualState.Storyboard"
+      }
+    },
+    {
+      "id": "primitives:ToggleSwitchButton/CommonStates/Disabled",
+      "kind": "state",
+      "group": "CommonStates",
+      "from": null,
+      "to": "Disabled",
+      "duration_ms": 0.0,
+      "begin_ms": 0.0,
+      "easing": null,
+      "targets": [
+        {
+          "part": "track",
+          "property": "background",
+          "native_target": "SwitchBottom",
+          "native_property": "(Grid.Background).(SolidColorBrush.Color)",
+          "animation": "ColorAnimation",
+          "duration_ms": 0.0,
+          "to": "#FFFFFFFF"
+        },
+        {
+          "part": "thumb_center",
+          "property": "background",
+          "native_target": "ThumbCenter",
+          "native_property": "(Border.Background).(SolidColorBrush.Color)",
+          "animation": "ColorAnimation",
+          "duration_ms": 0.0,
+          "to": "#FFFFFFFF"
+        },
+        {
+          "part": "toggle_switch_button_root",
+          "property": "opacity",
+          "native_target": "Root",
+          "native_property": "Opacity",
+          "animation": "DoubleAnimation",
+          "duration_ms": 0.0,
+          "to": 0.3
+        }
+      ],
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "Disabled",
+        "attribute": "VisualState.Storyboard"
+      }
+    },
+    {
+      "id": "primitives:ToggleSwitchButton/CheckStates/Checked",
+      "kind": "state",
+      "group": "CheckStates",
+      "from": null,
+      "to": "Checked",
+      "duration_ms": 0.0,
+      "begin_ms": 0.0,
+      "easing": null,
+      "targets": [
+        {
+          "part": "gutter",
+          "property": "translate_x",
+          "native_target": "BackgroundTranslation",
+          "native_property": "(TranslateTransform.X)",
+          "animation": "DoubleAnimation",
+          "duration_ms": 0.0,
+          "to": 69.0,
+          "easing": {
+            "type": "ExponentialEase",
+            "mode": "EaseOut",
+            "Exponent": 15.0
+          }
+        },
+        {
+          "part": "thumb",
+          "property": "translate_x",
+          "native_target": "ThumbTranslation",
+          "native_property": "(TranslateTransform.X)",
+          "animation": "DoubleAnimation",
+          "duration_ms": 0.0,
+          "to": 69.0,
+          "easing": {
+            "type": "ExponentialEase",
+            "mode": "EaseOut",
+            "Exponent": 15.0
+          }
+        }
+      ],
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "Checked",
+        "attribute": "VisualState.Storyboard"
+      }
+    },
+    {
+      "id": "primitives:ToggleSwitchButton/CheckStates/Dragging",
+      "kind": "state",
+      "group": "CheckStates",
+      "from": null,
+      "to": "Dragging",
+      "duration_ms": 0.0,
+      "begin_ms": 0.0,
+      "easing": null,
+      "targets": [],
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "Dragging",
+        "attribute": "VisualState.Storyboard"
+      }
+    },
+    {
+      "id": "primitives:ToggleSwitchButton/CheckStates/Unchecked",
+      "kind": "state",
+      "group": "CheckStates",
+      "from": null,
+      "to": "Unchecked",
+      "duration_ms": 0.0,
+      "begin_ms": 0.0,
+      "easing": null,
+      "targets": [
+        {
+          "part": "gutter",
+          "property": "translate_x",
+          "native_target": "BackgroundTranslation",
+          "native_property": "(TranslateTransform.X)",
+          "animation": "DoubleAnimation",
+          "duration_ms": 0.0,
+          "to": 0.0
+        },
+        {
+          "part": "thumb",
+          "property": "translate_x",
+          "native_target": "ThumbTranslation",
+          "native_property": "(TranslateTransform.X)",
+          "animation": "DoubleAnimation",
+          "duration_ms": 0.0,
+          "to": 0.0
+        }
+      ],
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "Unchecked",
+        "attribute": "VisualState.Storyboard"
+      }
+    },
+    {
+      "id": "primitives:ToggleSwitchButton/CheckStates/*->Unchecked",
+      "kind": "generated_transition",
+      "group": "CheckStates",
+      "from": null,
+      "to": "Unchecked",
+      "duration_ms": 50.0,
+      "begin_ms": 0.0,
+      "easing": null,
+      "targets": [
+        {
+          "part": "gutter",
+          "property": "translate_x",
+          "to": 0.0,
+          "native_target": "BackgroundTranslation"
+        },
+        {
+          "part": "thumb",
+          "property": "translate_x",
+          "to": 0.0,
+          "native_target": "ThumbTranslation"
+        }
+      ],
+      "note": "Generated animations interpolate from the current value to each target state value using only GeneratedEasingFunction; easing on the state animations is ignored. null easing means linear (#69).",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "CheckStates.Transitions",
+        "attribute": "VisualTransition.GeneratedDuration"
+      }
+    },
+    {
+      "id": "primitives:ToggleSwitchButton/CheckStates/*->Checked",
+      "kind": "generated_transition",
+      "group": "CheckStates",
+      "from": null,
+      "to": "Checked",
+      "duration_ms": 50.0,
+      "begin_ms": 0.0,
+      "easing": null,
+      "targets": [
+        {
+          "part": "gutter",
+          "property": "translate_x",
+          "to": 69.0,
+          "native_target": "BackgroundTranslation"
+        },
+        {
+          "part": "thumb",
+          "property": "translate_x",
+          "to": 69.0,
+          "native_target": "ThumbTranslation"
+        }
+      ],
+      "note": "Generated animations interpolate from the current value to each target state value using only GeneratedEasingFunction; easing on the state animations is ignored. null easing means linear (#69).",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "CheckStates.Transitions",
+        "attribute": "VisualTransition.GeneratedDuration"
+      }
+    }
+  ],
+  "unresolved": [
+    {
+      "part": "root",
+      "property": "border_color",
+      "reason": "TemplateBinding BorderBrush (not set by the style; no brush by default)",
+      "provenance": {
+        "source": "toolkit",
+        "template": "controls:ToggleSwitch",
+        "element": "(root)",
+        "attribute": "BorderBrush",
+        "resolved_from": "TemplateBinding BorderBrush"
+      }
+    },
+    {
+      "part": "toggle_switch_button_root",
+      "property": "border_color",
+      "reason": "TemplateBinding BorderBrush (not set by the style; no brush by default)",
+      "provenance": {
+        "source": "toolkit",
+        "template": "primitives:ToggleSwitchButton",
+        "element": "Root",
+        "attribute": "BorderBrush",
+        "resolved_from": "TemplateBinding BorderBrush"
+      }
+    }
+  ]
+}

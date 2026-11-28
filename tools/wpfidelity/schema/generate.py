@@ -145,7 +145,9 @@ SCHEMAS = {
                 'targets': {'type': 'array', 'items': {'type': 'object', 'required': ['part', 'property'],
                                                        'properties': {'part': {'type': 'string'}, 'property': {'type': 'string'},
                                                                       'from': {}, 'to': {}}}},
-                'provenance': PROVENANCE})},
+                'provenance': PROVENANCE,
+                'note': {'type': 'string'}})},
+            'unresolved': {'type': 'array', 'description': 'attributes whose value could not be resolved, with the reason'},
         })),
     'map': schema('map', 'components/<component>/map.json: node ids shared by native and Flutter', obj(
         ['schema_version', 'component', 'instances', 'parts'], {

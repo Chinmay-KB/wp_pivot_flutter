@@ -206,13 +206,29 @@ Exit 0 when the pack conforms to the schema in `schema/`, 1 with
 ### `spec`
 
 ```text
-wpfidelity spec COMPONENT [--out PATH]
+wpfidelity spec COMPONENT [--out PATH] [--sdk-root DIR] [--no-download]
 ```
 
+Reads the component's styles from the pinned Toolkit `Generic.xaml` (from a
+fixture's `packages/` restore, else downloaded once into `.cache/` and
+hash-checked) and resolves `StaticResource` values against the local SDK's
+`Design/ThemeResources.xaml`. Writes `<packs>/<component>/spec.json`
+(`schema/spec.schema.json`). Without the SDK, theme values stay in
+`unresolved` and a `sdk_unavailable` note is added. Accent-derived colours are
+the symbolic value `"accent"`; the diff resolves them with the pack's
+`accent`.
+
 ```json
-{"command": "spec", "ok": true, "component": "toggle-switch", "spec_path": "C:/.../spec.json",
- "values": 42, "storyboards": 4, "sources": ["Generic.xaml (Toolkit 8.0, sha256 ...)"]}
+{"command": "spec", "ok": true, "component": "toggle-switch", "spec_path": "C:/.../research/packs/toggle-switch/spec.json",
+ "spec_sha256": "...", "values": 55, "storyboards": 9, "unresolved": 2,
+ "sources": [{"id": "toolkit", "file": "Generic.xaml", "sha256": "...", "package": "WPtoolkit 4.2013.8.16 ...", "license": "MS-PL"}],
+ "expectations": [{"what": "check transition 50 ms", "expected": 50.0, "actual": 50.0, "agrees": true, "provenance": {...}}],
+ "notes": [{"code": "documented_value_differs", "message": "Documented 'check transition exponential ease-out' but the source gives 'linear (no GeneratedEasingFunction)'."}]}
 ```
+
+`expectations` checks the `[[spec.expect]]` entries in `component.toml`
+(values the research notes documented) against the source. A disagreement is
+a note, not a failure: exit code 0.
 
 ### `capture` (Windows, WP SDK, Glance and emulator only)
 

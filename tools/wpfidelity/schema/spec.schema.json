@@ -238,9 +238,16 @@
                 "description": "StaticResource key the value came through"
               }
             }
+          },
+          "note": {
+            "type": "string"
           }
         }
       }
+    },
+    "unresolved": {
+      "type": "array",
+      "description": "attributes whose value could not be resolved, with the reason"
     }
   }
 }
