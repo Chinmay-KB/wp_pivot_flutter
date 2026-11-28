@@ -426,13 +426,14 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
     );
 
     // Native template (ToggleSwitch): Border > Grid Margin="12,5,12,42" with
-    // the Header (margin -1,0,0,0) and Content (margin -1,1,0,-7) in a left
-    // column, and the switch in an Auto right column (90 px wide), bottom
-    // aligned. The painted track sits 11 px from the control's right edge.
-    // The Disabled visual state sets opacity 0.3 on all three.
+    // the Header (margin -1,0,0,0) and Content (margin -1,1,0,-7) in a start
+    // column, and the switch in an Auto end column (90 px wide), bottom
+    // aligned. The painted track sits 11 px from the control's end edge.
+    // The Disabled visual state sets opacity 0.3 on all three. Everything is
+    // directional, so right-to-left layouts mirror.
     final texts = Padding(
-      padding: const EdgeInsets.only(
-        right: WpToggleSwitchGeometry.switchColumnWidth,
+      padding: const EdgeInsetsDirectional.only(
+        end: WpToggleSwitchGeometry.switchColumnWidth,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -440,7 +441,7 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
         children: <Widget>[
           if (widget.header != null)
             _XamlMargin(
-              left: -1,
+              start: -1,
               child: Text(
                 widget.header!,
                 key: WpToggleSwitch.headerKey,
@@ -448,7 +449,7 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
               ),
             ),
           _XamlMargin(
-            left: -1,
+            start: -1,
             top: 1,
             bottom: -7,
             child: Text(
@@ -470,8 +471,8 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
         fit: StackFit.passthrough,
         children: <Widget>[
           _enabled ? texts : Opacity(opacity: _disabledOpacity, child: texts),
-          Positioned(
-            right: WpToggleSwitchGeometry.trackRightInset - 12,
+          PositionedDirectional(
+            end: WpToggleSwitchGeometry.trackRightInset - 12,
             bottom: 0,
             child: _enabled
                 ? switchVisual
@@ -587,31 +588,37 @@ class _WpToggleSwitchState extends State<WpToggleSwitch> {
 
 /// A XAML-style margin: may be negative (the child overflows its slot), and
 /// the child's size is rounded up to whole pixels as Silverlight's layout
-/// rounding does (a 26.6 px text line occupies 27 px).
+/// rounding does (a 26.6 px text line occupies 27 px). [start] follows the
+/// ambient text direction.
 class _XamlMargin extends SingleChildRenderObjectWidget {
   const _XamlMargin({
-    this.left = 0,
+    this.start = 0,
     this.top = 0,
     this.bottom = 0,
     required Widget super.child,
   });
 
-  final double left;
+  final double start;
   final double top;
   final double bottom;
 
+  (double, double) _horizontal(BuildContext context) =>
+      Directionality.of(context) == TextDirection.rtl ? (0, start) : (start, 0);
+
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderXamlMargin(left, top, 0, bottom);
+  RenderObject createRenderObject(BuildContext context) {
+    final (left, right) = _horizontal(context);
+    return _RenderXamlMargin(left, top, right, bottom);
+  }
 
   @override
   void updateRenderObject(
-    BuildContext context,
-    _RenderXamlMargin renderObject,
-  ) {
+      BuildContext context, _RenderXamlMargin renderObject) {
+    final (left, right) = _horizontal(context);
     renderObject
       ..left = left
       ..top = top
+      ..right = right
       ..bottom = bottom;
   }
 }
@@ -625,7 +632,6 @@ class _RenderXamlMargin extends RenderShiftedBox {
   set top(double v) => _update(() => _top = v);
   set right(double v) => _update(() => _right = v);
   set bottom(double v) => _update(() => _bottom = v);
-
   void _update(VoidCallback change) {
     change();
     markNeedsLayout();

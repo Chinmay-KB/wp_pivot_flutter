@@ -36,7 +36,7 @@ from .errors import ToolError
 from .findings import Finding
 
 STRIP_SCHEMA = 1
-KEY_FIELDS = ('flutter', 'chrome', 'renderer', 'font')
+KEY_FIELDS = ('flutter', 'chrome', 'renderer', 'font', 'platform')
 AFTER_MS = 500.0      # the "rest after" frame is this long after the last reference sample
 EDGE_BAND = 1         # px band around node edges ignored when comparing targets (anti-aliasing)
 
@@ -57,9 +57,19 @@ def strip_times(ref: pack.Pack) -> list[float]:
     return [-1.0] + sorted(t for t in moving if t >= 0) + [round(last + AFTER_MS, 3)]
 
 
+def host_platform() -> str:
+    """The host OS. Text metrics depend on it: desktop Skia reads Selawik's Windows
+    metrics on Windows but not elsewhere, so goldens are only valid on the OS that
+    recorded them (a different OS reports stale, not failing)."""
+    import sys
+    return 'windows' if sys.platform.startswith('win') else 'macos' if sys.platform == 'darwin' else 'linux'
+
+
 def _keys(meta: dict) -> dict:
     p = meta['producer']
-    return {k: p.get(k) for k in KEY_FIELDS}
+    keys = {k: p.get(k) for k in KEY_FIELDS if k != 'platform'}
+    keys['platform'] = host_platform()
+    return keys
 
 
 def _frame_png(cand: pack.Pack, t: float) -> Path:

@@ -32,3 +32,18 @@ motion = "motion"
 colour = "colour"
 text = "typography"
 pixels = "pixels"
+
+# Every control the package ships (#85). A control without reference packs, or
+# not yet set up under components/, counts as 0 in the package score and is
+# listed as missing (#89).
+[package]
+components = [
+  "toggle-switch",
+  "slider",
+  "progress-bar",
+  "tilt-effect",
+  "application-bar",
+  "pivot",
+  "panorama",
+  "launcher",
+]

@@ -173,6 +173,23 @@ void main() {
         reason: 'the next independent tap remains available after a drag');
   });
 
+  testWidgets('right-to-left layout mirrors the switch to the start side',
+      (tester) async {
+    await tester.pumpWidget(scene(value: false, direction: TextDirection.rtl));
+    final track = tester.getRect(find.byKey(WpToggleSwitch.trackKey));
+    final header = tester.getRect(find.byKey(WpToggleSwitch.headerKey));
+    final control = tester.getRect(find.byType(WpToggleSwitch));
+    expect(track.left, lessThan(header.left),
+        reason: 'the switch sits at the start (left) in RTL');
+    expect(track.left - control.left, WpToggleSwitchGeometry.trackRightInset,
+        reason: 'mirrored inset');
+    await tester.pumpWidget(scene(value: false));
+    final ltrTrack = tester.getRect(find.byKey(WpToggleSwitch.trackKey));
+    final ltrControl = tester.getRect(find.byType(WpToggleSwitch));
+    expect(ltrControl.right - ltrTrack.right,
+        WpToggleSwitchGeometry.trackRightInset);
+  });
+
   testWidgets('disabled switch rejects tap and drag', (tester) async {
     await tester.pumpWidget(scene(value: true));
     expect(

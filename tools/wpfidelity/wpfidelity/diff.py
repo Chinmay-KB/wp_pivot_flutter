@@ -187,11 +187,24 @@ class Differ:
                            actual=False, delta=None, unit='none', tol_key=None, kind='missing_node',
                            source=f'map.json parts.{part}',
                            message=f'{node_id} missing from the {missing} tree (looked up as {how!r})')
+                # #89: a missing node scores 0 for every check it would have had.
+                present = rnodes.get(node_id) or cnodes.get(node_id)
+                if present is not None:
+                    self._zero_checks(present, mapping['parts'][part]['checks'])
                 continue
             r, c = rnodes[node_id], cnodes[node_id]
             checks = mapping['parts'][part]['checks']
             is_text = 'text' in checks and 'text' in r
             self._bounds(scenario, instance, part, node_id, r, c, rnodes, cnodes, is_text, font_verified)
+            # A field the reference has and the map checks, but the candidate does not
+            # emit, is a finding: never skipped (#79).
+            for f in ('fill', 'background', 'border', 'text'):
+                if f in checks and f in r and f not in c:
+                    self.check(scenario=scenario, category='structure', node=node_id, prop=f, expected=True,
+                               actual=False, delta=None, unit='none', tol_key=None, kind='missing_field',
+                               source='native:tree.json (measured)',
+                               message=f'{node_id}.{f} is measured natively but the candidate does not report it '
+                                       f'(the probe or adapter cannot see it)')
             colour_fields = [f for f in ('fill', 'background') if f in checks and f in r and f in c]
             for f in colour_fields:
                 self._colour(scenario, node_id, f, r[f], r['opacity'], c[f], c['opacity'], bg)
@@ -208,6 +221,20 @@ class Differ:
                 self.check(scenario=scenario, category='geometry', node=node_id, prop='opacity', expected=r['opacity'],
                            actual=c['opacity'], delta=c['opacity'] - r['opacity'], unit='opacity',
                            tol_key='geometry.opacity', source='native:tree.json (measured)')
+
+    def _zero_checks(self, node: dict, checks: list):
+        """Failed, finding-less checks standing in for those a missing node would have had."""
+        is_text = 'text' in checks and 'text' in node
+        cats = ['text' if is_text else 'geometry'] * 4
+        for f in ('fill', 'background'):
+            if f in checks and f in node:
+                cats.append('colour')
+        if 'border' in checks and 'border' in node:
+            cats += ['colour', 'geometry']
+        if is_text:
+            cats += ['text'] * 4 + ['colour']
+        for cat in cats:
+            self.result.checks.append(Check(cat, 'none', None, None, False, True, 'missing_node'))
 
     def _origin(self, nodes, instance):
         root = nodes.get(f'{instance}.{self.root_part}') if self.root_part else None
@@ -451,6 +478,10 @@ def pixel_checks(differ: 'Differ', scenario: str, ref: Pack, cand: Pack, font_ve
     instances = list(differ.component.mapping['instances'])
     results = []
     bg = page_background(ref)
+    for t_ms in pixels.unmatched_stills(ref, cand):
+        differ.check(scenario=scenario, category='structure', node='page', prop='still', kind='missing_still',
+                     expected=True, actual=False, delta=None, unit='none', tol_key=None, t_ms=round(t_ms, 3),
+                     source='native:frames.json', message=f'the candidate has no still for the reference still at t={fmt(t_ms)}ms')
     for t_ms, ref_png, cand_png in pixels.match_stills(ref, cand):
         r = pixels.compare_still(scenario, t_ms, ref_png, cand_png, ref, cand, differ.root_part, instances, bg)
         results.append(r)
@@ -468,6 +499,11 @@ def pixel_checks(differ: 'Differ', scenario: str, ref: Pack, cand: Pack, font_ve
                              source=f'native:{ref_png.name} (emulator still)',
                              message=f'{reg.pixels} px differ in [{reg.bbox[0]},{reg.bbox[1]},{reg.bbox[2]},{reg.bbox[3]}] '
                                      f'near {node} at t={fmt(t_ms)}ms: mostly {reg.expected} natively, {reg.actual} in Flutter')
+        for node_id in r.missing_ink:
+            differ.check(scenario=scenario, category='text', node=node_id, prop='ink_bounds', kind='missing_ink',
+                         expected=True, actual=False, delta=None, unit='none', tol_key=None, verified=font_verified,
+                         t_ms=round(t_ms, 3), source=f'native:{ref_png.name} (emulator still)',
+                         message=f'{node_id} has ink natively but none in the candidate at t={fmt(t_ms)}ms')
         for node_id, ea, eb in r.ink:
             delta = max(abs(x - y) for x, y in zip(ea, eb))
             differ.check(scenario=scenario, category='text', node=node_id, prop='ink_bounds', kind='ink',

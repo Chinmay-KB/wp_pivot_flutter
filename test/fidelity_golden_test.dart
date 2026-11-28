@@ -84,10 +84,15 @@ void main() {
       final strip =
           jsonDecode(File('${scenarioDir.path}/strip.json').readAsStringSync())
               as Map<String, dynamic>;
-      final recorded = (strip['keys'] as Map<String, dynamic>)['flutter'];
+      final keys = strip['keys'] as Map<String, dynamic>;
+      final recorded = keys['flutter'];
+      // Text metrics depend on the host OS (goldens.host_platform), so goldens
+      // recorded on another OS are stale too.
       final stale = version != recorded
           ? 'golden recorded with Flutter $recorded, running $version: stale, not failed'
-          : null;
+          : keys['platform'] != Platform.operatingSystem
+              ? 'golden recorded on ${keys['platform']}, running on ${Platform.operatingSystem}: stale, not failed'
+              : null;
       testWidgets(
           'golden $component/$scenario (tester)${stale == null ? '' : ' [skipped: $stale]'}',
           (tester) async {

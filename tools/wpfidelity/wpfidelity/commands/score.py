@@ -116,12 +116,18 @@ def write_scoreboard(cfg, results: list, package: float, missing: list, descript
 
 def run(args):
     cfg = config.load()
-    ids = [args.component] if args.component else components.all_ids(cfg)
+    config_ = scoring.load()
+    shipped = config_.get('package', {}).get('components', [])
+    ids = [args.component] if args.component else sorted(set(components.all_ids(cfg)) | set(shipped))
     if args.component and args.all:
         raise ToolError('usage', 'Give exactly one of COMPONENT or --all.')
     description = scoring.describe()
     results, per_component, notes = [], {}, []
+    known = set(components.all_ids(cfg))
     for cid in ids:
+        if cid not in known:
+            per_component[cid] = None  # shipped control not yet set up for the testbench
+            continue
         component = components.load(cid, cfg)
         if not component.scenario_dirs():
             per_component[cid] = None

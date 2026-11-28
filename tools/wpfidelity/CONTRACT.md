@@ -89,7 +89,7 @@ waived). Findings are ranked and capped (default 10, `--max-findings N`).
 | `id` | stable, readable: `component/scenario/node/property`, plus `#kind` when `kind` is not `value`. Pass it to `explain`. |
 | `category` | `structure`, `geometry`, `motion`, `colour`, `text`, `pixels` |
 | `severity` | index of `category` in that list; lower is more severe |
-| `kind` | `value` (a measured value differs; for motion: the onset-aligned curve after release), `tracking` (motion while a pointer is down, compared in absolute time), `duration`, `delay` (start latency after release), `content` (text differs), `missing_node`, `missing_series`, `reference_disagrees` (native measurement disagrees with the source spec: fix the reference, not the widget), `region` (pixel diff) |
+| `kind` | `value` (a measured value differs; for motion: the onset-aligned curve after release), `tracking` (motion while a pointer is down, compared in absolute time), `missing_field` (the reference has a checked fill, background, border or text the candidate does not report), `missing_ink` (text ink natively, none in the candidate), `missing_still` (a reference still with no candidate still), `duration`, `delay` (start latency after release), `content` (text differs), `missing_node`, `missing_series`, `reference_disagrees` (native measurement disagrees with the source spec: fix the reference, not the widget), `region` (pixel diff) |
 | `occurrences`, `also` | raw findings collapsed into this one (one root cause): geometry by property and delta across parts, instances and scenarios; colour and text by part, property and values; motion by part, property and kind. `also` lists other `scenario:node` occurrences |
 | `unverified` | text findings when the candidate was not rendered with Segoe WP: reported, never failing |
 | `expected` / `actual` | reference and candidate values; null when absent |
@@ -477,8 +477,10 @@ Segoe WP's tables agree.
 
 **Errors (exit 2):**
 - `golden_missing`: no goldens for a scenario yet.
-- `golden_stale`: the Flutter, Chrome, renderer or font key differs from the
-  current one. The goldens are stale, not failing: review and update.
+- `golden_stale`: the Flutter, Chrome, renderer, font or host `platform` key
+  differs from the current one. The goldens are stale, not failing: review and
+  update. Text metrics depend on the host OS, so goldens are valid only on the
+  OS that recorded them.
 
 **`update`** needs `--reason`. It refuses (exit 2, `usage`) when tracked files
 outside the golden directory have uncommitted changes, so goldens always
@@ -511,9 +513,13 @@ change bumps `score_version`.
   `unverified` and excluded, with a `typography_unverified` note.
 - **Not scored:** `reference_disagrees` checks, because they measure the
   reference, not the widget.
-- **Package score:** the mean over all components. A component with no packs
-  counts 0 and is listed in `missing`. With several targets, a component
-  counts its lowest target score.
+- **Package score:** the mean over every control the package ships
+  (`[package] components` in `scoring.toml`). A control with no reference
+  packs, or not yet set up under `components/`, counts 0 and is listed in
+  `missing`. With several targets, a component counts its lowest target
+  score.
+- **Missing node:** scores 0 for every check it would have had, so losing a
+  node never scores better than measuring it wrong.
 
 ```json
 {"command": "score", "ok": true, "score_version": 1, "weights": {...}, "spans": {...}, "package": 97.68, "missing": [],

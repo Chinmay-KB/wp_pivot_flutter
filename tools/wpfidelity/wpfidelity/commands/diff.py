@@ -48,7 +48,8 @@ def compare(component: components.Component, candidate_root: Path, scenarios: li
         differ.reference_vs_spec(ref_dir.name, ref)
         if pixel_mode != 'off':
             available, reason = frames.ensure(ref)
-            if available and cand.frames:
+            if available:
+                # A candidate without stills gets missing_still findings, not a silent skip.
                 stills += pixel_checks(differ, ref_dir.name, ref, cand, font == 'segoe-wp')
             elif pixel_mode == 'on' and not available:
                 raise ToolError('environment', f'{ref_dir.name}: reference frames unavailable: {reason}')
