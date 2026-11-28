@@ -121,11 +121,12 @@ def _nearest_node(bbox, nodes: dict, root_part: str | None = None) -> str | None
 def _ink_bbox(img, rect, background):
     crop = img.crop(rect).convert('RGB')
     w, _ = crop.size
+    raw = crop.tobytes()
     xs, ys = [], []
-    for i, px in enumerate(crop.getdata()):
-        if max(abs(a - b) for a, b in zip(px, background)) > INK_THRESHOLD:
-            xs.append(i % w)
-            ys.append(i // w)
+    for i in range(0, len(raw), 3):
+        if max(abs(raw[i] - background[0]), abs(raw[i + 1] - background[1]), abs(raw[i + 2] - background[2])) > INK_THRESHOLD:
+            xs.append((i // 3) % w)
+            ys.append((i // 3) // w)
     if not xs:
         return None
     return rect[0] + min(xs), rect[1] + min(ys), rect[0] + max(xs) + 1, rect[1] + max(ys) + 1

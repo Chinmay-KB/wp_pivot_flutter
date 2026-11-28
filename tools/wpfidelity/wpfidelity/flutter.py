@@ -35,7 +35,8 @@ def version(flutter: str) -> str:
 
 
 def run_probe(component: Component, scenarios: list[tuple[str, Path]], raw_root: Path, *,
-              flutter: str, segoe_dir: str | None, grid_ms: float = 1.0, timeout_s: int = 600) -> dict:
+              flutter: str, segoe_dir: str | None, grid_ms: float = 1.0, timeout_s: int = 600,
+              project: Path | None = None) -> dict:
     """Render every (scenario, reference_dir) into raw_root/<scenario>. Returns {scenario: raw_dir}."""
     request = {
         'component': component.id,
@@ -44,7 +45,7 @@ def run_probe(component: Component, scenarios: list[tuple[str, Path]], raw_root:
         'sample_grid_ms': grid_ms,
         'scenarios': [{'scenario': s, 'reference': str(ref), 'out': str(raw_root / s)} for s, ref in scenarios],
     }
-    repo = component.cfg.repo
+    repo = project or component.cfg.repo  # `check --baseline` renders another checkout's lib/
     if not (repo / '.dart_tool' / 'package_config.json').is_file():
         # Fresh checkout: resolve packages once; later runs use --no-pub for speed.
         got = subprocess.run([flutter, 'pub', 'get'], cwd=repo, capture_output=True, text=True, encoding='utf-8',
@@ -56,7 +57,7 @@ def run_probe(component: Component, scenarios: list[tuple[str, Path]], raw_root:
         request_path = f.name
     try:
         result = subprocess.run([flutter, 'test', '--no-pub', ENTRY, f'--dart-define=WPF_REQUEST={request_path}'],
-                                cwd=component.cfg.repo, capture_output=True, text=True, encoding='utf-8',
+                                cwd=repo, capture_output=True, text=True, encoding='utf-8',
                                 errors='replace', timeout=timeout_s)
     except subprocess.TimeoutExpired as exc:
         raise ToolError('timeout', f'flutter test did not finish within {timeout_s}s') from exc

@@ -81,7 +81,8 @@ class PixelTests(unittest.TestCase):
     def test_contact_sheet(self):
         r = self.compare(self.image('a.png'), self.image('b.png', lambda d: d.rectangle([80, 20, 81, 49], fill=(255, 255, 255))))
         out = pixels.contact_sheet([r], self.dir / 'sheet.png')
-        self.assertEqual(Image.open(out).size, (200 * 3 + 8, 100 + 22))
+        with Image.open(out) as sheet:
+            self.assertEqual(sheet.size, (200 * 3 + 8, 100 + 22))
 
     def test_still_matching_by_time(self):
         ref = make_pack(self.dir, frame_list=[{'file': 'frames/rest.png', 't_ms': -1.0}, {'file': 'frames/after.png', 't_ms': 1200.0}])

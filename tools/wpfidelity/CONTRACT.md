@@ -362,8 +362,13 @@ error, `off` skips it):
 ### `check`
 
 ```text
-wpfidelity check COMPONENT|--all [--scenario ID] [--target T] [--max-findings N] [--baseline GIT_REF]
+wpfidelity check COMPONENT|--all [--scenario ID] [--target T] [--max-findings N]
+                 [--baseline GIT_REF] [--candidate DIR] [--pixels auto|on|off]
 ```
+
+With `--all`, components without reference packs are skipped with an
+`uncaptured` note. `--candidate` reuses a `render` output instead of
+rendering.
 
 Render, diff and (when frames exist) pixel diff. Exit 0 or 1.
 
@@ -375,10 +380,22 @@ Render, diff and (when frames exist) pixel diff. Exit 0 or 1.
  "elapsed_ms": 11234.0}
 ```
 
-With `--baseline REF`: the same check runs on a temporary worktree of `REF`
-and the output adds `baseline: {ref, commit}` and `changed: {added: [...],
-removed: [...], changed: [{before, after}]}`; `ok` is true when `changed` is
-empty. Comparison key: finding `id` and `target`.
+With `--baseline REF`, `check` also renders the widget code at `REF` in a
+temporary git worktree. Only `lib/` and `pubspec` come from `REF`; the current
+`tools/wpfidelity/flutter` and `components` are overlaid so both sides are
+measured the same way. Both renders are diffed against the same reference
+packs.
+
+Each component entry adds:
+- `baseline: {ref, commit, counts}`
+- `changed: {added, removed, changed: [{before, after}]}`
+- `changed_counts`
+
+`ok` is true when nothing changed. Findings are matched by `id` and `target`;
+a finding counts as changed when its `actual`, `delta` or `waived` differs.
+The baseline must contain the probe hooks the current scene uses (for the
+toggle, the painter getters from #79), or the baseline render fails with
+`render_failed`.
 
 ### `explain`
 
