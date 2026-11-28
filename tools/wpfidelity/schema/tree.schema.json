@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tree.schema.json",
+  "title": "tree.json: mapped nodes at rest, before the first input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "nodes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "unmapped": {
+      "type": "array",
+      "description": "named elements absent from map.json (diagnostic)",
+      "items": {
+        "type": "object",
+        "required": [
+          "native"
+        ],
+        "properties": {
+          "native": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "bounds": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "[x, y, width, height] in logical px, page coordinates"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "bounds",
+        "opacity"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+          "description": "<instance>.<part> from map.json"
+        },
+        "native": {
+          "type": "string",
+          "description": "native element path, for example Wifi/SwitchThumb"
+        },
+        "flutter": {
+          "type": "string",
+          "description": "how the candidate found it, for example key:wp-toggle-track"
+        },
+        "type": {
+          "type": "string"
+        },
+        "bounds": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "[x, y, width, height] in logical px, page coordinates"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "effective, including ancestors"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "transform": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "translate_x": {
+              "type": "number"
+            },
+            "translate_y": {
+              "type": "number"
+            },
+            "scale_x": {
+              "type": "number"
+            },
+            "scale_y": {
+              "type": "number"
+            },
+            "rotate": {
+              "type": "number"
+            }
+          }
+        },
+        "fill": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^#[0-9A-F]{8}$"
+        },
+        "background": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^#[0-9A-F]{8}$"
+        },
+        "border": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "color",
+            "widths"
+          ],
+          "properties": {
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9A-F]{8}$"
+            },
+            "widths": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "description": "[left, top, right, bottom]"
+            }
+          }
+        },
+        "text": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "content",
+            "font_family",
+            "font_size",
+            "font_weight",
+            "foreground"
+          ],
+          "properties": {
+            "content": {
+              "type": "string"
+            },
+            "font_family": {
+              "type": "string"
+            },
+            "font_size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "font_weight": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 1000
+            },
+            "foreground": {
+              "type": "string",
+              "pattern": "^#[0-9A-F]{8}$"
+            },
+            "baseline": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "first baseline, page y"
+            },
+            "line_bounds": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "description": "[x, y, width, height] in logical px, page coordinates"
+            }
+          }
+        }
+      }
+    }
+  }
+}

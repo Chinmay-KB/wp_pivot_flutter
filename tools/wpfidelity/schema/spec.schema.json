@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spec.schema.json",
+  "title": "spec.json: expected values read from SDK and Toolkit source, per component",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "component",
+    "sources",
+    "values",
+    "storyboards"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "component": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "theme": {
+      "enum": [
+        "dark",
+        "light"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "file",
+          "sha256"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "package": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "license": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "values": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "part",
+          "property",
+          "value",
+          "unit",
+          "provenance"
+        ],
+        "properties": {
+          "part": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "property": {
+            "type": "string"
+          },
+          "value": {},
+          "unit": {
+            "enum": [
+              "px",
+              "color",
+              "opacity",
+              "weight",
+              "ms",
+              "thickness",
+              "family",
+              "none"
+            ]
+          },
+          "provenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "template",
+              "element",
+              "attribute"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "id from spec.sources"
+              },
+              "template": {
+                "type": "string"
+              },
+              "element": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "attribute": {
+                "type": "string"
+              },
+              "resolved_from": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "StaticResource key the value came through"
+              }
+            }
+          }
+        }
+      }
+    },
+    "storyboards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "duration_ms",
+          "easing",
+          "targets",
+          "provenance"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "generated_transition",
+              "state",
+              "transition_storyboard",
+              "storyboard"
+            ]
+          },
+          "group": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration_ms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "begin_ms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "easing": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "{type, mode, ...parameters}; null means linear"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "part",
+                "property"
+              ],
+              "properties": {
+                "part": {
+                  "type": "string"
+                },
+                "property": {
+                  "type": "string"
+                },
+                "from": {},
+                "to": {}
+              }
+            }
+          },
+          "provenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "template",
+              "element",
+              "attribute"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "id from spec.sources"
+              },
+              "template": {
+                "type": "string"
+              },
+              "element": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "attribute": {
+                "type": "string"
+              },
+              "resolved_from": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "StaticResource key the value came through"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

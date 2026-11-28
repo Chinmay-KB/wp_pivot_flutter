@@ -1,0 +1,9 @@
+schema_version = 1
+id = "toggle-switch"
+title = "ToggleSwitch"
+widget = "lib/src/wp_toggle_switch.dart"
+native_control = "Microsoft.Phone.Controls.ToggleSwitch"
+fixture = "tools/native_toggle_switch"
+fixture_project = "ToggleSwitchReference.csproj"
+product_id = "c895c055-b418-4c72-ab3f-07bc05eec203"
+scenarios = "tools/native_toggle_switch/scenarios.json"

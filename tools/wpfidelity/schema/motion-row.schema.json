@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "motion-row.schema.json",
+  "title": "one line of motion.jsonl: a sampled value",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "t_ms",
+    "node",
+    "property",
+    "value",
+    "source"
+  ],
+  "properties": {
+    "t_ms": {
+      "type": "number",
+      "description": "ms relative to the clock origin"
+    },
+    "node": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$"
+    },
+    "property": {
+      "enum": [
+        "translate_x",
+        "translate_y",
+        "scale_x",
+        "scale_y",
+        "rotate",
+        "opacity",
+        "x",
+        "y",
+        "width",
+        "height",
+        "color"
+      ]
+    },
+    "value": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "description": "number, or #AARRGGBB for color"
+    },
+    "source": {
+      "enum": [
+        "measured",
+        "seeked",
+        "analytic",
+        "sampled"
+      ],
+      "description": "measured: native per-frame read; seeked: native paused storyboard; analytic: reconstructed from spec; sampled: Flutter value at this t_ms"
+    }
+  }
+}

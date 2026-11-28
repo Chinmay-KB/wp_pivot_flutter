@@ -1,2 +1,8 @@
 # Preserve the upstream license text, including its original trailing space.
 assets/fonts/OFL.txt -whitespace
+
+# wpfidelity packs are hashed byte for byte: keep their text files LF on every OS.
+research/packs/**/*.json text eol=lf
+research/packs/**/*.jsonl text eol=lf
+tools/wpfidelity/**/*.json text eol=lf
+tools/wpfidelity/**/*.jsonl text eol=lf

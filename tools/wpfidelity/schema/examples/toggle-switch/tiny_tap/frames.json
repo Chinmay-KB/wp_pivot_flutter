@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "bundle": null,
+  "frames": [
+    {
+      "file": "frames/rest.png",
+      "t_ms": -500.0,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "width": 480,
+      "height": 800,
+      "kind": "rest"
+    }
+  ]
+}

@@ -1,5 +1,8 @@
 """validate: check a pack directory against the reference pack schema."""
-from . import not_implemented
+from pathlib import Path
+
+from .. import pack
+from ..errors import ToolError
 
 HELP = 'Validate a reference or candidate pack against the pack schema.'
 
@@ -9,4 +12,9 @@ def configure(parser):
 
 
 def run(args):
-    not_implemented('validate', 71)
+    directory = Path(args.pack).resolve()
+    if not directory.is_dir():
+        raise ToolError('pack_missing', f'No pack directory at {directory}', path=str(directory))
+    problems, notes = pack.validate(directory)
+    return {'ok': not problems, 'pack': str(directory), 'valid': not problems,
+            'problems': [p.to_json() for p in problems], 'notes': notes}

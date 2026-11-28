@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "map.schema.json",
+  "title": "components/<component>/map.json: node ids shared by native and Flutter",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "component",
+    "instances",
+    "parts"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "component": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "instances": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9_]+$"
+      },
+      "description": "node id prefix -> native x:Name in the fixture and Flutter ValueKey in the scene",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "native",
+          "flutter"
+        ],
+        "properties": {
+          "native": {
+            "type": "string"
+          },
+          "flutter": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "parts": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9_]+$"
+      },
+      "description": "part name -> how to find it on each side",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "native",
+          "flutter",
+          "checks"
+        ],
+        "properties": {
+          "native": {
+            "type": "string",
+            "description": "x:Name inside the template, or \".\" for the instance root"
+          },
+          "flutter": {
+            "type": "string",
+            "pattern": "^(key|adapter|root):[A-Za-z0-9_.-]*$",
+            "description": "key:<ValueKey>, adapter:<name> for painted geometry, or root:"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "bounds",
+                "opacity",
+                "fill",
+                "background",
+                "border",
+                "text",
+                "transform"
+              ]
+            }
+          },
+          "motion": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "translate_x",
+                "translate_y",
+                "scale_x",
+                "scale_y",
+                "rotate",
+                "opacity",
+                "x",
+                "y",
+                "width",
+                "height",
+                "color"
+              ]
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

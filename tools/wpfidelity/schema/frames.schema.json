@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "frames.schema.json",
+  "title": "frames.json: stills and their times",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "frames"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "bundle": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "release asset holding frames/ when not on disk"
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file",
+          "t_ms",
+          "sha256",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "^frames/[A-Za-z0-9_.-]+\\.png$"
+          },
+          "t_ms": {
+            "type": "number"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "rest",
+              "seeked",
+              "screenshot",
+              "rendered"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
