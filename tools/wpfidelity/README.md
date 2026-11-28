@@ -69,3 +69,32 @@ in the pub.dev archive.
 ```sh
 python -m unittest discover -s tools/wpfidelity -p "test_*.py"
 ```
+
+## MCP server
+
+`python -m wpfidelity.mcp` serves the CLI over MCP (stdio). There is one tool
+per command: `fidelity_doctor`, `fidelity_list`, `fidelity_check`,
+`fidelity_explain`, `fidelity_diff`, `fidelity_render`, `fidelity_capture`,
+`fidelity_spec`, `fidelity_validate`, `fidelity_golden` and `fidelity_score`.
+Each tool returns the CLI's JSON unchanged, with PNGs under 512 KiB attached as
+images. Exit 1 (fidelity findings) is a successful call; exit 2 sets `isError`.
+Python 3.11 or newer is the only requirement; run it from the repository
+root.
+
+**Claude Code**: the checked-in [`.mcp.json`](../../.mcp.json) registers the
+server for this repository. Approve it when prompted, or check it with
+`claude mcp list`.
+
+**Codex CLI** (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.wpfidelity]
+command = "python"
+args = ["-m", "wpfidelity.mcp"]
+env = { PYTHONPATH = "tools/wpfidelity" }
+cwd = "/path/to/wp_pivot_flutter"
+```
+
+**Any other MCP client**: run `python -m wpfidelity.mcp` with
+`PYTHONPATH=tools/wpfidelity` and the repository root as the working
+directory.
