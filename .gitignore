@@ -95,3 +95,7 @@ tools/wpfidelity/wpfidelity.local.toml
 tools/wpfidelity/.venv/
 tools/wpfidelity/**/*.egg-info/
 tools/wpfidelity/.cache/
+
+# wpfidelity pack frames are Microsoft-rendered pixels: release bundles only (#73).
+research/packs/**/frames/
+research/packs/**/*.png
