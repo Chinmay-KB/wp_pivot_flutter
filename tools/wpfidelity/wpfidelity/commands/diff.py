@@ -4,8 +4,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .. import components, config, pack
-from ..diff import Differ, collapse
+from .. import components, config, frames, pack
+from ..diff import Differ, collapse, pixel_checks
 from ..errors import ToolError
 from ..findings import summarize
 from . import add_component, add_max_findings, add_scenario, add_target
@@ -24,11 +24,13 @@ def configure(parser):
     parser.add_argument('--pixels', choices=('auto', 'on', 'off'), default='auto', help='pixel diff (auto: when frames exist)')
 
 
-def compare(component: components.Component, candidate_root: Path, scenarios: list[str] | None, target: str):
-    """Run every comparison. Returns (differ, compared scenario names, candidate font)."""
+def compare(component: components.Component, candidate_root: Path, scenarios: list[str] | None, target: str,
+            pixel_mode: str = 'off'):
+    """Run every comparison. Returns (differ, compared scenario names, candidate font, still results)."""
     spec = json.loads(component.spec_path.read_text(encoding='utf-8')) if component.spec_path.is_file() else None
     differ = Differ(component, component.tolerances(), spec, target)
-    compared, fonts = [], set()
+    compared, fonts, stills = [], set(), []
+    unavailable = []
     for ref_dir in component.scenario_dirs(scenarios):
         cand_dir = candidate_root / ref_dir.name
         if not (cand_dir / 'pack.json').is_file():
@@ -44,12 +46,30 @@ def compare(component: components.Component, candidate_root: Path, scenarios: li
         differ.static(ref_dir.name, ref, cand, font_verified=font == 'segoe-wp')
         differ.motion(ref_dir.name, ref, cand)
         differ.reference_vs_spec(ref_dir.name, ref)
+        if pixel_mode != 'off':
+            available, reason = frames.ensure(ref)
+            if available and cand.frames:
+                stills += pixel_checks(differ, ref_dir.name, ref, cand, font == 'segoe-wp')
+            elif pixel_mode == 'on' and not available:
+                raise ToolError('environment', f'{ref_dir.name}: reference frames unavailable: {reason}')
+            else:
+                unavailable.append(f'{ref_dir.name}: {reason or "the candidate has no stills"}')
         compared.append(ref_dir.name)
-    return differ, compared, fonts
+    if unavailable:
+        differ.result.notes.append({'code': 'frames_unavailable',
+                                    'message': 'Pixel diff skipped; structured checks still ran. ' + '; '.join(unavailable)})
+    return differ, compared, fonts, stills
 
 
-def diff_fields(component, candidate_root, scenarios, target, max_findings) -> dict:
-    differ, compared, fonts = compare(component, candidate_root, scenarios, target)
+def diff_fields(component, candidate_root, scenarios, target, max_findings, pixel_mode: str = 'off') -> dict:
+    differ, compared, fonts, stills = compare(component, candidate_root, scenarios, target, pixel_mode)
+    pixel_info = {'status': 'off' if pixel_mode == 'off' else ('compared' if stills else 'frames_unavailable')}
+    if stills:
+        from .. import pixels
+        sheet = pixels.contact_sheet(stills, candidate_root.parent / 'pixels' / f'contact-{component.id}.png',
+                                     crop_to=_crop(stills, component, candidate_root))
+        pixel_info.update(contact_sheet=str(sheet), stills=len(stills),
+                          differing_px=sum(s.differing for s in stills), compared_px=sum(s.compared for s in stills))
     findings = collapse(differ.result.findings)
     summary = summarize(findings, max_findings)
     checks = differ.result.checks
@@ -67,9 +87,25 @@ def diff_fields(component, candidate_root, scenarios, target, max_findings) -> d
         'font': sorted(fonts)[0] if len(fonts) == 1 else sorted(fonts),
         **summary,
         'checks': {'total': len(checks), 'passed': sum(c.passed for c in checks)},
-        'pixels': {'status': 'off'},
+        'pixels': pixel_info,
         'notes': notes,
     }
+
+
+def _crop(stills, component, candidate_root):
+    """Contact-sheet crop: the compared area of every still, plus a margin."""
+    from .. import pixels
+    rects = []
+    for s in stills:
+        ref = pack.load(component.packs_dir / s.scenario)
+        cand = pack.load(candidate_root / s.scenario)
+        area, _ = pixels.compare_area(ref, cand, Differ(component, component.tolerances(), None).root_part,
+                                      list(component.mapping['instances']))
+        rects += area
+    if not rects:
+        return None
+    return (max(0, min(r[0] for r in rects) - 8), max(0, min(r[1] for r in rects) - 8),
+            max(r[2] for r in rects) + 8, max(r[3] for r in rects) + 8)
 
 
 def run(args):
@@ -84,6 +120,7 @@ def run(args):
         rendered = render_cmd.render(component, args.scenario, args.target, None)
         candidate_root = Path(rendered['candidate'])
         render_notes = rendered['notes']
-    fields = diff_fields(component, candidate_root, args.scenario, args.target, args.max_findings)
+    pixel_mode = {'auto': 'auto', 'on': 'on', 'off': 'off'}[args.pixels]
+    fields = diff_fields(component, candidate_root, args.scenario, args.target, args.max_findings, pixel_mode)
     fields['notes'] = render_notes + fields['notes']
     return fields

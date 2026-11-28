@@ -339,6 +339,26 @@ What is compared, per scenario:
  "font": "segoe-wp", "pixels": {"status": "compared|frames_unavailable|off", "contact_sheet": "C:/.../contact.png"}}
 ```
 
+**Pixel diff** (`--pixels auto`, the default; `on` makes missing frames an
+error, `off` skips it):
+- **Frames**: reference stills are fetched on demand from the release bundle
+  named in `frames.json`, cached in `.cache/frames/`, and verified against
+  `pack.json` (a mismatch is exit 2). Each is paired with the candidate still
+  at the same time.
+- **Compared area**: only the union of the mapped instances' root bounds,
+  since page decoration is not under test. Text line bounds (±2 px) are
+  masked out.
+- **Regions**: every differing pixel counts against `pixels.non_text_px`.
+  Differing pixels are grouped into regions (`kind: region`), each with its
+  bounding box, pixel count, dominant native and Flutter colours, and the
+  nearest mapped part.
+- **Text**: compared by ink bounding box (`kind: ink`, `text.bounds_px`,
+  unverified without Segoe WP).
+- **Contact sheet**: one PNG with native | Flutter | difference per still
+  (`pixels.contact_sheet`).
+- **Frames unavailable**: if the frames can't be fetched, the output carries a
+  `frames_unavailable` note and the structured findings stand on their own.
+
 ### `check`
 
 ```text
@@ -373,6 +393,16 @@ wpfidelity explain FINDING_ID [--target T] [--candidate DIR]
  "dart": {"key": "WpToggleSwitch.thumbKey", "file": "lib/src/wp_toggle_switch.dart", "line": 123},
  "native": {"element": "SwitchThumb", "instance": "Wifi"}}
 ```
+
+Re-runs the diff for the finding's scenario and returns:
+- `finding`: the raw (uncollapsed) finding.
+- `images`: 4× crops of the nearest still around the node, as native,
+  Flutter and difference.
+- `spec`: the matching `spec.json` values or storyboard, with provenance.
+- `dart`: for `key:` parts, the key's definition, where it is used (with
+  context) and the `style:` definition it uses. For `adapter:` parts, the
+  adapter, with a reminder to fix the widget, not the adapter.
+- `native`: the element, plus both node records.
 
 Images are null with a `frames_unavailable` note when frames are absent.
 
