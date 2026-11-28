@@ -30,8 +30,11 @@ List<Map<String, dynamic>> _jsonl(File file) => file
 
 void main() {
   if (requestPath.isEmpty) {
-    test('wpfidelity render needs --dart-define=WPF_REQUEST', () {},
-        skip: 'run through `wpfidelity render`');
+    test(
+      'wpfidelity render needs --dart-define=WPF_REQUEST',
+      () {},
+      skip: 'run through `wpfidelity render`',
+    );
     return;
   }
   final request =
@@ -47,26 +50,32 @@ void main() {
         throw StateError('No scene registered for $component');
       }
       final scene = factory();
-      final font =
-          await loadFonts(segoeDir: request['segoe_wp_dir'] as String?);
+      final font = await loadFonts(
+        segoeDir: request['segoe_wp_dir'] as String?,
+      );
       tester.view.physicalSize = const Size(480, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final boundary = GlobalKey();
-      await tester.pumpWidget(RepaintBoundary(
-        key: boundary,
-        child: MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: ThemeData(
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundary,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData(
               brightness: Brightness.dark,
               scaffoldBackgroundColor: Colors.black,
-              fontFamily: wpPivotFontFamily),
-          home: Material(
-              color: Colors.black, child: Builder(builder: scene.build)),
+              fontFamily: wpPivotFontFamily,
+            ),
+            home: Material(
+              color: Colors.black,
+              child: Builder(builder: scene.build),
+            ),
+          ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
 
       final reference = Directory(scenario['reference'] as String);
@@ -75,15 +84,49 @@ void main() {
       final probe = Probe(map, scene, font);
 
       File('${out.path}/tree.json').writeAsStringSync(
-          const JsonEncoder.withIndent('  ').convert(probe.tree(tester)));
+        const JsonEncoder.withIndent('  ').convert(probe.tree(tester)),
+      );
 
       final inputs = _jsonl(File('${reference.path}/inputs.jsonl'));
       final referenceMotion = _jsonl(File('${reference.path}/motion.jsonl'));
-      final times = referenceMotion
-          .map((r) => (r['t_ms'] as num).toDouble())
-          .toSet()
-          .toList()
-        ..sort();
+      // Sample at every reference time, plus a fine grid inside active
+      // windows (reference motion and inputs, +/- two frames), so the diff
+      // can align onsets and interpolate the candidate pointwise (native
+      // onsets jitter by up to one frame; see wpfidelity/motion.py). Outside
+      // those windows the reference times alone still catch stray motion.
+      final grid = (request['sample_grid_ms'] as num?)?.toDouble() ?? 1.0;
+      const pad = 34.0;
+      final refTimes =
+          referenceMotion.map((r) => (r['t_ms'] as num).toDouble()).toSet();
+      final windows = <(double, double)>[
+        for (final i in inputs)
+          (
+            (i['t_ms'] as num).toDouble() - pad,
+            (i['t_ms'] as num).toDouble() + pad
+          ),
+      ];
+      final last = <String, Map<String, dynamic>>{};
+      for (final r in referenceMotion) {
+        final id = '${r['node']}/${r['property']}';
+        final previous = last[id];
+        if (previous != null && previous['value'] != r['value']) {
+          final t0 = (previous['t_ms'] as num).toDouble();
+          final t1 = (r['t_ms'] as num).toDouble();
+          windows.add((t0 - pad, t1 + pad));
+        }
+        last[id] = r;
+      }
+      final timeSet = {...refTimes};
+      if (refTimes.isNotEmpty && grid > 0) {
+        final lo = refTimes.reduce((a, b) => a < b ? a : b);
+        final hi = refTimes.reduce((a, b) => a > b ? a : b);
+        for (var t = (lo / grid).ceil() * grid; t <= hi; t += grid) {
+          if (windows.any((w) => t >= w.$1 && t <= w.$2)) {
+            timeSet.add(double.parse(t.toStringAsFixed(3)));
+          }
+        }
+      }
+      final times = timeSet.toList()..sort();
       final framesFile = File('${reference.path}/frames.json');
       final stills = <double>[];
       if (framesFile.existsSync()) {
@@ -119,15 +162,19 @@ void main() {
       await tester.pumpAndSettle();
 
       File('${out.path}/motion.jsonl').writeAsStringSync(
-          motion.map(jsonLine).join('\n') + (motion.isEmpty ? '' : '\n'));
+        motion.map(jsonLine).join('\n') + (motion.isEmpty ? '' : '\n'),
+      );
       File('${out.path}/inputs.jsonl').writeAsStringSync(
-          inputs.map(jsonLine).join('\n') + (inputs.isEmpty ? '' : '\n'));
-      File('${out.path}/render.json').writeAsStringSync(jsonEncode({
-        'font': fontLabel(font),
-        'accent': scene.accent,
-        'frames': rendered,
-        'samples': times.length,
-      }));
+        inputs.map(jsonLine).join('\n') + (inputs.isEmpty ? '' : '\n'),
+      );
+      File('${out.path}/render.json').writeAsStringSync(
+        jsonEncode({
+          'font': fontLabel(font),
+          'accent': scene.accent,
+          'frames': rendered,
+          'samples': times.length,
+        }),
+      );
     });
   }
 }

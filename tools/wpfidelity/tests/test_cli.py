@@ -12,14 +12,16 @@ from wpfidelity.cli import COMMANDS, run
 TOOL_DIR = Path(__file__).resolve().parents[1]
 REPO = TOOL_DIR.parents[1]
 
-# Minimal valid argv per command, used to prove every command parses.
+# Minimal valid argv per command, used to prove every command parses and
+# answers with one envelope. Each must be cheap and side-effect free (fail fast
+# on an unknown component or scenario rather than rendering or capturing).
 ARGV = {
     'doctor': ['doctor'],
     'list': ['list'],
     'validate': ['validate', 'nonexistent-pack-dir'],
-    'spec': ['spec', 'toggle-switch'],
-    'capture': ['capture', 'toggle-switch'],
-    'render': ['render', 'toggle-switch'],
+    'spec': ['spec', 'no-such-component'],
+    'capture': ['capture', 'no-such-component'],
+    'render': ['render', 'toggle-switch', '--scenario', 'no_such_scenario'],
     'diff': ['diff', 'toggle-switch'],
     'check': ['check', 'toggle-switch'],
     'explain': ['explain', 'toggle-switch/wifi_tap/wifi.thumb/x'],
