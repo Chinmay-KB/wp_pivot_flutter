@@ -21,19 +21,22 @@ class ToggleSwitchScene extends ProbeScene {
   @override
   Map<String, PartAdapter> get adapters => {
         'toggle.track': (e) => _track(e, _Part.track),
-        'toggle.gutter': (e) => _track(e, _Part.gutter),
         'toggle.thumb': (e) => _track(e, _Part.thumb),
         'toggle.thumb_center': (e) => _track(e, _Part.thumbCenter),
       };
 }
 
-enum _Part { track, gutter, thumb, thumbCenter }
+enum _Part { track, thumb, thumbCenter }
 
-/// Painted geometry, expressed in the native template's terms:
-/// SwitchBottom (89x34 accent frame), SwitchBackground (77x20 gutter that
-/// slides with the thumb), SwitchThumb (28x38 incl. 4 px side borders) and
-/// ThumbCenter (20x38). translate_x is the thumb travel, 0 (off) to 69 (on).
+/// Painted geometry in the native template's terms: SwitchBottom (accent
+/// frame), SwitchThumb (thumb incl. background-coloured sides) and
+/// ThumbCenter. Every rect and colour is read from ToggleTrackPainter's own
+/// getters, which paint() draws from, so the probe reports what is drawn.
+/// translate_x is the thumb travel from its off position (0 off, 69 on).
 final Map<Element, Element> _trackCache = {};
+
+List<double> _global(Offset origin, Rect r) =>
+    [origin.dx + r.left, origin.dy + r.top, r.width, r.height];
 
 Map<String, Object?>? _track(Element instance, _Part part) {
   var element = _trackCache[instance];
@@ -48,71 +51,39 @@ Map<String, Object?>? _track(Element instance, _Part part) {
   final origin = box.localToGlobal(Offset.zero);
   final opacity = effectiveOpacity(box);
   final travel =
-      painter.thumbWhiteLeft - WpToggleSwitchGeometry.thumbOffWhiteLeft;
-  final chrome = painter.enabled ? Colors.white : const Color(0xff484848);
-  final fill = painter.enabled ? painter.accentColor : const Color(0xff484848);
+      painter.thumbRect.left - WpToggleSwitchGeometry.thumbOffWhiteLeft;
   switch (part) {
     case _Part.track:
       return {
         'type': 'ToggleTrackPainter.frame',
-        'bounds': [
-          origin.dx,
-          origin.dy + WpToggleSwitchGeometry.frameTop,
-          WpToggleSwitchGeometry.trackWidth,
-          WpToggleSwitchGeometry.frameHeight
-        ],
+        'bounds': _global(origin, painter.frameRect),
         'opacity': opacity,
-        'background': colorHex(fill),
-      };
-    case _Part.gutter:
-      // Native: 77x20, centred in the 89x34 frame, translated with the thumb.
-      return {
-        'type': 'ToggleTrackPainter.gutter',
-        'bounds': [
-          origin.dx + 6 + travel,
-          origin.dy + WpToggleSwitchGeometry.frameTop + 7,
-          77.0,
-          20.0
-        ],
-        'opacity': opacity,
-        'fill': colorHex(Colors.black),
-        'transform': {'translate_x': travel},
+        'background': colorHex(painter.fillColor),
       };
     case _Part.thumb:
+      final outer = painter.thumbOuterRect;
+      final inner = painter.thumbRect;
       return {
         'type': 'ToggleTrackPainter.thumb',
-        'bounds': [
-          origin.dx +
-              painter.thumbWhiteLeft -
-              WpToggleSwitchGeometry.thumbSideWidth,
-          origin.dy,
-          WpToggleSwitchGeometry.thumbWhiteWidth +
-              2 * WpToggleSwitchGeometry.thumbSideWidth,
-          WpToggleSwitchGeometry.trackHeight,
-        ],
+        'bounds': _global(origin, outer),
         'opacity': opacity,
         'border': {
-          'color': colorHex(Colors.black),
+          'color': colorHex(painter.backgroundColor),
           'widths': [
-            WpToggleSwitchGeometry.thumbSideWidth,
+            inner.left - outer.left,
             0.0,
-            WpToggleSwitchGeometry.thumbSideWidth,
+            outer.right - inner.right,
             0.0
-          ]
+          ],
         },
         'transform': {'translate_x': travel},
       };
     case _Part.thumbCenter:
       return {
         'type': 'ToggleTrackPainter.thumbCenter',
-        'bounds': [
-          origin.dx + painter.thumbWhiteLeft,
-          origin.dy,
-          WpToggleSwitchGeometry.thumbWhiteWidth,
-          WpToggleSwitchGeometry.trackHeight
-        ],
+        'bounds': _global(origin, painter.thumbRect),
         'opacity': opacity,
-        'background': colorHex(chrome),
+        'background': colorHex(painter.chromeColor),
       };
   }
 }
