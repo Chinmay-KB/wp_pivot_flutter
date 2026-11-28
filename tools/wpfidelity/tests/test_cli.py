@@ -24,7 +24,7 @@ ARGV = {
     'render': ['render', 'toggle-switch', '--scenario', 'no_such_scenario'],
     'diff': ['diff', 'toggle-switch', '--candidate', 'no-such-dir'],
     'check': ['check', 'toggle-switch'],
-    'explain': ['explain', 'toggle-switch/wifi_tap/wifi.thumb/x'],
+    'explain': ['explain', 'toggle-switch/wifi_tap/wifi.thumb/x', '--candidate', 'no-such-dir'],
     'golden': ['golden', 'check', 'toggle-switch'],
     'score': ['score', 'toggle-switch'],
 }

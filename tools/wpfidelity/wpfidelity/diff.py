@@ -438,6 +438,38 @@ class Differ:
                            f'check the reference or the spec, not the widget')
 
 
+# ---- pixels (#80) -----------------------------------------------------------------------
+
+def pixel_checks(differ: 'Differ', scenario: str, ref: Pack, cand: Pack, font_verified: bool):
+    """Pixel diff of every matched still; returns the StillResults (for the contact sheet)."""
+    from . import pixels  # Pillow is only needed here
+    instances = list(differ.component.mapping['instances'])
+    results = []
+    bg = page_background(ref)
+    for t_ms, ref_png, cand_png in pixels.match_stills(ref, cand):
+        r = pixels.compare_still(scenario, t_ms, ref_png, cand_png, ref, cand, differ.root_part, instances, bg)
+        results.append(r)
+        tol = differ.tol['pixels.non_text_px']
+        differ.result.checks.append(Check('pixels', 'pixels', float(r.differing), tol, r.differing <= tol + EPSILON))
+        if r.differing > tol + EPSILON:
+            for reg in r.regions:
+                node = reg.node or 'page'
+                differ.check(scenario=scenario, category='pixels', node=node, prop='pixels', kind='region',
+                             expected=reg.expected, actual=reg.actual, delta=reg.pixels, unit='pixels',
+                             tol_key='pixels.non_text_px', error=float(reg.pixels), t_ms=round(t_ms, 3),
+                             source=f'native:{ref_png.name} (emulator still)',
+                             message=f'{reg.pixels} px differ in [{reg.bbox[0]},{reg.bbox[1]},{reg.bbox[2]},{reg.bbox[3]}] '
+                                     f'near {node} at t={fmt(t_ms)}ms: mostly {reg.expected} natively, {reg.actual} in Flutter')
+        for node_id, ea, eb in r.ink:
+            delta = max(abs(x - y) for x, y in zip(ea, eb))
+            differ.check(scenario=scenario, category='text', node=node_id, prop='ink_bounds', kind='ink',
+                         expected=list(ea), actual=list(eb), delta=delta, unit='px', tol_key='text.bounds_px',
+                         error=float(delta), verified=font_verified, t_ms=round(t_ms, 3),
+                         source=f'native:{ref_png.name} (emulator still)',
+                         message=f'{node_id} ink box [l,t,r,b] expected {list(ea)} actual {list(eb)} at t={fmt(t_ms)}ms')
+    return results
+
+
 # ---- collapsing ------------------------------------------------------------------------
 
 def _round(v):
