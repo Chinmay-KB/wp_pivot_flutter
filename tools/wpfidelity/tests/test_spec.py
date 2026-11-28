@@ -130,8 +130,15 @@ class LiveSourceTests(unittest.TestCase):
 
 class EasingTests(unittest.TestCase):
     def test_shared_vectors_are_current(self):
+        # Compare to 1e-12, not bit for bit: libm sin/exp differ in the last ulp across OSes.
         on_disk = json.loads((TOOL / 'easing_vectors.json').read_text(encoding='utf-8'))
-        self.assertEqual(on_disk, json.loads(json.dumps(easing.vectors())))
+        fresh = easing.vectors()
+        self.assertEqual(len(on_disk), len(fresh))
+        for a, b in zip(on_disk, fresh):
+            self.assertEqual((a['type'], a['mode'], a['params']), (b['type'], b['mode'], b['params']))
+            for (ta, va), (tb, vb) in zip(a['points'], b['points']):
+                self.assertEqual(ta, tb)
+                self.assertAlmostEqual(va, vb, delta=1e-12, msg=f"{a['type']} {a['mode']} t={ta}")
 
     def test_known_values(self):
         self.assertEqual(easing.ease('CubicEase', 0.25) * 100, 57.8125)  # the #70 seek result
