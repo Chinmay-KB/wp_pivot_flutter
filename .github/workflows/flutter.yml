@@ -55,4 +55,7 @@ jobs:
       - name: Test evidence tools
         run: python -m unittest discover -s tools/components -p 'test_*.py' -v
       - name: Test wpfidelity
+        # WPFIDELITY_SLOW runs the real Flutter probe end to end (Selawik fallback on CI).
+        env:
+          WPFIDELITY_SLOW: '1'
         run: python -m unittest discover -s tools/wpfidelity -p 'test_*.py' -v

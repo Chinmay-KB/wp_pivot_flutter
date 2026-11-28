@@ -33,9 +33,15 @@ enum _Part { track, gutter, thumb, thumbCenter }
 /// SwitchBottom (89x34 accent frame), SwitchBackground (77x20 gutter that
 /// slides with the thumb), SwitchThumb (28x38 incl. 4 px side borders) and
 /// ThumbCenter (20x38). translate_x is the thumb travel, 0 (off) to 69 (on).
+final Map<Element, Element> _trackCache = {};
+
 Map<String, Object?>? _track(Element instance, _Part part) {
-  final element = findByKey(instance, WpToggleSwitch.trackKey.value);
-  if (element == null) return null;
+  var element = _trackCache[instance];
+  if (element == null || !element.mounted) {
+    element = findByKey(instance, WpToggleSwitch.trackKey.value);
+    if (element == null) return null;
+    _trackCache[instance] = element;
+  }
   final paint = element.widget as CustomPaint;
   final painter = paint.painter! as ToggleTrackPainter;
   final box = element.renderObject! as RenderBox;

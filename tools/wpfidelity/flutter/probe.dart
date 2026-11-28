@@ -58,16 +58,19 @@ Future<ProbeFont> loadFonts({String? segoeDir}) async {
   final useSegoe = present.length == segoe.length;
   final files = useSegoe
       ? present
-      : ['selawksl.ttf', 'selawk.ttf', 'selawksb.ttf']
-          .map((n) => File('assets/fonts/$n'))
-          .toList();
+      : [
+          'selawksl.ttf',
+          'selawk.ttf',
+          'selawksb.ttf',
+        ].map((n) => File('assets/fonts/$n')).toList();
   // Register under every family name the widgets may request, so one switch
   // swaps the whole scene between Segoe WP and the Selawik fallback.
   for (final family in [wpPivotFontFamily, 'Segoe WP', 'Selawik']) {
     final loader = FontLoader(family);
     for (final file in files) {
-      loader
-          .addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+      loader.addFont(
+        Future.value(ByteData.sublistView(file.readAsBytesSync())),
+      );
     }
     await loader.load();
   }
@@ -130,8 +133,10 @@ Map<String, Object?> genericNode(Element element, ProbeFont font) {
   if (render is RenderParagraph) {
     paragraph = render;
   } else {
-    final child =
-        findDescendant(element, (e) => e.renderObject is RenderParagraph);
+    final child = findDescendant(
+      element,
+      (e) => e.renderObject is RenderParagraph,
+    );
     paragraph = child?.renderObject as RenderParagraph?;
   }
   if (paragraph != null) out['text'] = textOf(paragraph, font);
@@ -146,7 +151,7 @@ Map<String, Object?> genericNode(Element element, ProbeFont font) {
           border.left.width,
           border.top.width,
           border.right.width,
-          border.bottom.width
+          border.bottom.width,
         ],
       };
     }
@@ -172,8 +177,9 @@ Map<String, Object?> textOf(RenderParagraph paragraph, ProbeFont font) {
     textWidthBasis: paragraph.textWidthBasis,
     textHeightBehavior: paragraph.textHeightBehavior,
   )..layout(maxWidth: paragraph.size.width);
-  final baseline =
-      painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+  final baseline = painter.computeDistanceToActualBaseline(
+    TextBaseline.alphabetic,
+  );
   painter.dispose();
   return {
     'content': span.toPlainText(),
@@ -198,15 +204,33 @@ class Probe {
       map['instances'] as Map<String, dynamic>;
   Map<String, dynamic> get parts => map['parts'] as Map<String, dynamic>;
 
+  // Element lookups are cached while the element stays mounted: sampling
+  // runs every millisecond of motion, and a tree search per sample dominates.
+  final Map<String, Element> _instanceCache = {};
+  final Map<String, Element?> _partCache = {};
+
   Element? instanceElement(WidgetTester tester, String instance) {
+    final cached = _instanceCache[instance];
+    if (cached != null && cached.mounted) return cached;
     final key =
         (instances[instance] as Map<String, dynamic>)['flutter'] as String;
-    final finder = find.byKey(ValueKey<String>(key));
-    return finder.evaluate().isEmpty ? null : finder.evaluate().first;
+    final found = find.byKey(ValueKey<String>(key)).evaluate();
+    if (found.isEmpty) return null;
+    return _instanceCache[instance] = found.first;
+  }
+
+  Element? _keyed(Element root, String instance, String name) {
+    final id = '$instance/$name';
+    final cached = _partCache[id];
+    if (cached != null && cached.mounted) return cached;
+    return _partCache[id] = findByKey(root, name);
   }
 
   Map<String, Object?>? node(
-      WidgetTester tester, String instance, String part) {
+    WidgetTester tester,
+    String instance,
+    String part,
+  ) {
     final root = instanceElement(tester, instance);
     if (root == null) return null;
     final how = (parts[part] as Map<String, dynamic>)['flutter'] as String;
@@ -218,7 +242,7 @@ class Probe {
       case 'root':
         fields = genericNode(root, font);
       case 'key':
-        final element = findByKey(root, name);
+        final element = _keyed(root, instance, name);
         fields = element == null ? null : genericNode(element, font);
       case 'adapter':
         final adapter = scene.adapters[name];
@@ -276,7 +300,7 @@ class Probe {
             'node': '$instance.${entry.key}',
             'property': prop,
             'value': value,
-            'source': 'sampled'
+            'source': 'sampled',
           });
         }
       }
@@ -317,11 +341,15 @@ Future<List<Map<String, Object?>>> replayAndSample(
     if (kind == 0) {
       final pointer = (input!['pointer'] as num).toInt();
       final at = Offset(
-          (input['x'] as num).toDouble(), (input['y'] as num).toDouble());
+        (input['x'] as num).toDouble(),
+        (input['y'] as num).toDouble(),
+      );
       switch (input['event']) {
         case 'down':
-          gestures[pointer] =
-              await tester.startGesture(at, pointer: pointer + 1);
+          gestures[pointer] = await tester.startGesture(
+            at,
+            pointer: pointer + 1,
+          );
         case 'move':
           await gestures[pointer]?.moveTo(at);
         case 'up':

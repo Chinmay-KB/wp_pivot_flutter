@@ -276,13 +276,23 @@ wpfidelity render COMPONENT [--scenario ID] [--target T] [--out DIR]
 
 ```json
 {"command": "render", "ok": true, "component": "toggle-switch", "target": "tester",
- "candidate": "C:/Users/.../Temp/wpfidelity-render-xxxx", "font": "segoe-wp",
- "scenarios": ["wifi_tap"], "elapsed_ms": 9120.4}
+ "candidate": "C:/Users/.../Temp/wpfidelity-render-xxxx/toggle-switch", "font": "segoe-wp", "flutter": "3.47.1",
+ "scenarios": ["bluetooth_tap", "wifi_slow_drag_cancel", "wifi_slow_drag_commit", "wifi_tap"], "elapsed_ms": 15797.5}
 ```
 
-`--out` must not exist; render never overwrites. A compile or test failure
+`--out` must not exist; render never overwrites. Candidates are written to
+`<out>/<component>/<scenario>/` (a candidate pack per reference pack), with
+the Flutter probe's raw output under `<out>/.raw/`. A compile or test failure
 is exit 2, `render_failed`, with `details.stderr_tail`. With the Selawik
-fallback a `font_fallback` note is added.
+fallback a `font_fallback` note is added. The first run in a fresh checkout
+runs `flutter pub get`.
+
+The candidate replays the reference `inputs.jsonl` and is sampled at every
+reference `t_ms`, plus a 1 ms grid inside active windows: around reference
+motion and inputs, plus or minus two frames. The extra samples let `diff`
+align onsets and interpolate the candidate pointwise. Warm timing on the
+development machine: about 12.5 s for one scenario and 16 s for all four
+toggle-switch scenarios. `flutter test` startup alone is about 12 s.
 
 ### `diff`
 
