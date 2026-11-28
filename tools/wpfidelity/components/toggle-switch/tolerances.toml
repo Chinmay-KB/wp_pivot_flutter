@@ -9,3 +9,11 @@ scenario = "wifi_slow_drag_*"
 max_delta = 70.0
 issue = "#84"
 reason = """Emulator input cannot drive a ToggleSwitch drag: XDE mouse injection never raises ManipulationDelta, so in both captured drags the native thumb stays put and the release toggles through the tap path. The Toolkit source (Primitives/ToggleSwitchButton.cs, OnManipulationDelta and OnManipulationCompleted, MS-PL) moves the thumb 1:1 with the finger and toggles on any move off the starting edge; the widget implements that. Re-check drag motion on hardware (#45)."""
+
+[[waivers]]
+node = "*.label"
+property = "ink_bounds"
+target = "chrome"
+max_delta = 2.0
+issue = "#110"
+reason = """Chrome (CanvasKit) fits Segoe WP Light 32 glyphs to the pixel grid differently from native and from desktop Skia; layout is identical. Measured on the wifi_tap rest frame ("Off"): the f stem bottoms sit at y = 212.00 in native, tester and chrome, so the baseline matches, and layout bounds and baseline are byte-equal across targets. Only the glyph outlines differ, in chrome alone: the f ascender is 1.25 px taller (top 186.77 against 188.02), the f crossbar snaps one row higher (195.00 against 196.00), and the O loses its 0.65 px overshoot below the baseline. The tester matches native within 0.2 px on every column. Flutter web exposes no hinting control, so the widget cannot correct this for one engine. The 20 px Segoe WP Regular header is unaffected."""

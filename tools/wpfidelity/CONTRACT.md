@@ -127,6 +127,7 @@ baseline_px = 2.0               # loosening is refused unless...
 node = "wifi.header"            # glob
 property = "baseline"           # glob
 scenario = "*"                  # glob, optional
+target = "chrome"               # render target glob, optional (default "*": every target)
 max_delta = 1.5                 # optional: waiver lapses if the error grows past this
 reason = "Selawik fallback metrics; re-check with Segoe WP"   # required
 issue = "#84"                   # optional

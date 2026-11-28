@@ -76,9 +76,11 @@ class Waiver:
     scenario: str = '*'
     max_delta: float | None = None
     issue: str | None = None
+    target: str = '*'   # render target glob (tester, chrome): scope engine-specific waivers
 
-    def matches(self, scenario: str, node: str, prop: str, delta: float | None) -> bool:
-        if not (fnmatchcase(scenario, self.scenario) and fnmatchcase(node, self.node) and fnmatchcase(prop, self.property)):
+    def matches(self, scenario: str, node: str, prop: str, delta: float | None, target: str = 'tester') -> bool:
+        if not (fnmatchcase(scenario, self.scenario) and fnmatchcase(node, self.node) and fnmatchcase(prop, self.property)
+                and fnmatchcase(target, self.target)):
             return False
         if self.max_delta is not None and (delta is None or abs(delta) > self.max_delta + EPSILON):
             return False
@@ -100,8 +102,8 @@ class Tolerances:
     def within(self, key: str, delta: float) -> bool:
         return abs(delta) <= self[key] + EPSILON
 
-    def waiver_for(self, scenario: str, node: str, prop: str, delta: float | None):
-        return next((w for w in self.waivers if w.matches(scenario, node, prop, delta)), None)
+    def waiver_for(self, scenario: str, node: str, prop: str, delta: float | None, target: str = 'tester'):
+        return next((w for w in self.waivers if w.matches(scenario, node, prop, delta, target)), None)
 
     def to_json(self) -> dict:
         return {
@@ -143,11 +145,12 @@ def parse(text: str, defaults: dict | None = None, source: str = '<string>') -> 
         missing = [k for k in ('node', 'property', 'reason') if not str(raw.get(k, '')).strip()]
         if missing:
             raise ToolError('tolerances_invalid', f'{source}: waiver {index} is missing {missing}', path=source)
-        extra = set(raw) - {'node', 'property', 'reason', 'scenario', 'max_delta', 'issue'}
+        extra = set(raw) - {'node', 'property', 'reason', 'scenario', 'max_delta', 'issue', 'target'}
         if extra:
             raise ToolError('tolerances_invalid', f'{source}: waiver {index} has unknown keys {sorted(extra)}', path=source)
         waivers.append(Waiver(node=raw['node'], property=raw['property'], reason=raw['reason'].strip(),
-                              scenario=raw.get('scenario', '*'), max_delta=raw.get('max_delta'), issue=raw.get('issue')))
+                              scenario=raw.get('scenario', '*'), max_delta=raw.get('max_delta'), issue=raw.get('issue'),
+                              target=raw.get('target', '*')))
     return Tolerances(values=values, waivers=waivers, reasons=reasons, source=source)
 
 
