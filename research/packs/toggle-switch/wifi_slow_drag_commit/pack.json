@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "kind": "reference",
+  "component": "toggle-switch",
+  "scenario": "wifi_slow_drag_commit",
+  "viewport": {
+    "width": 480,
+    "height": 800,
+    "device_pixel_ratio": 1
+  },
+  "theme": "dark",
+  "accent": "#FF3E65FF",
+  "clock": {
+    "origin": "first_touch_down",
+    "note": "guest Stopwatch, rebased to the first touch-down"
+  },
+  "producer": {
+    "tool": "wpfidelity",
+    "tool_version": "0.1.0",
+    "platform": "wp8.1-emulator-wvga",
+    "os": "Microsoft Windows NT 8.10.12358.0",
+    "toolkit": "Microsoft.Phone.Controls.Toolkit, Version=8.0.1.0, Culture=neutral, PublicKeyToken=b772ad94eb9ca604",
+    "fixture": "tools/native_toggle_switch",
+    "fixture_source_sha256": "71cb68202dcfa2d9861a0e6c7906df09f3b4f0229c02a7b677036c32f69a0374",
+    "probe_version": 1,
+    "xap_sha256": "2d926ec6e7b22e85b1f98facd608a576bd68839306f67218f17432c8268a599c"
+  },
+  "truncated": false,
+  "spec_sha256": "57f7b73fa60218970703903112afb11d5cadce9ce5354c46b830daab546381f0",
+  "files": {
+    "frames.json": "b240bc3f4ff59273b4dd7c836c38484560a9c0654d36e3f7767084cfcd1114c9",
+    "frames/after.png": "af09049c7c08d655437777520e76c2d7be65b37fbad147a2a7d8e01bc3ff4fc1",
+    "frames/rest.png": "36e7406f58dae93a8c8b1993464cb3fdbb2d0f243f213e50f88310be68bfd75e",
+    "inputs.jsonl": "aa70c610141757fb0ef844aa25829aa32c6d70c39d07cc997b0fb706506e76ea",
+    "motion.jsonl": "2d69dfc53d9246325c6aff110cfdbbb56adaab96f8f6e0568be53b3b3c268b83",
+    "platform.json": "4cc3fcf82bcca67b8bb8539045711beb4aa034be3e9098b3b1437ecebcfd185b",
+    "tree.json": "e7618d6361e2badd180438a7bca4e5123e2c7b4f5e72181019d2e80676d97ffe"
+  }
+}
