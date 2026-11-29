@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="The wp_pivot_flutter component gallery running live as a Flutter web app: Slider, ToggleSwitch, TiltEffect, Application Bar, Panorama and ProgressBar.">
+  <meta name="theme-color" content="#000000">
+  <title>Windows Phone components, live</title>
+  <!-- Host page for the live demo (#117). The Research site workflow builds
+       example/lib/components.dart for the web next to this file;
+       example/web/flutter_bootstrap.js mounts the app into #phone. -->
+  <style>
+    :root {
+      --bg: #07080b; --panel: #12141a; --fg: #eef0f6; --muted: #9aa0b2; --line: #262a35; --accent: #3e65ff;
+      --body: "Segoe UI Variable", "Segoe UI", "Selawik", system-ui, sans-serif;
+      --mono: "Cascadia Code", Consolas, monospace;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body { background: var(--bg); color: var(--fg); font: 400 15px/1.6 var(--body); }
+    a { color: #8fa6ff; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 16px 48px;
+      display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: start; }
+    @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; justify-items: center; } }
+    .device { background: #000; border: 1px solid var(--line); padding: 14px 14px 40px; position: relative; }
+    .device::after { content: ""; position: absolute; left: 50%; bottom: 13px; width: 18px; height: 14px;
+      margin-left: -9px; border: 2px solid #333; border-radius: 2px; }
+    #phone { width: min(480px, calc(100vw - 64px)); aspect-ratio: 480 / 800; background: #000;
+      position: relative; overflow: hidden; }
+    #loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted);
+      font-size: 14px; pointer-events: none; }
+    .guide { display: grid; gap: 22px; min-width: 0; max-width: 560px; }
+    h1 { font-weight: 300; font-size: clamp(34px, 5vw, 52px); line-height: 1; margin: 0;
+      text-transform: lowercase; letter-spacing: -.01em; }
+    p { margin: 0; }
+    .muted { color: var(--muted); }
+    .back { font-size: 14px; }
+    .try { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .try li { background: var(--panel); border: 1px solid var(--line); padding: 12px 14px; display: grid; gap: 2px; }
+    .try li.measured { border-color: var(--accent); }
+    .try b { font-weight: 600; text-transform: lowercase; font-size: 17px; }
+    .tag { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #8fa6ff; font-weight: 600; }
+    .note { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="device"><div id="phone"><div id="loading">Starting Flutter…</div></div></div>
+
+    <div class="guide">
+      <a class="back" href="../">← Windows Phone research</a>
+      <h1>windows phone components</h1>
+      <p class="muted">The package's component gallery, compiled to the web and running live in the frame. Tap a row to open a control; press Esc or Back to return.</p>
+      <ul class="try">
+        <li class="measured"><span class="tag">matches the native control</span><b>slider</b><span class="muted">Press anywhere on the track: the thumb jumps at once. Then drag slowly. It holds still until you have moved 22 px, and then follows in 2 px steps, as the Windows Phone Slider does.</span></li>
+        <li class="measured"><span class="tag">matches the native control</span><b>toggle switch</b><span class="muted">Tap to flip it with the 50 ms linear check transition, or drag the thumb; it follows 1:1 and settles from where you let go.</span></li>
+        <li><b>tilt effect</b><span class="muted">Press and hold near a corner, then near the centre: the tilt follows where you press.</span></li>
+        <li><b>application bar</b><span class="muted">Tap the ellipsis to open the overflow menu with its labels.</span></li>
+        <li><b>panorama</b><span class="muted">Swipe sideways: the title and background move at different speeds, and it wraps around.</span></li>
+        <li><b>progress bar</b><span class="muted">Determinate fill and the indeterminate dots.</span></li>
+      </ul>
+      <p class="note">"Matches the native control" means within the wpfidelity tolerances against the Windows Phone 8.1 emulator; see the <a href="../research/components/micro-controls/">micro-controls study</a>. Text is set in Selawik, the open-licence stand-in, because Segoe WP can't be redistributed. With a mouse or trackpad, a drag behaves like a finger.</p>
+    </div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var loading = document.getElementById('loading');
+      if (loading) loading.remove();
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
