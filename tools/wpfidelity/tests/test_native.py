@@ -142,7 +142,7 @@ class PressBeforeTouchDownTests(unittest.TestCase):
     Rewrites the real export as a press-reactive control would produce it: the thumb starts
     moving 2 ms before the touch-down, after the rest snapshot."""
 
-    def convert(self, platform_extra: dict) -> pack.Pack:
+    def convert(self, platform_extra: dict, input_started: float | None = None) -> pack.Pack:
         component = components.load('toggle-switch')
         with tempfile.TemporaryDirectory() as tmp:
             export = Path(tmp) / 'export'
@@ -153,6 +153,9 @@ class PressBeforeTouchDownTests(unittest.TestCase):
             values = (export / 'probe_values.csv').read_text(encoding='utf-8').splitlines()
             early = '3921.6828,Wifi/SwitchThumb,translate_x,0.25'   # touch-down is at 3923.6828
             (export / 'probe_values.csv').write_text('\n'.join([values[0], early, *values[1:]]) + '\n', encoding='utf-8')
+            if input_started is not None:
+                with open(export / 'probe_events.csv', 'a', encoding='utf-8') as f:
+                    f.write(f'{input_started},input_started,mouse_down\n')
             native.convert(export, component, 'wifi_tap', Path(tmp) / 'out')
             return pack.load(Path(tmp) / 'out')
 
@@ -170,6 +173,14 @@ class PressBeforeTouchDownTests(unittest.TestCase):
     def test_v2_drops_changes_the_rest_snapshot_already_shows(self):
         rows = self.thumb(self.convert({'probe_version': 2, 'initial_tree_ms': 3922.0}))
         self.assertGreater(next(t for t, v in rows if v), 0)
+
+    def test_input_started_is_t0_and_touch_rows_shift_by_the_delivery_lag(self):
+        p = self.convert({'probe_version': 2, 'initial_tree_ms': 3915.0}, input_started=3921.6828)
+        self.assertEqual((p.inputs[0]['t_ms'], p.inputs[0]['event']), (0.0, 'down'))
+        first_move = next(t for t, v in self.thumb(p) if v)
+        self.assertGreaterEqual(first_move, 0.0)   # the press handler's change lands at or after t = 0
+        self.assertLess(first_move, 1.0)
+        self.assertIn('2.000 ms', p.meta['clock']['note'])
 
     def test_v1_starts_at_the_touch_down(self):
         rows = self.thumb(self.convert({}))

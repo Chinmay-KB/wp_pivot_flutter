@@ -37,6 +37,10 @@
           },
           "flutter": {
             "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "description": "visual state the fixture holds this instance in (for example Disabled); spec checks use that state storyboard's values"
           }
         }
       }

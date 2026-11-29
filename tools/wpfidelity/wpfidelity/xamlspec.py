@@ -35,6 +35,8 @@ ANIMATED_PROPERTIES = {
     '(ScaleTransform.ScaleX)': 'scale_x', '(ScaleTransform.ScaleY)': 'scale_y',
     '(RotateTransform.Angle)': 'rotate', 'Opacity': 'opacity', '(UIElement.Opacity)': 'opacity',
 }
+# Brush properties a single DiscreteObjectKeyFrame can set (resolved as that state's value).
+BRUSH_PROPERTIES = {'Fill': 'fill', 'Background': 'background', 'Foreground': 'foreground', 'BorderBrush': 'border_color'}
 NAMED_COLORS = {'Transparent': '#00FFFFFF', 'White': '#FFFFFFFF', 'Black': '#FF000000'}
 # Dependency-property defaults used when a TemplateBinding source is never set.
 UNSET_DEFAULTS = {'Opacity': '1', 'Padding': '0', 'BorderThickness': '0'}
@@ -276,7 +278,7 @@ class TemplateReader:
             target = anim.get('Storyboard.TargetName')
             raw_prop = anim.get('Storyboard.TargetProperty', '')
             part = self.part_for(target or 'unknown', template_name)
-            prop = ANIMATED_PROPERTIES.get(raw_prop)
+            prop = ANIMATED_PROPERTIES.get(raw_prop) or BRUSH_PROPERTIES.get(raw_prop)
             if prop is None and raw_prop.endswith('(SolidColorBrush.Color)'):
                 prop = 'background' if 'Background' in raw_prop else ('fill' if 'Fill' in raw_prop else 'color')
             entry = {'part': part, 'property': prop or raw_prop, 'native_target': target, 'native_property': raw_prop,
@@ -287,6 +289,12 @@ class TemplateReader:
                     prov = {'source': self.source_id, 'template': template_name, 'element': target, 'attribute': attr}
                     value, _, note = self._value(anim.get(attr), setters, unit, prov)
                     entry[attr.lower()] = value if value is not None else note
+            frames = [k for k in anim.iter() if local(k.tag) == 'DiscreteObjectKeyFrame']
+            if kind == 'ObjectAnimationUsingKeyFrames' and raw_prop in BRUSH_PROPERTIES and len(frames) == 1:
+                prov = {'source': self.source_id, 'template': template_name, 'element': target,
+                        'attribute': 'DiscreteObjectKeyFrame.Value'}
+                value, _, note = self._value(frames[0].get('Value', ''), setters, 'color', prov)
+                entry['to'] = value if value is not None else note
             easing = self._easing(next((c for c in anim if local(c.tag).endswith('.EasingFunction')), None))
             if easing:
                 entry['easing'] = easing

@@ -136,9 +136,17 @@ def convert(export: Path, component: Component, scenario: str, out: Path, *,
     downs = [r for r in raw_inputs if r['event'] == 'down']
     if not downs:
         raise ToolError('pack_invalid', 'Probe export has no touch-down; the scenario did not reach the page.', path=str(export))
-    t0 = float(downs[0]['t_ms'])
+    t_down = float(downs[0]['t_ms'])
+    # Silverlight handles the promoted mouse events before Touch.FrameReported reports the touch
+    # (#114, #113): a Slider has already moved ~2 ms before its touch-down row. Probe v2 marks when
+    # the page first received input by any route (input_started). That is the physical press, so it
+    # is t = 0; the touch rows are shifted back by the measured delivery lag, keeping the first
+    # touch-down at t = 0. v1 exports have no mark: t = 0 is the touch-down as reported.
+    started = next((float(e['t_ms']) for e in _rows(export / 'probe_events.csv') if e['name'] == 'input_started'), None)
+    lag = t_down - started if started is not None and started < t_down else 0.0
+    t0 = t_down - lag
 
-    inputs = [{'t_ms': float(r['t_ms']) - t0, 'event': r['event'], 'pointer': int(r['pointer']),
+    inputs = [{'t_ms': float(r['t_ms']) - t_down, 'event': r['event'], 'pointer': int(r['pointer']),
                'x': float(r['x']), 'y': float(r['y'])} for r in raw_inputs if r['event'] in ('down', 'move', 'up', 'cancel')]
 
     tree = tree_from_probe(component, initial)
@@ -200,7 +208,10 @@ def convert(export: Path, component: Component, scenario: str, out: Path, *,
         'viewport': {'width': viewport[0], 'height': viewport[1], 'device_pixel_ratio': 1},
         'theme': platform['theme'],
         'accent': platform['accent'],
-        'clock': {'origin': 'first_touch_down', 'note': 'guest Stopwatch, rebased to the first touch-down'},
+        'clock': {'origin': 'first_touch_down',
+                  'note': ('guest Stopwatch, rebased to the first touch-down' if not lag else
+                           f'guest Stopwatch, rebased to the first input the page received; touch rows '
+                           f'shifted back by the measured {lag:.3f} ms Touch.FrameReported delivery lag')},
         'producer': {'tool': 'wpfidelity', 'tool_version': __version__, 'platform': 'wp8.1-emulator-wvga',
                      'os': platform['os'], 'toolkit': platform.get('toolkit') or 'none',
                      'fixture': component.meta['fixture'],

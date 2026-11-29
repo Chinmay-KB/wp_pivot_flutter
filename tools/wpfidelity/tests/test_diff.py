@@ -1,4 +1,5 @@
 """Structured diff (#79) on synthetic candidates built from the real reference packs."""
+import math
 import copy
 import json
 import tempfile
@@ -50,7 +51,7 @@ def stretch_duration(new_ms):
     def edit(ref, node, prop, s):
         ups = sorted(i['t_ms'] for i in ref.inputs if i['event'] == 'up')
         segs = []
-        for lo, hi, _ in diff.segments(ups)[1:]:
+        for lo, hi, _, _ in diff.segments(ups)[1:]:
             seg = [p for p in s if lo <= p[0] < hi]
             o, e = motion.onset(seg), motion.settle(seg)
             if o is not None and e is not None:
@@ -72,6 +73,23 @@ def stretch_duration(new_ms):
 
 def run_diff(root: Path, max_findings=50):
     return diff_cmd.diff_fields(COMPONENT, root, SCENARIOS, 'tester', max_findings)
+
+
+class SegmentTests(unittest.TestCase):
+    def test_one_press_is_driven_then_free(self):
+        lb = diff.RELEASE_LOOKBACK_MS
+        self.assertEqual(diff.segments([100.0], [0.0]),
+                         [(-math.inf, 100 - lb, None, True), (100 - lb, math.inf, 100.0, False)])
+
+    def test_a_second_press_is_driven_again(self):
+        # Two swipes (#113): the second is input-driven, not a free-running transition.
+        lb = diff.RELEASE_LOOKBACK_MS
+        self.assertEqual(diff.segments([100.0, 300.0], [0.0, 150.0]), [
+            (-math.inf, 100 - lb, None, True),
+            (100 - lb, 150.0, 100.0, False),
+            (150.0, 300 - lb, None, True),
+            (300 - lb, math.inf, 300.0, False),
+        ])
 
 
 class DiffTests(unittest.TestCase):
@@ -121,7 +139,7 @@ class DiffTests(unittest.TestCase):
             base = stretch_duration(50.0)(ref, node, prop, s)
             ups = sorted(i['t_ms'] for i in ref.inputs if i['event'] == 'up')
             segs = []
-            for lo, hi, _ in diff.segments(ups)[1:]:
+            for lo, hi, _, _ in diff.segments(ups)[1:]:
                 seg = [p for p in s if lo <= p[0] < hi]
                 o = motion.onset(seg)
                 if o is not None:

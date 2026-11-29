@@ -236,10 +236,17 @@ Exit 0 when the pack conforms to the schema in `schema/`, 1 with
 wpfidelity spec COMPONENT [--out PATH] [--sdk-root DIR] [--no-download]
 ```
 
-Reads the component's styles from the pinned Toolkit `Generic.xaml` (from a
-fixture's `packages/` restore, else downloaded once into `.cache/` and
-hash-checked) and resolves `StaticResource` values against the local SDK's
-`Design/ThemeResources.xaml`. Writes `<packs>/<component>/spec.json`
+Reads the component's styles (`component.toml` `[spec]`) and resolves
+`StaticResource` values against the local SDK's `Design/ThemeResources.xaml`.
+The styles come from one of two sources:
+- `source = "toolkit"`: the pinned Toolkit `Generic.xaml`, from a fixture's
+  `packages/` restore, else downloaded once into `.cache/` and hash-checked.
+- `source = "sdk"`: the SDK's own controls (Slider, ProgressBar), read from
+  the local `Design/System.Windows.xaml`. These need the SDK; without it
+  `spec` exits 2 with `environment`.
+
+A state animation that sets a brush through a single `DiscreteObjectKeyFrame`
+(for example the Slider's Disabled fill) resolves like a `To` value. Writes `<packs>/<component>/spec.json`
 (`schema/spec.schema.json`). Without the SDK, theme values stay in
 `unresolved` and a `sdk_unavailable` note is added. Accent-derived colours are
 the symbolic value `"accent"`; the diff resolves them with the pack's
@@ -330,8 +337,8 @@ wpfidelity diff COMPONENT [--scenario ID] [--target T] [--candidate DIR] [--pixe
 Without `--candidate`, renders first. Exit 0 or 1 (unverified, waived findings do not count).
 
 What is compared, per scenario:
-- **geometry**: each part's x and y relative to its instance root, and its
-  width and height. The root itself is compared in page coordinates. Border
+- **geometry**: for parts whose map `checks` include `bounds`, x and y
+  relative to the instance root, and width and height. The root itself is compared in page coordinates. Border
   widths are checked too, and resting opacity for parts with no colour.
   Parts with text use `text.bounds_px`.
 - **colour**: apparent colour, i.e. colour times effective opacity composited
@@ -341,8 +348,10 @@ What is compared, per scenario:
   Light" 400 is Segoe WP 300), and baseline relative to the instance root.
 - **motion**: series split at each release, with free segments starting 20 ms
   before the logged release, because native acts on it slightly before
-  logging it. Each segment runs from one release to the next.
-  - **While a pointer is down** (`tracking`): compared in absolute time.
+  logging it. A free segment runs from one release to the next press, or to
+  the next release when there is no press in between.
+  - **While a pointer is down** (`tracking`): compared in absolute time. This
+    covers the first press and every later one, such as a second swipe.
   - **Free-running segments**: onset-aligned. Duration, start delay
     (latency after release) and the pointwise curve (`value`) are checked,
     and one finding is reported per transition, preferring duration, then
@@ -354,7 +363,9 @@ What is compared, per scenario:
     best, beside the spec's.
 - **reference_disagrees**: reference sizes, colours and border widths against
   `spec.json`, and reference transitions against the matching
-  generated-transition storyboard.
+  generated-transition storyboard. An instance whose map entry names a
+  `state` (for example `"state": "Disabled"`) is checked against that state
+  storyboard's resolved values over the template's base values.
 
 ```json
 {"command": "diff", "ok": false, "component": "toggle-switch", "target": "tester", "candidate": "...",

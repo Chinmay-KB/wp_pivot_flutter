@@ -129,13 +129,24 @@ def fmt(v) -> str:
     return str(v)
 
 
-def segments(ups: list[float]) -> list[tuple[float, float, float | None]]:
-    """(start, end, release time) per motion segment: the pointer-driven
-    segment before the first release, then one free-running segment per release."""
-    starts = [u - RELEASE_LOOKBACK_MS for u in ups]
-    edges = [-math.inf, *starts, math.inf]
-    releases = [None, *ups]
-    return [(edges[i], edges[i + 1], releases[i]) for i in range(len(edges) - 1)]
+def segments(ups: list[float], downs: list[float] = ()) -> list[tuple[float, float, float | None, bool]]:
+    """(start, end, release time, driven) per motion segment.
+
+    Driven segments follow the replayed input and are compared in absolute time: the one
+    before the first release, and one from each later press (a second swipe, #113) to its
+    release. Each release starts a free-running segment, onset-aligned, until the next press."""
+    out = []
+    lo, release, driven = -math.inf, None, True
+    for i, up in enumerate(ups):
+        out.append((lo, up - RELEASE_LOOKBACK_MS, release, driven))
+        lo, release, driven = up - RELEASE_LOOKBACK_MS, up, False
+        next_up = ups[i + 1] if i + 1 < len(ups) else math.inf
+        press = next((d for d in downs if up < d < next_up), None)
+        if press is not None:
+            out.append((lo, press, release, False))
+            lo, release, driven = press, None, True
+    out.append((lo, math.inf, release, driven))
+    return out
 
 
 # ---- the diff -------------------------------------------------------------------------
@@ -196,7 +207,8 @@ class Differ:
             r, c = rnodes[node_id], cnodes[node_id]
             checks = mapping['parts'][part]['checks']
             is_text = 'text' in checks and 'text' in r
-            self._bounds(scenario, instance, part, node_id, r, c, rnodes, cnodes, is_text, font_verified)
+            if 'bounds' in checks:
+                self._bounds(scenario, instance, part, node_id, r, c, rnodes, cnodes, is_text, font_verified)
             # A field the reference has and the map checks, but the candidate does not
             # emit, is a finding: never skipped (#79).
             for f in ('fill', 'background', 'border', 'text'):
@@ -295,6 +307,7 @@ class Differ:
     # -- motion ------------------------------------------------------------------
     def motion(self, scenario: str, ref: Pack, cand: Pack):
         ups = sorted(i['t_ms'] for i in ref.inputs if i['event'] in ('up', 'cancel'))
+        downs = sorted(i['t_ms'] for i in ref.inputs if i['event'] == 'down')
         cand_keys = set(motion.keys(cand.motion))
         for node_id, prop in motion.keys(ref.motion):
             if (node_id, prop) not in cand_keys:
@@ -304,12 +317,12 @@ class Differ:
                 continue
             unit, tol_key = MOTION_UNITS.get(prop, ('px', 'motion.px'))
             rs, cs = motion.series(ref.motion, node_id, prop), motion.series(cand.motion, node_id, prop)
-            for k, (lo, hi, t_up) in enumerate(segments(ups)):
+            for lo, hi, t_up, driven in segments(ups, downs):
                 rseg = [p for p in rs if lo <= p[0] < hi]
                 cseg = [p for p in cs if lo <= p[0] < hi]
                 if not rseg:
                     continue
-                if k == 0:
+                if driven:
                     self._driven(scenario, node_id, prop, rseg, cs, unit, tol_key)
                 else:
                     self._free(scenario, node_id, prop, t_up, rseg, cseg, cs, unit, tol_key)
@@ -411,10 +424,11 @@ class Differ:
     def reference_vs_spec(self, scenario: str, ref: Pack):
         if not self.spec:
             return
-        values = {(v['part'], v['property']): v for v in self.spec['values']}
+        base = {(v['part'], v['property']): v for v in self.spec['values']}
         for node_id, node in ref.nodes.items():
             instance, part = node_id.split('.', 1)
-            if node['opacity'] < 0.999:
+            values = self._state_values(instance, base)
+            if node['opacity'] < 0.999 and values is base:
                 continue  # disabled-state storyboards change these; spec values are the enabled rest state
             for prop, index in (('width', 2), ('height', 3)):
                 spec_v = values.get((part, prop))
@@ -435,9 +449,12 @@ class Differ:
                 self._spec_check(scenario, node_id, 'border_widths', spec_b, node['border']['widths'], 'geometry', 'px',
                                  'geometry.edge_px', delta=delta)
         ups = sorted(i['t_ms'] for i in ref.inputs if i['event'] in ('up', 'cancel'))
+        downs = sorted(i['t_ms'] for i in ref.inputs if i['event'] == 'down')
         for node_id, prop in motion.keys(ref.motion):
             rs = motion.series(ref.motion, node_id, prop)
-            for lo, hi, _ in segments(ups)[1:]:
+            for lo, hi, _, driven in segments(ups, downs):
+                if driven:
+                    continue
                 seg = [p for p in rs if lo <= p[0] < hi]
                 o = motion.onset(seg) if seg else None
                 if o is None:
@@ -458,6 +475,25 @@ class Differ:
                            t_ms=round(t, 3), error=err, source=f'spec:{sb["id"]}',
                            message=f'native {node_id}.{prop} deviates {fmt(err)} {unit} from the source storyboard '
                                    f'({fmt(sb["duration_ms"])} ms {ez}) at t={fmt(t)}ms: check the reference, not the widget')
+
+    def _state_values(self, instance: str, base: dict) -> dict:
+        """Spec values for an instance the fixture holds in a visual state (map.json instances.<i>.state,
+        for example Disabled): the state storyboard's resolved `to` values override the template's base values."""
+        state = self.component.mapping['instances'][instance].get('state')
+        if not state:
+            return base
+        boards = [sb for sb in self.spec['storyboards'] if sb['kind'] == 'state' and sb['to'] == state]
+        values = dict(base)
+        for sb in boards:
+            for t in sb['targets']:
+                to = t.get('to')
+                resolved = isinstance(to, (int, float)) or (isinstance(to, str) and (to.startswith('#') or to == 'accent'))
+                if resolved:
+                    values[(t['part'], t['property'])] = {
+                        'part': t['part'], 'property': t['property'], 'value': t['to'],
+                        'provenance': {**sb['provenance'], 'element': t.get('native_target') or t['part'],
+                                       'attribute': f"{sb['to']} {t.get('native_property') or t['property']}"}}
+        return values
 
     def _spec_check(self, scenario, node_id, prop, spec_v, actual, category, unit, tol_key, expected=None, delta=None):
         expected = spec_v['value'] if expected is None else expected
