@@ -44,7 +44,7 @@ jobs:
           flutter build web -t lib/components.dart --release --no-web-resources-cdn
           # CanvasKit only: drop the renderers this build never loads, and debug symbols.
           cd build/web
-          rm -rf canvaskit/skwasm* canvaskit/wimp* canvaskit/webparagraph flutter_service_worker.js index.html
+          rm -rf canvaskit/skwasm* canvaskit/wimp* canvaskit/*webparagraph flutter_service_worker.js index.html
           find canvaskit -name '*.symbols' -delete
       - name: Add the gallery to the site
         # jekyll-build-pages writes _site as root.
