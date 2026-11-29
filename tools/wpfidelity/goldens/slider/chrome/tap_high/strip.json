@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "component": "slider",
+  "scenario": "tap_high",
+  "target": "chrome",
+  "keys": {
+    "flutter": "3.47.1",
+    "chrome": "158.0.8127.88",
+    "renderer": "canvaskit",
+    "font": "selawik-fallback",
+    "platform": "windows"
+  },
+  "crop": [
+    12,
+    163,
+    468,
+    370
+  ],
+  "tile": [
+    456,
+    207
+  ],
+  "frames": [
+    {
+      "t_ms": -1.0,
+      "sha256": "32d563338366481c4c4cfb8b6df3895190dc7caed530b843c1e111c701fc4abe"
+    },
+    {
+      "t_ms": 0.092,
+      "sha256": "ba42de641a4fe93146fa4bcc69ae3947bafe9299b1e9bcf84dfd365aa33c0f47"
+    },
+    {
+      "t_ms": 733.228,
+      "sha256": "ba42de641a4fe93146fa4bcc69ae3947bafe9299b1e9bcf84dfd365aa33c0f47"
+    }
+  ]
+}
