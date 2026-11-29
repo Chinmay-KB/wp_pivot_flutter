@@ -33,3 +33,17 @@ Every `wpfidelity golden update`, newest last. Regression goldens are Flutter ou
 - Commit: 7e9336a
 - Scenarios: drag_full, drag_past_ends, drag_threshold_slow, tap_high, tap_low
 - Versions: flutter 3.47.1, chrome 158.0.8127.88, renderer canvaskit, font selawik-fallback, platform windows, wpfidelity 0.1.0
+
+## 2026-11-29 toggle-switch (tester)
+
+- Reason: Reference packs recaptured (#114, #113): the goldens sample at the reference tick times, which moved. Flutter rendering unchanged.
+- Commit: 22019cc
+- Scenarios: bluetooth_tap, wifi_slow_drag_cancel, wifi_slow_drag_commit, wifi_tap
+- Versions: flutter 3.47.1, font selawik-fallback, platform windows, wpfidelity 0.1.0
+
+## 2026-11-29 toggle-switch (chrome)
+
+- Reason: Reference packs recaptured (#114, #113): the goldens sample at the reference tick times, which moved. Flutter rendering unchanged.
+- Commit: 22019cc
+- Scenarios: bluetooth_tap, wifi_slow_drag_cancel, wifi_slow_drag_commit, wifi_tap
+- Versions: flutter 3.47.1, chrome 158.0.8127.88, renderer canvaskit, font selawik-fallback, platform windows, wpfidelity 0.1.0
