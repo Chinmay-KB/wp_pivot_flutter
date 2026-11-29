@@ -5,10 +5,18 @@ on:
     paths:
       - 'docs/**'
       - '.github/workflows/research-site.yml'
+      # The live component gallery (#117) is built from these.
+      - 'lib/**'
+      - 'pubspec.yaml'
+      - 'example/**'
   pull_request:
     paths:
       - 'docs/**'
       - '.github/workflows/research-site.yml'
+      # The live component gallery (#117) is built from these.
+      - 'lib/**'
+      - 'pubspec.yaml'
+      - 'example/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +30,28 @@ jobs:
         with:
           source: ./docs
           destination: ./_site
+      # Live component gallery at /demo/ (#117): example/lib/components.dart
+      # built for the web, hosted in example/demo/index.html's phone frame.
+      # Only the site build carries it; no build output is committed.
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: 3.44.0
+          channel: stable
+          cache: true
+      - name: Build the live component gallery
+        working-directory: example
+        run: |
+          flutter build web -t lib/components.dart --release --no-web-resources-cdn
+          # CanvasKit only: drop the renderers this build never loads, and debug symbols.
+          cd build/web
+          rm -rf canvaskit/skwasm* canvaskit/wimp* canvaskit/*webparagraph flutter_service_worker.js index.html
+          find canvaskit -name '*.symbols' -delete
+      - name: Add the gallery to the site
+        # jekyll-build-pages writes _site as root.
+        run: |
+          sudo mkdir -p _site/demo
+          sudo cp -R example/build/web/. _site/demo/
+          sudo cp example/demo/index.html _site/demo/index.html
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: research-site

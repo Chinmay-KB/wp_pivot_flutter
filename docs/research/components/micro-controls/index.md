@@ -36,7 +36,7 @@ body_class: study-page
       <li>It stays there until a move reaches 22 px from the press point. That move starts the drag, and the thumb follows the finger from the next move.</li>
       <li>While dragging, it ignores moves under 2 px from the last position it followed.</li>
     </ul>
-    <p><code>WpSlider</code> now does the same. Both thresholds come from emulator input and still need a hardware check.</p>
+    <p><code>WpSlider</code> now does the same. Both thresholds come from emulator input and still need a hardware check. <a href="{{ '/demo/' | relative_url }}">Try the Slider and the other controls live</a> in the component gallery.</p>
   </div>
 </section>
 

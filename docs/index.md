@@ -22,6 +22,7 @@ title: Home
     <a class="index-link" href="{{ '/captures/' | relative_url }}"><strong>Captures</strong><span>Pivot, Start screen (23 IDs / 20 clips), and 17 micro-control emulator trials.</span></a>
     <a class="index-link" href="{{ '/research/start-screen/' | relative_url }}"><strong>Newest study</strong><span>Start-screen and app-list primitive evidence from the WP8.1 emulator.</span></a>
     <a class="index-link" href="{{ '/research/components/micro-controls/' | relative_url }}"><strong>Micro controls</strong><span>Slider, ProgressBar, and TiltEffect measurements.</span></a>
+    <a class="index-link" href="{{ '/demo/' | relative_url }}"><strong>Try them live</strong><span>The component gallery running as a Flutter web app.</span></a>
     <a class="index-link" href="{{ '/resources/' | relative_url }}"><strong>Sources</strong><span>Archived Microsoft documents and references.</span></a>
   </div>
 </section>
