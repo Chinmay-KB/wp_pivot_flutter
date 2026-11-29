@@ -156,7 +156,10 @@ SCHEMAS = {
             'instances': {'type': 'object', 'propertyNames': {'pattern': PART},
                           'description': 'node id prefix -> native x:Name in the fixture and Flutter ValueKey in the scene',
                           'additionalProperties': obj(['native', 'flutter'], {
-                              'native': {'type': 'string'}, 'flutter': {'type': 'string'}})},
+                              'native': {'type': 'string'}, 'flutter': {'type': 'string'},
+                              'state': {'type': 'string',
+                                        'description': 'visual state the fixture holds this instance in (for example '
+                                                       'Disabled); spec checks use that state storyboard\'s values'}})},
             'parts': {'type': 'object', 'propertyNames': {'pattern': PART},
                       'description': 'part name -> how to find it on each side',
                       'additionalProperties': obj(['native', 'flutter', 'checks'], {

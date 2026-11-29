@@ -74,6 +74,31 @@ void main() {
     expect(painter.normalizedValue, .35);
   });
 
+  testWidgets('press jumps at once; the thumb follows only after the threshold',
+      (tester) async {
+    final requested = <double>[];
+    await tester.pumpWidget(
+      _host(
+        WpSlider(min: 0, max: 100, value: 35, onChanged: requested.add),
+      ),
+    );
+    final origin = tester.getTopLeft(find.byType(WpSlider));
+    // Native fixture coordinates: x 174 on the page is 162 inside the slider.
+    final gesture = await tester.startGesture(origin + const Offset(162, 42));
+    expect(requested, [closeTo(144 / 420 * 100, 1e-9)]); // on press, no tap delay
+    await gesture.moveBy(const Offset(21, 0));
+    expect(requested, hasLength(1)); // 21 px: still the press value
+    await gesture.moveBy(const Offset(1, 0));
+    expect(requested, hasLength(1)); // 22 px starts the drag; this move does not move
+    await gesture.moveBy(const Offset(8, 0));
+    expect(requested.last, closeTo(174 / 420 * 100, 1e-9)); // follows the finger
+    await gesture.moveBy(const Offset(1, 0));
+    expect(requested, hasLength(2)); // under 2 px from the last followed position
+    await gesture.moveBy(const Offset(1, 0));
+    expect(requested.last, closeTo(176 / 420 * 100, 1e-9));
+    await gesture.up();
+  });
+
   testWidgets('disabled slider ignores input and uses disabled painter state',
       (tester) async {
     await tester.pumpWidget(

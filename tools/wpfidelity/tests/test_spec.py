@@ -6,6 +6,7 @@ from pathlib import Path
 
 from wpfidelity import components, config, easing, pack, sources, xamlspec
 from wpfidelity.commands import spec as spec_cmd
+from wpfidelity.errors import ToolError
 
 TOOL = Path(__file__).resolve().parents[1]
 EXCERPT = (TOOL / 'tests' / 'data' / 'toolkit_toggleswitch_excerpt.xaml').read_text(encoding='utf-8')
@@ -126,6 +127,23 @@ class LiveSourceTests(unittest.TestCase):
         self.assertEqual(notes, [])
         checked_in = json.loads((cfg.packs_dir / 'toggle-switch' / 'spec.json').read_text(encoding='utf-8'))
         self.assertEqual(pack.canonical(spec), checked_in, 'research/packs/toggle-switch/spec.json is stale; run wpfidelity spec')
+
+    def test_full_slider_spec_from_sdk_styles(self):
+        cfg = config.load()
+        if not sources.sdk_styles(cfg.machine['sdk_root']):
+            self.skipTest('Windows Phone SDK not installed')
+        component = components.load('slider', cfg)
+        spec, notes = spec_cmd.build(component, cfg.machine['sdk_root'])
+        self.assertEqual(pack.validate_spec(spec), [])
+        self.assertEqual((notes, spec['unresolved']), ([], []))
+        self.assertTrue(all(e['agrees'] for e in spec_cmd.check_expectations(spec, component.meta['spec']['expect'])))
+        checked_in = json.loads((cfg.packs_dir / 'slider' / 'spec.json').read_text(encoding='utf-8'))
+        self.assertEqual(pack.canonical(spec), checked_in, 'research/packs/slider/spec.json is stale; run wpfidelity spec')
+
+    def test_sdk_control_without_sdk_is_an_environment_error(self):
+        with self.assertRaises(ToolError) as caught:
+            spec_cmd.build(components.load('slider'), None)
+        self.assertEqual(caught.exception.code, 'environment')
 
 
 class EasingTests(unittest.TestCase):

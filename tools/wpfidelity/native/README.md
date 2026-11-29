@@ -38,8 +38,12 @@ events, and can render a frame, before `Touch.FrameReported` reports the
 touch-down. A control that reacts on press, like Slider or TiltEffect, has
 already moved by then. So since probe version 2 (#114) the rest tree is
 refreshed on every rendering tick until the page first sees input by any of
-those routes. The converter keeps every tracked change made after that
-snapshot, even one a few milliseconds before t = 0.
+those routes, and an `input_started` mark records the first route and its
+time. The converter makes that mark t = 0: it is the press as the page
+received it. Touch rows shift back by the measured delivery lag (1 to 2 ms on
+the emulator), so the first touch-down stays at t = 0, and `pack.json`
+`clock.note` states the lag. Exports without the mark (version 1) use the
+reported touch-down as t = 0.
 
 The #69 spike showed UI-thread reads during
 compositor animations are accurate to about 0.1 px. Memory is bounded: after

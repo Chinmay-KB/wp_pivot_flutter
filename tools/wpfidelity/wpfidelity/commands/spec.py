@@ -21,23 +21,31 @@ def build(component: components.Component, sdk_root: str | None, download: bool 
     settings = component.meta.get('spec')
     if not settings:
         raise ToolError('config_invalid', f'{component.id}: component.toml has no [spec] section')
-    if settings.get('source') != 'toolkit':
-        raise ToolError('config_invalid', f'{component.id}: unsupported spec source {settings.get("source")!r}')
+    origin = settings.get('source')
+    if origin not in ('toolkit', 'sdk'):
+        raise ToolError('config_invalid', f'{component.id}: unsupported spec source {origin!r}')
     notes = []
-    toolkit = sources.toolkit_generic(download=download)
     theme = sources.sdk_theme(sdk_root) if sdk_root else None
+    if origin == 'toolkit':
+        styles = sources.toolkit_generic(download=download)
+    else:
+        # SDK controls (Slider, ProgressBar) take their templates from the SDK's own styles.
+        styles = sources.sdk_styles(sdk_root) if sdk_root else None
+        if styles is None:
+            raise ToolError('environment', f'{component.id}: its templates come from the Windows Phone SDK '
+                            '(Design/System.Windows.xaml), which was not found. Set machine.sdk_root or pass --sdk-root.')
     resources = xamlspec.Resources.parse(theme.text, theme.id) if theme else None
     if theme is None:
         notes.append({'code': 'sdk_unavailable',
                       'message': 'Windows Phone SDK theme resources not found; StaticResource values are left unresolved.'})
     part_of = component.native_to_part()
     part_of['.'] = part_of.pop('.', 'root')
-    result = xamlspec.extract(component.id, toolkit.text, toolkit.id, settings['styles'], resources, part_of)
+    result = xamlspec.extract(component.id, styles.text, styles.id, settings['styles'], resources, part_of)
     spec = {
         'schema_version': 1,
         'component': component.id,
         'theme': 'dark',
-        'sources': [s.describe() for s in (toolkit, theme) if s],
+        'sources': [s.describe() for s in (styles, theme) if s],
         'values': result.values,
         'storyboards': result.storyboards,
         'unresolved': result.unresolved,

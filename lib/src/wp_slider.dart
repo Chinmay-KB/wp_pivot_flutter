@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -13,6 +14,17 @@ abstract final class WpSliderGeometry {
   static const thumbTop = 16.0;
   static const thumbWidth = 12.0;
   static const thumbHeight = 24.0;
+
+  /// Distance from the press point a move must reach before the thumb
+  /// follows the finger. Measured on the native control: a move to 21 px never
+  /// starts a drag and one to 22 px always does, and the thumb follows from
+  /// the move after that one.
+  static const dragThreshold = 22.0;
+
+  /// While dragging, the native thumb ignores a move that is less than this
+  /// far from the last position it followed (measured: it moves in 2 px
+  /// steps behind a finger moving 1 px at a time).
+  static const dragStep = 2.0;
 }
 
 /// A controlled slider using the Windows Phone 8 track and thumb anatomy.
@@ -43,6 +55,10 @@ class WpSlider extends StatefulWidget {
   final Color thumbColor;
   final String? semanticLabel;
   final bool autofocus;
+
+  /// Key of the [CustomPaint] that draws the track, fill and thumb.
+  @visibleForTesting
+  static const trackKey = ValueKey<String>('wp-slider-track');
 
   @override
   State<WpSlider> createState() => _WpSliderState();
@@ -147,22 +163,19 @@ class _WpSliderState extends State<WpSlider> {
           builder: (context, constraints) {
             final width =
                 constraints.hasBoundedWidth ? constraints.maxWidth : 480.0;
-            return GestureDetector(
+            return RawGestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTapDown: _enabled
-                  ? (details) =>
-                      _setFromX(details.localPosition.dx, width, direction)
-                  : null,
-              onHorizontalDragStart: _enabled
-                  ? (details) =>
-                      _setFromX(details.localPosition.dx, width, direction)
-                  : null,
-              onHorizontalDragUpdate: _enabled
-                  ? (details) =>
-                      _setFromX(details.localPosition.dx, width, direction)
-                  : null,
+              gestures: <Type, GestureRecognizerFactory>{
+                if (_enabled)
+                  _PressDragRecognizer: GestureRecognizerFactoryWithHandlers<
+                      _PressDragRecognizer>(
+                    () => _PressDragRecognizer(debugOwner: this),
+                    (recognizer) => recognizer.onPosition =
+                        (position) => _setFromX(position.dx, width, direction),
+                  ),
+              },
               child: CustomPaint(
-                key: const ValueKey('wp-slider-track'),
+                key: WpSlider.trackKey,
                 size: Size(width, WpSliderGeometry.height),
                 painter: WpSliderPainter(
                   normalizedValue: visualValue,
@@ -179,6 +192,54 @@ class _WpSliderState extends State<WpSlider> {
       ),
     );
   }
+}
+
+/// The native WP8 Slider takes the pointer on press: the thumb jumps to the
+/// finger at once, and the page under it does not scroll. It stays there
+/// until a move reaches [WpSliderGeometry.dragThreshold] from the press
+/// point; from the next move on, it follows the finger. This recognizer
+/// does the same by claiming the pointer as soon as it lands.
+class _PressDragRecognizer extends OneSequenceGestureRecognizer {
+  _PressDragRecognizer({super.debugOwner});
+
+  ValueChanged<Offset>? onPosition;
+  Offset? _down;
+  Offset? _followed;
+  bool _dragging = false;
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
+    _down = _followed = event.localPosition;
+    _dragging = false;
+    onPosition?.call(event.localPosition);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is PointerMoveEvent) {
+      final position = event.localPosition;
+      if (!_dragging) {
+        // The move that reaches the threshold starts the drag but does not
+        // move the thumb; the next one does.
+        _dragging =
+            (position - _down!).distance >= WpSliderGeometry.dragThreshold;
+      } else if ((position.dx - _followed!.dx).abs() >=
+          WpSliderGeometry.dragStep) {
+        _followed = position;
+        onPosition?.call(position);
+      }
+    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+      stopTrackingPointer(event.pointer);
+    }
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {}
+
+  @override
+  String get debugDescription => 'WpSlider press-drag';
 }
 
 @visibleForTesting
@@ -199,42 +260,58 @@ class WpSliderPainter extends CustomPainter {
   final Color trackColor;
   final Color thumbColor;
 
+  /// `PhoneDisabledBrush`: the fill colour while disabled.
+  static const disabledFillColor = Color(0x66ffffff);
+
+  /// The template's Disabled state sets the track's opacity to 0.1.
+  static const disabledTrackOpacity = 0.1;
+
+  /// `HorizontalTrack`: the full-width bar inside the template margins.
+  Rect trackRect(Size size) => Rect.fromLTWH(
+        WpSliderGeometry.horizontalMargin,
+        WpSliderGeometry.trackTop,
+        math.max(0.0, size.width - WpSliderGeometry.horizontalMargin * 2),
+        WpSliderGeometry.trackHeight,
+      );
+
+  /// `HorizontalCenterElement`: the thumb, moved along the track by value.
+  Rect thumbRect(Size size) {
+    final track = trackRect(size);
+    final travel = math.max(0.0, track.width - WpSliderGeometry.thumbWidth);
+    return Rect.fromLTWH(
+      track.left + travel * normalizedValue.clamp(0.0, 1.0),
+      WpSliderGeometry.thumbTop,
+      WpSliderGeometry.thumbWidth,
+      WpSliderGeometry.thumbHeight,
+    );
+  }
+
+  /// The visible part of `HorizontalFill`, from the track's start edge to
+  /// the thumb's centre.
+  Rect fillRect(Size size) {
+    final track = trackRect(size);
+    final center = thumbRect(size).center.dx;
+    return textDirection == TextDirection.ltr
+        ? Rect.fromLTRB(track.left, track.top, center, track.bottom)
+        : Rect.fromLTRB(center, track.top, track.right, track.bottom);
+  }
+
+  double get trackOpacity => enabled ? 1.0 : disabledTrackOpacity;
+
+  Color get fillColor => enabled ? accentColor : disabledFillColor;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final left = WpSliderGeometry.horizontalMargin;
-    final width = math.max(0.0, size.width - left * 2);
-    final thumbTravel = math.max(0.0, width - WpSliderGeometry.thumbWidth);
-    final thumbLeft = left + thumbTravel * normalizedValue.clamp(0.0, 1.0);
-    final thumbCenter = thumbLeft + WpSliderGeometry.thumbWidth / 2;
-    final track = Rect.fromLTWH(
-      left,
-      WpSliderGeometry.trackTop,
-      width,
-      WpSliderGeometry.trackHeight,
-    );
-    final disabled = const Color(0x66ffffff);
     canvas.drawRect(
-      track,
-      Paint()..color = enabled ? trackColor : trackColor.withAlpha(26),
+      trackRect(size),
+      Paint()
+        // `alpha` is deprecated in newer Flutter but is the only accessor on
+        // the package's minimum SDK (3.22).
+        // ignore: deprecated_member_use
+        ..color = trackColor.withAlpha((trackColor.alpha * trackOpacity).round()),
     );
-    canvas.drawRect(
-      Rect.fromLTRB(
-        textDirection == TextDirection.ltr ? left : thumbCenter,
-        track.top,
-        textDirection == TextDirection.ltr ? thumbCenter : track.right,
-        track.bottom,
-      ),
-      Paint()..color = enabled ? accentColor : disabled,
-    );
-    canvas.drawRect(
-      Rect.fromLTWH(
-        thumbLeft,
-        WpSliderGeometry.thumbTop,
-        WpSliderGeometry.thumbWidth,
-        WpSliderGeometry.thumbHeight,
-      ),
-      Paint()..color = thumbColor,
-    );
+    canvas.drawRect(fillRect(size), Paint()..color = fillColor);
+    canvas.drawRect(thumbRect(size), Paint()..color = thumbColor);
   }
 
   @override

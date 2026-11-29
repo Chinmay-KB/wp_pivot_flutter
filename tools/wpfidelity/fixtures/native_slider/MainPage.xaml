@@ -1,0 +1,17 @@
+<phone:PhoneApplicationPage x:Class="SliderReference.MainPage"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:phone="clr-namespace:Microsoft.Phone.Controls;assembly=Microsoft.Phone"
+ xmlns:shell="clr-namespace:Microsoft.Phone.Shell;assembly=Microsoft.Phone"
+ SupportedOrientations="Portrait" Orientation="Portrait" shell:SystemTray.IsVisible="False" Background="Black">
+ <!-- The native_micro_controls page without its -8 slider top margins, so no label ink reaches into a slider: page text is not under test. -->
+ <Grid Margin="12,0,12,0">
+  <StackPanel>
+   <TextBlock Text="SLIDER" Style="{StaticResource PhoneTextTitle1Style}" Margin="0,20,0,20" />
+   <TextBlock Text="VALUE" Style="{StaticResource PhoneTextNormalStyle}" />
+   <Slider x:Name="ValueSlider" Minimum="0" Maximum="100" Value="35" Margin="0,0,0,12" />
+   <TextBlock Text="DISABLED" Style="{StaticResource PhoneTextNormalStyle}" />
+   <Slider x:Name="DisabledSlider" Minimum="0" Maximum="100" Value="60" Margin="0,0,0,12" IsEnabled="False" />
+  </StackPanel>
+ </Grid>
+</phone:PhoneApplicationPage>

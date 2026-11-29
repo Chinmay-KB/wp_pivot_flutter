@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "nodes": [
+    {
+      "id": "value.root",
+      "flutter": "root:",
+      "type": "Root",
+      "bounds": [
+        12.0,
+        163.0,
+        456.0,
+        84.0
+      ],
+      "opacity": 1.0,
+      "visible": true
+    },
+    {
+      "id": "value.track",
+      "flutter": "adapter:slider.track",
+      "type": "WpSliderPainter.track",
+      "bounds": [
+        24.0,
+        185.0,
+        432.0,
+        12.0
+      ],
+      "opacity": 1.0,
+      "fill": "#FF1F1F1F",
+      "visible": true
+    },
+    {
+      "id": "value.fill",
+      "flutter": "adapter:slider.fill",
+      "type": "WpSliderPainter.fill",
+      "bounds": [
+        24.0,
+        185.0,
+        153.0,
+        12.0
+      ],
+      "opacity": 1.0,
+      "fill": "#FF3E65FF",
+      "visible": true
+    },
+    {
+      "id": "value.thumb",
+      "flutter": "adapter:slider.thumb",
+      "type": "WpSliderPainter.thumb",
+      "bounds": [
+        171.0,
+        179.0,
+        12.0,
+        24.0
+      ],
+      "opacity": 1.0,
+      "fill": "#FFFFFFFF",
+      "transform": {
+        "translate_x": 147.0
+      },
+      "visible": true
+    },
+    {
+      "id": "disabled.root",
+      "flutter": "root:",
+      "type": "Root",
+      "bounds": [
+        12.0,
+        286.0,
+        456.0,
+        84.0
+      ],
+      "opacity": 1.0,
+      "visible": true
+    },
+    {
+      "id": "disabled.track",
+      "flutter": "adapter:slider.track",
+      "type": "WpSliderPainter.track",
+      "bounds": [
+        24.0,
+        308.0,
+        432.0,
+        12.0
+      ],
+      "opacity": 0.1,
+      "fill": "#FF1F1F1F",
+      "visible": true
+    },
+    {
+      "id": "disabled.fill",
+      "flutter": "adapter:slider.fill",
+      "type": "WpSliderPainter.fill",
+      "bounds": [
+        24.0,
+        308.0,
+        258.0,
+        12.0
+      ],
+      "opacity": 1.0,
+      "fill": "#66FFFFFF",
+      "visible": true
+    },
+    {
+      "id": "disabled.thumb",
+      "flutter": "adapter:slider.thumb",
+      "type": "WpSliderPainter.thumb",
+      "bounds": [
+        276.0,
+        302.0,
+        12.0,
+        24.0
+      ],
+      "opacity": 1.0,
+      "fill": "#FFFFFFFF",
+      "transform": {
+        "translate_x": 252.0
+      },
+      "visible": true
+    }
+  ]
+}

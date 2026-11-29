@@ -46,8 +46,12 @@ in `tools/wpfidelity/components/<component>/map.json` (`map.schema.json`):
     this for painted geometry; the toggle track and thumb are drawn by one
     `CustomPainter`.
   - `root:`: the instance itself.
-- `checks` lists which `tree.json` fields are compared for the part, and
-  `motion` which properties are sampled over time.
+- `checks` lists which `tree.json` fields are compared for the part
+  (`bounds` included: leave it out for a part whose native bounds are not
+  what is drawn, such as a clipped fill), and `motion` lists which
+  properties are sampled over time.
+- An instance may name the visual `state` the fixture holds it in, for
+  example `"state": "Disabled"`. Spec checks then use that state's values.
 
 Every mapped node appears in both trees, or the diff reports it as missing.
 Native named elements that are not in the map are listed under

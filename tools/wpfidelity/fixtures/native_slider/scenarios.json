@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "product_id": "44f1e2a7-d620-473f-81d3-592c0c5ba658",
+  "control": "System.Windows.Controls.Slider",
+  "reference_viewport": [480, 800],
+  "pre_roll_seconds": 0.75,
+  "post_roll_seconds": 1.0,
+  "scenarios": [
+    {"id": "tap_high", "actions": [{"op": "tap", "x": 380, "y": 191}]},
+    {"id": "tap_low", "actions": [{"op": "tap", "x": 100, "y": 191}]},
+    {"id": "drag_full", "actions": [{"op": "swipe", "x": 174, "y": 191, "x1": 405, "y1": 191, "ms": 1000}]},
+    {"id": "drag_threshold_slow", "actions": [{"op": "swipe", "x": 174, "y": 191, "x1": 224, "y1": 191, "ms": 2500}]},
+    {"id": "drag_past_ends", "actions": [{"op": "swipe", "x": 174, "y": 191, "x1": 470, "y1": 191, "ms": 800}, {"op": "swipe", "x": 450, "y": 191, "x1": 5, "y1": 191, "ms": 800}]}
+  ]
+}

@@ -10,9 +10,9 @@
   "accent": "#FF3E65FF",
   "stopwatch_frequency": 10000000,
   "tracked": 33,
-  "rows": 179,
+  "rows": 177,
   "row_cap": 200000,
   "truncated": false,
-  "initial_tree_ms": 1229.1735,
-  "saved_at_ms": 2924.043
+  "initial_tree_ms": 1246.979,
+  "saved_at_ms": 2925.4536
 }

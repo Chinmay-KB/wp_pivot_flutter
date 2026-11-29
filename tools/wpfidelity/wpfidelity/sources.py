@@ -109,6 +109,16 @@ def sdk_theme(sdk_root: str | Path) -> Source | None:
                   sha256=_sha(data), package='Windows Phone SDK 8.0 (local install, not redistributed)')
 
 
+def sdk_styles(sdk_root: str | Path) -> Source | None:
+    """Default styles and templates of the SDK's own controls (Slider, ProgressBar, ...), dark theme."""
+    path = sdk_design_dir(sdk_root) / 'System.Windows.xaml'
+    if not path.is_file():
+        return None
+    data = path.read_bytes()
+    return Source(id='sdk-styles', file='Design/System.Windows.xaml', text=data.decode('utf-8-sig').replace('\r\n', '\n'),
+                  sha256=_sha(data), package='Windows Phone SDK 8.0 (local install, not redistributed)')
+
+
 def sdk_accents(sdk_root: str | Path) -> dict[str, Source]:
     directory = sdk_design_dir(sdk_root) / 'AccentColors'
     out = {}

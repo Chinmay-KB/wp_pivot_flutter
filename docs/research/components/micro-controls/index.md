@@ -29,7 +29,14 @@ body_class: study-page
         <tr><td>TiltEffect</td><td>Pose formula error &lt;0.0001°/px; fresh corner edges exact, center maximum edge error 2 px.</td><td>Pose ≤0.25°/0.5 px; projected edges reported separately.</td></tr>
       </tbody>
     </table>
-    <p class="quiet-note">These controls are not yet in the wpfidelity fidelity score (that comes with #85), so values, pixel edges, mark trajectories, pose and timing stay in their native units here. The score measures agreement with the Windows Phone 8.1 emulator reference across the captured scenarios. It does not cover hardware latency or feel.</p>
+    <p class="quiet-note">The Slider is now in the wpfidelity fidelity score (#113): 100.0 on the tester and in Chrome across five captured scenarios. ProgressBar and TiltEffect join it with #85; until then their values, pixel edges, mark trajectories, pose and timing stay in their native units here. The score measures agreement with the Windows Phone 8.1 emulator reference across the captured scenarios. It does not cover hardware latency or feel.</p>
+    <p>The testbench compares the whole Slider interaction, not only its end value, and found three behaviours the held-out study could not see:</p>
+    <ul>
+      <li>The native thumb jumps to the finger on press.</li>
+      <li>It stays there until a move reaches 22 px from the press point. That move starts the drag, and the thumb follows the finger from the next move.</li>
+      <li>While dragging, it ignores moves under 2 px from the last position it followed.</li>
+    </ul>
+    <p><code>WpSlider</code> now does the same. Both thresholds come from emulator input and still need a hardware check.</p>
   </div>
 </section>
 

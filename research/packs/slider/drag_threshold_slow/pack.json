@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "kind": "reference",
+  "component": "slider",
+  "scenario": "drag_threshold_slow",
+  "viewport": {
+    "width": 480,
+    "height": 800,
+    "device_pixel_ratio": 1
+  },
+  "theme": "dark",
+  "accent": "#FF3E65FF",
+  "clock": {
+    "origin": "first_touch_down",
+    "note": "guest Stopwatch, rebased to the first input the page received; touch rows shifted back by the measured 2.036 ms Touch.FrameReported delivery lag"
+  },
+  "producer": {
+    "tool": "wpfidelity",
+    "tool_version": "0.1.0",
+    "platform": "wp8.1-emulator-wvga",
+    "os": "Microsoft Windows NT 8.10.12358.0",
+    "toolkit": "none",
+    "fixture": "tools/wpfidelity/fixtures/native_slider",
+    "fixture_source_sha256": "e3ebfc78598bbf97855a61ba1237c3a19f6108aade278b994ef71ccae4dd5ae6",
+    "probe_version": 2,
+    "xap_sha256": "549b0f724e3897eaa8f46c2aec26b002b52462a0b6c36f4ac3c4db12a2235c86"
+  },
+  "truncated": false,
+  "spec_sha256": "d7887a6579d9061db4d9d2b3eb1aa4272bc574fddc84820052500ccb041c1557",
+  "files": {
+    "frames.json": "816284dfaa9e479502ef3134bfc9101d4b242b2fbf24ebbd1212b5e8e4144906",
+    "frames/after.png": "3483304dddc74f7b39b36f3410000a037d89ea77cece82015811a8fddd3c62b0",
+    "frames/rest.png": "ccdf3ef1ec37d9675814ea1d853d502fb1763a1e1898f63fa0c401dc155e55ab",
+    "inputs.jsonl": "fbcb3c499db43df556f8e9b6bcdedf9f669dff1cb7a8425bfed3f0f6dfbdf71d",
+    "motion.jsonl": "47e6698479878b9d19f19c305b3dc51b3493b36ab3a66c9e854bb8b1fa90db44",
+    "platform.json": "cc3a380c8d7c14beb5af4871483d6e5083b17f48f38d10815a3d2eed80572a88",
+    "tree.json": "d44c7482dff117f7c180d34d03fb436666c4660129a048df24cf81896b9cf102"
+  }
+}
