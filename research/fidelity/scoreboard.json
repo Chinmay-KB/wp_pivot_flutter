@@ -1,14 +1,13 @@
 {
   "score_version": 1,
-  "commit": "7de7578",
-  "package": 12.21,
+  "commit": "aa924f3",
+  "package": 24.72,
   "missing": [
     "application-bar",
     "launcher",
     "panorama",
     "pivot",
     "progress-bar",
-    "slider",
     "tilt-effect"
   ],
   "weights": {
@@ -31,12 +30,88 @@
   },
   "rows": [
     {
+      "component": "slider",
+      "target": "tester",
+      "score": 100.0,
+      "categories": {
+        "motion": {
+          "score": 1.0,
+          "checks": 26,
+          "failing": 0,
+          "weight": 30
+        },
+        "geometry": {
+          "score": 1.0,
+          "checks": 130,
+          "failing": 0,
+          "weight": 25
+        },
+        "colour": {
+          "score": 1.0,
+          "checks": 30,
+          "failing": 0,
+          "weight": 15
+        },
+        "typography": {
+          "status": "no_checks",
+          "weight": 15
+        },
+        "pixels": {
+          "score": 1.0,
+          "checks": 10,
+          "failing": 0,
+          "weight": 15
+        }
+      },
+      "all_within_tolerance": true,
+      "verified_typography": true,
+      "font": "segoe-wp"
+    },
+    {
+      "component": "slider",
+      "target": "chrome",
+      "score": 100.0,
+      "categories": {
+        "motion": {
+          "score": 1.0,
+          "checks": 26,
+          "failing": 0,
+          "weight": 30
+        },
+        "geometry": {
+          "score": 1.0,
+          "checks": 130,
+          "failing": 0,
+          "weight": 25
+        },
+        "colour": {
+          "score": 1.0,
+          "checks": 30,
+          "failing": 0,
+          "weight": 15
+        },
+        "typography": {
+          "status": "no_checks",
+          "weight": 15
+        },
+        "pixels": {
+          "score": 1.0,
+          "checks": 10,
+          "failing": 0,
+          "weight": 15
+        }
+      },
+      "all_within_tolerance": true,
+      "verified_typography": true,
+      "font": "segoe-wp"
+    },
+    {
       "component": "toggle-switch",
       "target": "tester",
       "score": 97.77,
       "categories": {
         "motion": {
-          "score": 0.925681,
+          "score": 0.925764,
           "checks": 32,
           "failing": 4,
           "weight": 30
@@ -73,10 +148,10 @@
     {
       "component": "toggle-switch",
       "target": "chrome",
-      "score": 97.72,
+      "score": 97.73,
       "categories": {
         "motion": {
-          "score": 0.925681,
+          "score": 0.925764,
           "checks": 32,
           "failing": 4,
           "weight": 30
