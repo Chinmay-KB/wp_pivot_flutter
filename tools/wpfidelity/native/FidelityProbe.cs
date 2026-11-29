@@ -3,7 +3,7 @@
 // Writes raw guest evidence to isolated storage; the host converter
 // (tools/wpfidelity/wpfidelity/native.py) turns it into a reference pack.
 //
-//   probe_tree_initial.json  named-element tree at the first touch-down (rest, before input)
+//   probe_tree_initial.json  named-element tree on the last rendering tick before the first input (rest)
 //   probe_tree_final.json    the same tree when the app closes (rest, after input)
 //   probe_ticks.csv          t_ms of every CompositionTarget.Rendering tick
 //   probe_values.csv         t_ms,key,property,value whenever a tracked value changes
@@ -14,6 +14,12 @@
 // Times are guest Stopwatch milliseconds since the probe attached; the host
 // rebases them so the first touch-down is t = 0. Per-frame reads on the UI
 // thread return true intermediate values for compositor animations (#69).
+//
+// Silverlight raises the promoted mouse and manipulation events, and can render a
+// frame, before Touch.FrameReported reports the touch-down. A control that reacts on
+// press (Slider, TiltEffect) has already moved by then (#114). So the rest tree is
+// refreshed on every rendering tick until the page first sees input by any route,
+// and probe_platform.json records when it was taken (initial_tree_ms).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -32,7 +38,7 @@ namespace WpFidelity
 {
     public sealed class FidelityProbe
     {
-        public const int ProbeVersion = 1;
+        public const int ProbeVersion = 2;
         const int RowCap = 200000;
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -44,6 +50,8 @@ namespace WpFidelity
         readonly StringBuilder events = new StringBuilder("t_ms,name,detail\n");
         readonly List<Tracked> tracked = new List<Tracked>();
         string initialTree, finalTree;
+        double initialTreeMs = double.NaN;
+        bool inputSeen;
         int rows;
         bool truncated, attached;
 
@@ -88,12 +96,24 @@ namespace WpFidelity
             if (attached) return;
             attached = true;
             Touch.FrameReported += OnTouch;
+            // handledEventsToo: the control under the finger marks these handled before they reach the page.
+            page.AddHandler(UIElement.MouseLeftButtonDownEvent, new MouseButtonEventHandler((s, e) => InputStarted("mouse_down")), true);
+            page.AddHandler(UIElement.ManipulationStartedEvent, new EventHandler<ManipulationStartedEventArgs>((s, e) => InputStarted("manipulation_started")), true);
             page.Dispatcher.BeginInvoke(() =>
             {
                 Discover();
                 CompositionTarget.Rendering += OnRendering;
                 Mark("probe_ready", tracked.Count + " tracked");
             });
+        }
+
+        /// The first input by any route ends the rest phase: the rest tree stops refreshing.
+        void InputStarted(string route)
+        {
+            if (inputSeen) return;
+            inputSeen = true;
+            if (initialTree == null) { initialTree = DumpTree(); initialTreeMs = Now(); }
+            Mark("input_started", route);
         }
 
         bool Budget()
@@ -164,6 +184,7 @@ namespace WpFidelity
         void OnRendering(object sender, EventArgs e)
         {
             double t = Now();
+            if (!inputSeen) { initialTree = DumpTree(); initialTreeMs = t; }
             if (!Budget()) return;
             ticks.AppendFormat(Inv, "{0:F4}\n", t);
             foreach (var item in tracked)
@@ -184,7 +205,7 @@ namespace WpFidelity
             double t = Now();
             foreach (var point in args.GetTouchPoints(page))
             {
-                if (point.Action == TouchAction.Down && initialTree == null) initialTree = DumpTree();
+                if (point.Action == TouchAction.Down) InputStarted("touch_down");
                 if (!Budget()) return;
                 inputs.AppendFormat(Inv, "{0:F4},{1},{2},{3:R},{4:R}\n", t, point.Action.ToString().ToLowerInvariant(),
                     point.TouchDevice.Id, point.Position.X, point.Position.Y);
@@ -344,6 +365,7 @@ namespace WpFidelity
                 .Append(",\"rows\":").Append(rows)
                 .Append(",\"row_cap\":").Append(RowCap)
                 .Append(",\"truncated\":").Append(truncated ? "true" : "false")
+                .Append(",\"initial_tree_ms\":").Append(N(initialTreeMs))
                 .Append(",\"saved_at_ms\":").Append(N(Now()))
                 .Append('}').ToString();
             using (var store = IsolatedStorageFile.GetUserStoreForApplication())

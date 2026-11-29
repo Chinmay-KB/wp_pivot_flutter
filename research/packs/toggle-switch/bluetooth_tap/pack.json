@@ -20,20 +20,20 @@
     "platform": "wp8.1-emulator-wvga",
     "os": "Microsoft Windows NT 8.10.12358.0",
     "toolkit": "Microsoft.Phone.Controls.Toolkit, Version=8.0.1.0, Culture=neutral, PublicKeyToken=b772ad94eb9ca604",
-    "fixture": "tools/native_toggle_switch",
-    "fixture_source_sha256": "71cb68202dcfa2d9861a0e6c7906df09f3b4f0229c02a7b677036c32f69a0374",
-    "probe_version": 1,
-    "xap_sha256": "2d926ec6e7b22e85b1f98facd608a576bd68839306f67218f17432c8268a599c"
+    "fixture": "tools/wpfidelity/fixtures/native_toggle_switch",
+    "fixture_source_sha256": "4996f7346fa6eab6b57e0ead52e1c7b2f075ffbb459e161ad5b557a4f3dbc896",
+    "probe_version": 2,
+    "xap_sha256": "a25e5a23f56c5e8aee2b3db06c100a5ca2106ee416df8848f19e9ac582457d30"
   },
   "truncated": false,
   "spec_sha256": "8f215885e258151c597f3971ebb4cf1cc7b435bad0840ab390f048ae45b036ab",
   "files": {
-    "frames.json": "9c09ba7678c8f8cd2fafd2500f65d57f3779a7a287ee6cea48db504f77a35682",
+    "frames.json": "4b5ef7f5561728b83052a28d33a37f111041b8c9efadac74185c5deefc7425d4",
     "frames/after.png": "8a4efd985dc59478c629916f59da36bc6c167176081e6d548402e8cb6a7b21f4",
     "frames/rest.png": "36e7406f58dae93a8c8b1993464cb3fdbb2d0f243f213e50f88310be68bfd75e",
-    "inputs.jsonl": "51637f04df14c802fa6136e729160870e7bfadc010e4f00d5832a8a42e5eb2da",
-    "motion.jsonl": "499ce81c13aca1935b26251d8a955c0fd4dc43495a60ea8ad1e77640460392d3",
-    "platform.json": "3f8d36dd46122cd6b30fb2446601453d7ef8028c6878c2f7cfbdbdc9223af18b",
-    "tree.json": "ca69786d8fe842cb4e1248073e5b9788498fff287eee0ded5a5e867ddba73866"
+    "inputs.jsonl": "df233134642df0d0c5f4ae050a780434ef8ba8f64c31731f542ba3395b117939",
+    "motion.jsonl": "209c83360ac6aa2c45fccd2bb8be7e9dbc40ff4dea59efc7e85b169f27240266",
+    "platform.json": "783c75b4af5cceb013fe1dd8bdbc4ec1057bd7284640339de1e3697770a91770",
+    "tree.json": "d6da00f528b4c52cc6a9b00927f798c0ea4592d11a8cae83a9b0f412b4dc8187"
   }
 }

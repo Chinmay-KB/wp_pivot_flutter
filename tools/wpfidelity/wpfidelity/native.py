@@ -161,13 +161,21 @@ def convert(export: Path, component: Component, scenario: str, out: Path, *,
                     series[(node_id, prop)] = entry['opacity']
                 elif prop in MOTION_PROPERTIES:
                     series[(node_id, prop)] = entry['transform'][prop]
+    # Probe v2 (#114) takes the rest tree on the last rendering tick before the page saw any
+    # input, and Silverlight delivers press events before the touch-down. A press-reactive
+    # control (Slider) therefore changes a few ms before t = 0: keep every change after the
+    # snapshot. v1 snapshots at the touch-down itself.
+    snapshot_ms = platform.get('initial_tree_ms')
+    rest_t = float(snapshot_ms) - t0 if snapshot_ms is not None else 0.0
     changes = []
     for r in _rows(export / 'probe_values.csv'):
         t = float(r['t_ms']) - t0
         node_id = native_to_node.get(r['key'])
-        if t < 0 or node_id is None or (node_id, r['property']) not in series:
+        stale = t <= rest_t if snapshot_ms is not None else t < 0
+        if stale or node_id is None or (node_id, r['property']) not in series:
             continue
         changes.append((t, node_id, r['property'], float(r['value'])))
+    changes.sort(key=lambda c: c[0])
     ticks = [float(r['t_ms']) - t0 for r in _rows(export / 'probe_ticks.csv')]
     last_event = max([c[0] for c in changes] + [i['t_ms'] for i in inputs] + [0.0])
     window = [t for t in ticks if -WINDOW_BEFORE_MS <= t <= last_event + WINDOW_AFTER_MS]

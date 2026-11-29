@@ -136,5 +136,45 @@ class ConverterTests(unittest.TestCase):
             self.assertNotEqual(first, digest(project.format(probe='..\\wpfidelity\\native\\FidelityProbe.cs', page='Page.cs')))
 
 
+class PressBeforeTouchDownTests(unittest.TestCase):
+    """Probe v2 (#114): Silverlight delivers press events, and can render, before the touch-down.
+
+    Rewrites the real export as a press-reactive control would produce it: the thumb starts
+    moving 2 ms before the touch-down, after the rest snapshot."""
+
+    def convert(self, platform_extra: dict) -> pack.Pack:
+        component = components.load('toggle-switch')
+        with tempfile.TemporaryDirectory() as tmp:
+            export = Path(tmp) / 'export'
+            shutil.copytree(DATA, export)
+            platform = json.loads((export / 'probe_platform.json').read_text(encoding='utf-8-sig'))
+            platform.update(platform_extra)
+            (export / 'probe_platform.json').write_text(json.dumps(platform), encoding='utf-8')
+            values = (export / 'probe_values.csv').read_text(encoding='utf-8').splitlines()
+            early = '3921.6828,Wifi/SwitchThumb,translate_x,0.25'   # touch-down is at 3923.6828
+            (export / 'probe_values.csv').write_text('\n'.join([values[0], early, *values[1:]]) + '\n', encoding='utf-8')
+            native.convert(export, component, 'wifi_tap', Path(tmp) / 'out')
+            return pack.load(Path(tmp) / 'out')
+
+    @staticmethod
+    def thumb(p: pack.Pack) -> list[tuple[float, float]]:
+        return [(r['t_ms'], r['value']) for r in p.motion if r['node'] == 'wifi.thumb' and r['property'] == 'translate_x']
+
+    def test_v2_keeps_changes_after_the_rest_snapshot(self):
+        rows = self.thumb(self.convert({'probe_version': 2, 'initial_tree_ms': 3915.0}))
+        self.assertEqual(rows[0][1], 0.0)
+        first_move = next(t for t, v in rows if v)
+        self.assertLess(first_move, 0)
+        self.assertGreaterEqual(first_move, -2.0)
+
+    def test_v2_drops_changes_the_rest_snapshot_already_shows(self):
+        rows = self.thumb(self.convert({'probe_version': 2, 'initial_tree_ms': 3922.0}))
+        self.assertGreater(next(t for t, v in rows if v), 0)
+
+    def test_v1_starts_at_the_touch_down(self):
+        rows = self.thumb(self.convert({}))
+        self.assertGreater(next(t for t, v in rows if v), 0)
+
+
 if __name__ == '__main__':
     unittest.main()
