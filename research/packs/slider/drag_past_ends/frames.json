@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "bundle": null,
+  "frames": [
+    {
+      "file": "frames/rest.png",
+      "t_ms": -1.0,
+      "sha256": "ccdf3ef1ec37d9675814ea1d853d502fb1763a1e1898f63fa0c401dc155e55ab",
+      "width": 480,
+      "height": 800,
+      "kind": "rest"
+    },
+    {
+      "file": "frames/after.png",
+      "t_ms": 2817.9676,
+      "sha256": "e1fefe68827aa720c22908e7aca09f1965a8f4512d8da24c941875734cb3b37d",
+      "width": 480,
+      "height": 800,
+      "kind": "rest"
+    }
+  ]
+}

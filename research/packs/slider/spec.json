@@ -1,0 +1,515 @@
+{
+  "schema_version": 1,
+  "component": "slider",
+  "theme": "dark",
+  "sources": [
+    {
+      "id": "sdk-styles",
+      "file": "Design/System.Windows.xaml",
+      "sha256": "2f3904478767f9538fb0b223eaf66d27c4cb32e7bcbf8f1c8da2863f1b6ac41f",
+      "package": "Windows Phone SDK 8.0 (local install, not redistributed)"
+    },
+    {
+      "id": "sdk-theme",
+      "file": "Design/ThemeResources.xaml",
+      "sha256": "02e9546bbb47a57ec0f132d94763a4d8c0f254826517d4da5f6d33d275f26230",
+      "package": "Windows Phone SDK 8.0 (local install, not redistributed)"
+    }
+  ],
+  "values": [
+    {
+      "part": "style_slider",
+      "property": "border_thickness",
+      "value": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": null,
+        "attribute": "Setter BorderThickness"
+      }
+    },
+    {
+      "part": "style_slider",
+      "property": "border_color",
+      "value": "#00FFFFFF",
+      "unit": "color",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": null,
+        "attribute": "Setter BorderBrush"
+      }
+    },
+    {
+      "part": "style_slider",
+      "property": "background",
+      "value": "#FF1F1F1F",
+      "unit": "color",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": null,
+        "attribute": "Setter Background",
+        "resolved_from": "PhoneChromeBrush -> PhoneChromeColor"
+      }
+    },
+    {
+      "part": "style_slider",
+      "property": "foreground",
+      "value": "accent",
+      "unit": "color",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": null,
+        "attribute": "Setter Foreground",
+        "resolved_from": "PhoneAccentBrush -> PhoneAccentColor"
+      }
+    },
+    {
+      "part": "root",
+      "property": "background",
+      "value": "#00FFFFFF",
+      "unit": "color",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "(root)",
+        "attribute": "Background"
+      }
+    },
+    {
+      "part": "horizontal_template",
+      "property": "margin",
+      "value": [
+        12.0,
+        0.0,
+        12.0,
+        0.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "HorizontalTemplate",
+        "attribute": "Margin",
+        "resolved_from": "PhoneHorizontalMargin"
+      }
+    },
+    {
+      "part": "track",
+      "property": "fill",
+      "value": "#FF1F1F1F",
+      "unit": "color",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "HorizontalTrack",
+        "attribute": "Fill",
+        "resolved_from": "TemplateBinding Background -> PhoneChromeBrush -> PhoneChromeColor"
+      }
+    },
+    {
+      "part": "track",
+      "property": "height",
+      "value": 12.0,
+      "unit": "px",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "HorizontalTrack",
+        "attribute": "Height"
+      }
+    },
+    {
+      "part": "track",
+      "property": "margin",
+      "value": [
+        0.0,
+        22.0,
+        0.0,
+        50.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "HorizontalTrack",
+        "attribute": "Margin"
+      }
+    },
+    {
+      "part": "fill",
+      "property": "fill",
+      "value": "accent",
+      "unit": "color",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "HorizontalFill",
+        "attribute": "Fill",
+        "resolved_from": "TemplateBinding Foreground -> PhoneAccentBrush -> PhoneAccentColor"
+      }
+    },
+    {
+      "part": "fill",
+      "property": "height",
+      "value": 12.0,
+      "unit": "px",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "HorizontalFill",
+        "attribute": "Height"
+      }
+    },
+    {
+      "part": "fill",
+      "property": "margin",
+      "value": [
+        0.0,
+        22.0,
+        0.0,
+        50.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "HorizontalFill",
+        "attribute": "Margin"
+      }
+    },
+    {
+      "part": "thumb",
+      "property": "horizontal_alignment",
+      "value": "Left",
+      "unit": "none",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "HorizontalCenterElement",
+        "attribute": "HorizontalAlignment"
+      }
+    },
+    {
+      "part": "thumb",
+      "property": "fill",
+      "value": "#FFFFFFFF",
+      "unit": "color",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "HorizontalCenterElement",
+        "attribute": "Fill",
+        "resolved_from": "PhoneForegroundBrush -> PhoneForegroundColor"
+      }
+    },
+    {
+      "part": "thumb",
+      "property": "width",
+      "value": 12.0,
+      "unit": "px",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "HorizontalCenterElement",
+        "attribute": "Width"
+      }
+    },
+    {
+      "part": "thumb",
+      "property": "height",
+      "value": 24.0,
+      "unit": "px",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "HorizontalCenterElement",
+        "attribute": "Height"
+      }
+    },
+    {
+      "part": "thumb",
+      "property": "margin",
+      "value": [
+        0.0,
+        16.0,
+        0.0,
+        44.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "HorizontalCenterElement",
+        "attribute": "Margin"
+      }
+    },
+    {
+      "part": "vertical_template",
+      "property": "margin",
+      "value": [
+        0.0,
+        12.0,
+        0.0,
+        12.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "VerticalTemplate",
+        "attribute": "Margin",
+        "resolved_from": "PhoneVerticalMargin"
+      }
+    },
+    {
+      "part": "vertical_track",
+      "property": "fill",
+      "value": "#FF1F1F1F",
+      "unit": "color",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "VerticalTrack",
+        "attribute": "Fill",
+        "resolved_from": "TemplateBinding Background -> PhoneChromeBrush -> PhoneChromeColor"
+      }
+    },
+    {
+      "part": "vertical_track",
+      "property": "width",
+      "value": 12.0,
+      "unit": "px",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "VerticalTrack",
+        "attribute": "Width"
+      }
+    },
+    {
+      "part": "vertical_track",
+      "property": "margin",
+      "value": [
+        18.0,
+        0.0,
+        18.0,
+        0.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "VerticalTrack",
+        "attribute": "Margin"
+      }
+    },
+    {
+      "part": "vertical_fill",
+      "property": "fill",
+      "value": "accent",
+      "unit": "color",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "VerticalFill",
+        "attribute": "Fill",
+        "resolved_from": "TemplateBinding Foreground -> PhoneAccentBrush -> PhoneAccentColor"
+      }
+    },
+    {
+      "part": "vertical_fill",
+      "property": "width",
+      "value": 12.0,
+      "unit": "px",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "VerticalFill",
+        "attribute": "Width"
+      }
+    },
+    {
+      "part": "vertical_fill",
+      "property": "margin",
+      "value": [
+        18.0,
+        0.0,
+        18.0,
+        0.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "VerticalFill",
+        "attribute": "Margin"
+      }
+    },
+    {
+      "part": "vertical_center_element",
+      "property": "vertical_alignment",
+      "value": "Top",
+      "unit": "none",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "VerticalCenterElement",
+        "attribute": "VerticalAlignment"
+      }
+    },
+    {
+      "part": "vertical_center_element",
+      "property": "fill",
+      "value": "#FFFFFFFF",
+      "unit": "color",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "VerticalCenterElement",
+        "attribute": "Fill",
+        "resolved_from": "PhoneForegroundBrush -> PhoneForegroundColor"
+      }
+    },
+    {
+      "part": "vertical_center_element",
+      "property": "width",
+      "value": 24.0,
+      "unit": "px",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "VerticalCenterElement",
+        "attribute": "Width"
+      }
+    },
+    {
+      "part": "vertical_center_element",
+      "property": "height",
+      "value": 12.0,
+      "unit": "px",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "VerticalCenterElement",
+        "attribute": "Height"
+      }
+    },
+    {
+      "part": "vertical_center_element",
+      "property": "margin",
+      "value": [
+        12.0,
+        0.0,
+        12.0,
+        0.0
+      ],
+      "unit": "thickness",
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "VerticalCenterElement",
+        "attribute": "Margin"
+      }
+    }
+  ],
+  "storyboards": [
+    {
+      "id": "Slider/CommonStates/Normal",
+      "kind": "state",
+      "group": "CommonStates",
+      "from": null,
+      "to": "Normal",
+      "duration_ms": 0.0,
+      "begin_ms": 0.0,
+      "easing": null,
+      "targets": [],
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "Normal",
+        "attribute": "VisualState.Storyboard"
+      }
+    },
+    {
+      "id": "Slider/CommonStates/MouseOver",
+      "kind": "state",
+      "group": "CommonStates",
+      "from": null,
+      "to": "MouseOver",
+      "duration_ms": 0.0,
+      "begin_ms": 0.0,
+      "easing": null,
+      "targets": [],
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "MouseOver",
+        "attribute": "VisualState.Storyboard"
+      }
+    },
+    {
+      "id": "Slider/CommonStates/Disabled",
+      "kind": "state",
+      "group": "CommonStates",
+      "from": null,
+      "to": "Disabled",
+      "duration_ms": 0.0,
+      "begin_ms": 0.0,
+      "easing": null,
+      "targets": [
+        {
+          "part": "track",
+          "property": "opacity",
+          "native_target": "HorizontalTrack",
+          "native_property": "Opacity",
+          "animation": "DoubleAnimation",
+          "duration_ms": 0.0,
+          "to": 0.1
+        },
+        {
+          "part": "vertical_track",
+          "property": "opacity",
+          "native_target": "VerticalTrack",
+          "native_property": "Opacity",
+          "animation": "DoubleAnimation",
+          "duration_ms": 0.0,
+          "to": 0.1
+        },
+        {
+          "part": "fill",
+          "property": "fill",
+          "native_target": "HorizontalFill",
+          "native_property": "Fill",
+          "animation": "ObjectAnimationUsingKeyFrames",
+          "duration_ms": 0.0,
+          "to": "#66FFFFFF"
+        },
+        {
+          "part": "vertical_fill",
+          "property": "fill",
+          "native_target": "VerticalFill",
+          "native_property": "Fill",
+          "animation": "ObjectAnimationUsingKeyFrames",
+          "duration_ms": 0.0,
+          "to": "#66FFFFFF"
+        }
+      ],
+      "provenance": {
+        "source": "sdk-styles",
+        "template": "Slider",
+        "element": "Disabled",
+        "attribute": "VisualState.Storyboard"
+      }
+    }
+  ],
+  "unresolved": []
+}

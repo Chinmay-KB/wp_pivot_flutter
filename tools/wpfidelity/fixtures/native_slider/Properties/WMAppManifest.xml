@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Deployment xmlns="http://schemas.microsoft.com/windowsphone/2012/deployment" AppPlatformVersion="8.0">
+ <DefaultLanguage xmlns="" code="en-US" />
+ <App xmlns="" ProductID="{44F1E2A7-D620-473F-81D3-592C0C5BA658}" Title="Slider Reference" RuntimeType="Silverlight" Version="1.0.0.0" Genre="apps.normal" Author="WP Slider Research" Description="Native Windows Phone SDK Slider measurement scene" Publisher="WP Slider Research" PublisherID="{B932D4B2-0B34-4A2C-B6BA-6A18B03525A2}">
+  <IconPath IsRelative="true" IsResource="false">Assets\Icon.png</IconPath><Capabilities /><Tasks><DefaultTask Name="_default" NavigationPage="MainPage.xaml" /></Tasks>
+  <Tokens><PrimaryToken TokenID="SliderReferenceToken" TaskName="_default"><TemplateFlip><SmallImageURI IsRelative="true" IsResource="false">Assets\Icon.png</SmallImageURI><Count>0</Count><BackgroundImageURI IsRelative="true" IsResource="false">Assets\Icon.png</BackgroundImageURI><Title>Slider Reference</Title><BackContent /><BackBackgroundImageURI /><BackTitle /><DeviceLockImageURI /><HasLarge /></TemplateFlip></PrimaryToken></Tokens>
+  <ScreenResolutions><ScreenResolution Name="ID_RESOLUTION_WVGA" /></ScreenResolutions>
+ </App>
+</Deployment>

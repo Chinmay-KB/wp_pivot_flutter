@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "component": "slider",
+  "instances": {
+    "value": {
+      "native": "ValueSlider",
+      "flutter": "value"
+    },
+    "disabled": {
+      "native": "DisabledSlider",
+      "flutter": "disabled",
+      "state": "Disabled"
+    }
+  },
+  "parts": {
+    "root": {
+      "native": ".",
+      "flutter": "root:",
+      "checks": [
+        "bounds"
+      ],
+      "note": "Whole control: 84 high (the template's 22 + 12 + 50 track rows), page width minus the page's 12 px margins."
+    },
+    "track": {
+      "native": "HorizontalTrack",
+      "flutter": "adapter:slider.track",
+      "checks": [
+        "bounds",
+        "fill",
+        "opacity"
+      ],
+      "note": "12 px PhoneChromeBrush bar inside the template's 12 px horizontal margins. Disabled drops it to opacity 0.1."
+    },
+    "fill": {
+      "native": "HorizontalFill",
+      "flutter": "adapter:slider.fill",
+      "checks": [
+        "fill",
+        "opacity"
+      ],
+      "note": "Accent bar, PhoneDisabledBrush when disabled. Native sizes it with a Clip the probe does not record (its bounds are the whole track), so its extent is checked by the pixel diff and, through the thumb, by translate_x."
+    },
+    "thumb": {
+      "native": "HorizontalCenterElement",
+      "flutter": "adapter:slider.thumb",
+      "checks": [
+        "bounds",
+        "fill"
+      ],
+      "motion": [
+        "translate_x"
+      ],
+      "note": "12x24 PhoneForegroundBrush thumb. translate_x is its travel from the track's left edge: (track width - 12) x normalised value."
+    }
+  }
+}

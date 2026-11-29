@@ -1,5 +1,18 @@
 ## Unreleased
 
+* `WpSlider` now matches the native Windows Phone Slider within the
+  wpfidelity tolerances (`wpfidelity check slider` exits 0):
+  * The thumb jumps to the finger on press instead of on release (or after
+    Flutter's 100 ms tap timeout).
+  * Drags start once a move reaches 22 px from the press point
+    (`WpSliderGeometry.dragThreshold`). The thumb follows from the next move,
+    then in steps of at least 2 px (`WpSliderGeometry.dragStep`). Before, it
+    used Flutter's 18 px touch slop and moved 1 px at a time.
+  * The slider claims the pointer on press, as the native control does, so
+    an enclosing scrollable no longer takes a drag that starts on it.
+  * New `@visibleForTesting` `WpSlider.trackKey` and painter geometry
+    getters for the probe.
+
 * `WpToggleSwitch` now matches the native Windows Phone Toolkit ToggleSwitch
   within the wpfidelity tolerances (`wpfidelity check toggle-switch` exits 0;
   zero differing non-text pixels against emulator stills):

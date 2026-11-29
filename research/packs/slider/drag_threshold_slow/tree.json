@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "nodes": [
+    {
+      "id": "value.root",
+      "native": "ValueSlider/ValueSlider",
+      "type": "Slider",
+      "bounds": [
+        12,
+        163,
+        456,
+        84
+      ],
+      "opacity": 1,
+      "visible": true
+    },
+    {
+      "id": "value.track",
+      "native": "ValueSlider/HorizontalTrack",
+      "type": "Rectangle",
+      "bounds": [
+        24,
+        185,
+        432,
+        12
+      ],
+      "opacity": 1,
+      "visible": true,
+      "fill": "#FF1F1F1F"
+    },
+    {
+      "id": "value.fill",
+      "native": "ValueSlider/HorizontalFill",
+      "type": "Rectangle",
+      "bounds": [
+        24,
+        185,
+        432,
+        12
+      ],
+      "opacity": 1,
+      "visible": true,
+      "fill": "#FF3E65FF"
+    },
+    {
+      "id": "value.thumb",
+      "native": "ValueSlider/HorizontalCenterElement",
+      "type": "Rectangle",
+      "bounds": [
+        171,
+        179,
+        12,
+        24
+      ],
+      "opacity": 1,
+      "visible": true,
+      "transform": {
+        "translate_x": 147,
+        "translate_y": 0,
+        "scale_x": 1,
+        "scale_y": 1,
+        "rotate": 0
+      },
+      "fill": "#FFFFFFFF"
+    },
+    {
+      "id": "disabled.root",
+      "native": "DisabledSlider/DisabledSlider",
+      "type": "Slider",
+      "bounds": [
+        12,
+        286,
+        456,
+        84
+      ],
+      "opacity": 1,
+      "visible": true
+    },
+    {
+      "id": "disabled.track",
+      "native": "DisabledSlider/HorizontalTrack",
+      "type": "Rectangle",
+      "bounds": [
+        24,
+        308,
+        432,
+        12
+      ],
+      "opacity": 0.1,
+      "visible": true,
+      "fill": "#FF1F1F1F"
+    },
+    {
+      "id": "disabled.fill",
+      "native": "DisabledSlider/HorizontalFill",
+      "type": "Rectangle",
+      "bounds": [
+        24,
+        308,
+        432,
+        12
+      ],
+      "opacity": 1,
+      "visible": true,
+      "fill": "#66FFFFFF"
+    },
+    {
+      "id": "disabled.thumb",
+      "native": "DisabledSlider/HorizontalCenterElement",
+      "type": "Rectangle",
+      "bounds": [
+        276,
+        302,
+        12,
+        24
+      ],
+      "opacity": 1,
+      "visible": true,
+      "transform": {
+        "translate_x": 252,
+        "translate_y": 0,
+        "scale_x": 1,
+        "scale_y": 1,
+        "rotate": 0
+      },
+      "fill": "#FFFFFFFF"
+    }
+  ],
+  "unmapped": [
+    {
+      "native": "ValueSlider/HorizontalTemplate",
+      "type": "Grid",
+      "bounds": [
+        24,
+        163,
+        432,
+        84
+      ]
+    },
+    {
+      "native": "ValueSlider/VerticalTemplate",
+      "type": "Grid",
+      "bounds": [
+        12,
+        163,
+        0,
+        0
+      ]
+    },
+    {
+      "native": "ValueSlider/VerticalTrack",
+      "type": "Rectangle",
+      "bounds": [
+        30,
+        163,
+        0,
+        0
+      ]
+    },
+    {
+      "native": "ValueSlider/VerticalFill",
+      "type": "Rectangle",
+      "bounds": [
+        30,
+        163,
+        0,
+        0
+      ]
+    },
+    {
+      "native": "ValueSlider/VerticalCenterElement",
+      "type": "Rectangle",
+      "bounds": [
+        24,
+        163,
+        0,
+        0
+      ]
+    },
+    {
+      "native": "DisabledSlider/HorizontalTemplate",
+      "type": "Grid",
+      "bounds": [
+        24,
+        286,
+        432,
+        84
+      ]
+    },
+    {
+      "native": "DisabledSlider/VerticalTemplate",
+      "type": "Grid",
+      "bounds": [
+        12,
+        286,
+        0,
+        0
+      ]
+    },
+    {
+      "native": "DisabledSlider/VerticalTrack",
+      "type": "Rectangle",
+      "bounds": [
+        30,
+        286,
+        0,
+        0
+      ]
+    },
+    {
+      "native": "DisabledSlider/VerticalFill",
+      "type": "Rectangle",
+      "bounds": [
+        30,
+        286,
+        0,
+        0
+      ]
+    },
+    {
+      "native": "DisabledSlider/VerticalCenterElement",
+      "type": "Rectangle",
+      "bounds": [
+        24,
+        286,
+        0,
+        0
+      ]
+    }
+  ]
+}

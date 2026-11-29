@@ -10,7 +10,8 @@ the toggle-switch copy). `packages/`, `bin/` and `obj/` are git-ignored.
 | fixture | control | used by |
 |---|---|---|
 | [`native_toggle_switch/`](native_toggle_switch) | Toolkit `ToggleSwitch`. Links the testbench probe ([`../native/FidelityProbe.cs`](../native)) | `wpfidelity capture toggle-switch`; the `components` study |
-| [`native_micro_controls/`](native_micro_controls) | `Slider`, `ProgressBar`, TiltEffect | the `components` study; the testbench in #85 |
+| [`native_slider/`](native_slider) | SDK `Slider`, enabled and disabled. Links the testbench probe | `wpfidelity capture slider` |
+| [`native_micro_controls/`](native_micro_controls) | `Slider`, `ProgressBar`, TiltEffect | the `components` study; ProgressBar and TiltEffect in the testbench (#85). Not capturable as is: its indeterminate ProgressBar never lets the screen settle |
 | [`native_application_bar/`](native_application_bar) | `ApplicationBar` | the `components` study; the testbench in #85 |
 | [`native_panorama/`](native_panorama) | `Panorama` | the `components` study; the testbench in #85 |
 | [`native_pivot/`](native_pivot) | `Pivot` | the `capture` study; the testbench in #85 |

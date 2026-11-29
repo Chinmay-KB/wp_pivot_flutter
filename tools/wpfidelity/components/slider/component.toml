@@ -1,0 +1,45 @@
+schema_version = 1
+id = "slider"
+title = "Slider"
+widget = "lib/src/wp_slider.dart"
+native_control = "System.Windows.Controls.Slider"
+fixture = "tools/wpfidelity/fixtures/native_slider"
+fixture_project = "SliderReference.csproj"
+product_id = "44f1e2a7-d620-473f-81d3-592c0c5ba658"
+scenarios = "tools/wpfidelity/fixtures/native_slider/scenarios.json"
+
+[spec]
+source = "sdk"
+styles = ["Slider"]
+
+# What research/components/micro-controls/README.md documented before the testbench.
+# `wpfidelity spec` reports every entry the source does not reproduce.
+[[spec.expect]]
+what = "track 12 high"
+part = "track"
+property = "height"
+value = 12.0
+
+[[spec.expect]]
+what = "track margin 0,22,0,50"
+part = "track"
+property = "margin"
+value = [0.0, 22.0, 0.0, 50.0]
+
+[[spec.expect]]
+what = "thumb 12 wide"
+part = "thumb"
+property = "width"
+value = 12.0
+
+[[spec.expect]]
+what = "thumb 24 high"
+part = "thumb"
+property = "height"
+value = 24.0
+
+[[spec.expect]]
+what = "thumb margin 0,16,0,44"
+part = "thumb"
+property = "margin"
+value = [0.0, 16.0, 0.0, 44.0]
