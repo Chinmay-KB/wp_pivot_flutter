@@ -1,5 +1,5 @@
 {
-  "probe_version": 1,
+  "probe_version": 2,
   "os": "Microsoft Windows NT 8.10.12358.0",
   "toolkit": "Microsoft.Phone.Controls.Toolkit, Version=8.0.1.0, Culture=neutral, PublicKeyToken=b772ad94eb9ca604",
   "viewport": [
@@ -10,8 +10,9 @@
   "accent": "#FF3E65FF",
   "stopwatch_frequency": 10000000,
   "tracked": 33,
-  "rows": 177,
+  "rows": 179,
   "row_cap": 200000,
   "truncated": false,
-  "saved_at_ms": 2964.427
+  "initial_tree_ms": 1251.3764,
+  "saved_at_ms": 2965.8255
 }

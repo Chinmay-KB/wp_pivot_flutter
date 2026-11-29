@@ -376,13 +376,53 @@
   ],
   "unmapped": [
     {
-      "native": "Bluetooth/Root",
+      "native": "Wifi/Switch",
+      "type": "ToggleSwitchButton",
+      "bounds": [
+        344,
+        146,
+        136,
+        95
+      ]
+    },
+    {
+      "native": "Wifi/Root",
       "type": "Border",
       "bounds": [
         344,
-        257,
+        146,
         136,
         95
+      ]
+    },
+    {
+      "native": "Wifi/SwitchRoot",
+      "type": "Grid",
+      "bounds": [
+        344,
+        146,
+        136,
+        95
+      ]
+    },
+    {
+      "native": "Wifi/SwitchTrack",
+      "type": "Grid",
+      "bounds": [
+        368,
+        146,
+        89,
+        95
+      ]
+    },
+    {
+      "native": "Wifi/SwitchBackground",
+      "type": "Rectangle",
+      "bounds": [
+        374,
+        184,
+        77,
+        20
       ]
     },
     {
@@ -396,13 +436,13 @@
       ]
     },
     {
-      "native": "Bluetooth/SwitchBackground",
-      "type": "Rectangle",
+      "native": "Bluetooth/Root",
+      "type": "Border",
       "bounds": [
-        443,
-        295,
-        77,
-        20
+        344,
+        257,
+        136,
+        95
       ]
     },
     {
@@ -426,13 +466,13 @@
       ]
     },
     {
-      "native": "Disabled/Root",
-      "type": "Border",
+      "native": "Bluetooth/SwitchBackground",
+      "type": "Rectangle",
       "bounds": [
-        344,
-        368,
-        136,
-        95
+        443,
+        295,
+        77,
+        20
       ]
     },
     {
@@ -446,13 +486,13 @@
       ]
     },
     {
-      "native": "Disabled/SwitchBackground",
-      "type": "Rectangle",
+      "native": "Disabled/Root",
+      "type": "Border",
       "bounds": [
-        443,
-        406,
-        77,
-        20
+        344,
+        368,
+        136,
+        95
       ]
     },
     {
@@ -476,53 +516,13 @@
       ]
     },
     {
-      "native": "Wifi/Root",
-      "type": "Border",
-      "bounds": [
-        344,
-        146,
-        136,
-        95
-      ]
-    },
-    {
-      "native": "Wifi/Switch",
-      "type": "ToggleSwitchButton",
-      "bounds": [
-        344,
-        146,
-        136,
-        95
-      ]
-    },
-    {
-      "native": "Wifi/SwitchBackground",
+      "native": "Disabled/SwitchBackground",
       "type": "Rectangle",
       "bounds": [
-        374,
-        184,
+        443,
+        406,
         77,
         20
-      ]
-    },
-    {
-      "native": "Wifi/SwitchRoot",
-      "type": "Grid",
-      "bounds": [
-        344,
-        146,
-        136,
-        95
-      ]
-    },
-    {
-      "native": "Wifi/SwitchTrack",
-      "type": "Grid",
-      "bounds": [
-        368,
-        146,
-        89,
-        95
       ]
     }
   ]

@@ -23,14 +23,24 @@ instance. `components/<component>/map.json` maps them to pack node ids.
 
 | file | content |
 |---|---|
-| `probe_tree_initial.json` | every named element, plus unnamed `TextBlock`s (`<owner>~TextBlock#n`), at the first touch-down: bounds (page coordinates, render transform included), own and effective opacity, visibility, transform, background, fill, border, foreground, and text (content, family, size, weight, foreground, baseline) |
+| `probe_tree_initial.json` | every named element, plus unnamed `TextBlock`s (`<owner>~TextBlock#n`), on the last rendering tick before the page first sees input: bounds (page coordinates, render transform included), own and effective opacity, visibility, transform, background, fill, border, foreground, and text (content, family, size, weight, foreground, baseline) |
 | `probe_tree_final.json` | the same tree at exit |
 | `probe_ticks.csv` | `t_ms` of every `CompositionTarget.Rendering` tick |
 | `probe_values.csv` | `t_ms,key,property,value` whenever translate, scale, rotate or opacity changes |
 | `probe_inputs.csv` | `t_ms,event,pointer,x,y` from `Touch.FrameReported` |
 | `probe_events.csv` | `t_ms,name,detail` from `Mark` |
-| `probe_platform.json` | probe version, OS, Toolkit assembly, viewport, theme, accent (`PhoneAccentColor`), row count, `truncated` |
+| `probe_platform.json` | probe version, OS, Toolkit assembly, viewport, theme, accent (`PhoneAccentColor`), row count, `truncated`, `initial_tree_ms` (when the rest tree was taken) |
 
-Times are Stopwatch milliseconds. The #69 spike showed UI-thread reads during
+Times are Stopwatch milliseconds.
+
+Silverlight raises the promoted `MouseLeftButtonDown` and `ManipulationStarted`
+events, and can render a frame, before `Touch.FrameReported` reports the
+touch-down. A control that reacts on press, like Slider or TiltEffect, has
+already moved by then. So since probe version 2 (#114) the rest tree is
+refreshed on every rendering tick until the page first sees input by any of
+those routes. The converter keeps every tracked change made after that
+snapshot, even one a few milliseconds before t = 0.
+
+The #69 spike showed UI-thread reads during
 compositor animations are accurate to about 0.1 px. Memory is bounded: after
 200,000 rows the probe stops logging and sets `truncated`.

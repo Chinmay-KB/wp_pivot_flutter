@@ -1,6 +1,6 @@
 {
   "score_version": 1,
-  "commit": "748a647",
+  "commit": "7de7578",
   "package": 12.21,
   "missing": [
     "application-bar",
@@ -33,10 +33,10 @@
     {
       "component": "toggle-switch",
       "target": "tester",
-      "score": 97.73,
+      "score": 97.77,
       "categories": {
         "motion": {
-          "score": 0.924269,
+          "score": 0.925681,
           "checks": 32,
           "failing": 4,
           "weight": 30
@@ -73,10 +73,10 @@
     {
       "component": "toggle-switch",
       "target": "chrome",
-      "score": 97.68,
+      "score": 97.72,
       "categories": {
         "motion": {
-          "score": 0.924269,
+          "score": 0.925681,
           "checks": 32,
           "failing": 4,
           "weight": 30
