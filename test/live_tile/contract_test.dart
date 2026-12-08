@@ -119,9 +119,11 @@ void main() {
     });
 
     test('each template waits its own interval', () {
-      final flip = const WpFlipTileContent(front: _face, back: _other);
-      expect(wpLiveTileInterval(flip, WpTileSize.medium), const Duration(seconds: 7));
-      expect(wpLiveTileInterval(flip, WpTileSize.wide), const Duration(milliseconds: 11700));
+      const flip = WpFlipTileContent(front: _face, back: _other);
+      expect(wpLiveTileInterval(flip, WpTileSize.medium), WpLiveTileMotion.flipIntervalMedium.value);
+      expect(wpLiveTileInterval(flip, WpTileSize.wide), WpLiveTileMotion.flipIntervalWide.value);
+      expect(wpLiveTileInterval(flip, WpTileSize.small), isNull);
+      expect(wpLiveTileInterval(WpIconicTileContent(icon: _face), WpTileSize.medium), isNull);
       expect(wpLiveTileInterval(WpCycleTileContent(frames: [_face]), WpTileSize.medium),
           WpLiveTileMotion.cycleInterval.value);
       expect(wpLiveTileInterval(WpNotificationQueueContent(base: _face), WpTileSize.wide),
@@ -132,7 +134,7 @@ void main() {
 
     test('only showing Start again resets tiles', () {
       expect([for (final r in WpLiveTilePauseReason.values) if (r.resetsOnResume) r],
-          [WpLiveTilePauseReason.hidden, WpLiveTilePauseReason.inactive]);
+          [WpLiveTilePauseReason.offStart, WpLiveTilePauseReason.inactive]);
     });
 
     test('every constant is named uniquely and says what it rests on', () {

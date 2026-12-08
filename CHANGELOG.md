@@ -5,8 +5,6 @@
   and wide tiles. The default, medium, is unchanged.
 * `WpTilePlacement.sized` and `WpTilePlacement.key`, so tiles keep their
   state when placements are reordered.
-* `WpTile.showsStartBackground`, for the Windows Phone 8.1 transparent
-  Start background. Reserved: it has no effect yet.
 
 ## [2.4.0] 8 December 2026.
 

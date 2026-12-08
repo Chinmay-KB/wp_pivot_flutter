@@ -31,11 +31,12 @@ typedef WpTileFaceBuilder = Widget Function(BuildContext context, WpTileSize siz
 /// - iconic: always 0 (a count change is a content update, not a face);
 /// - notification queue: the notification index, or 0 for [base] when the
 ///   queue is empty;
-/// - People: the step count modulo [faceCount]; each step turns one cell
-///   (see [WpPeopleTileContent]).
+/// - People: the mosaic after that many steps (see [WpPeopleTileContent]).
 ///
-/// Peek (WNS) is not a template here: spike S3 (#126) saw it move like a
-/// flip, so use [WpFlipTileContent] with an image face and a text face.
+/// Peek (WNS) is not a template here. Spike S3 (#126, medium only, medium-high
+/// confidence) saw an edge-on rotation like a flip, though its settle looked
+/// longer; a tracked fit decides. Until then use [WpFlipTileContent] with an
+/// image face and a text face.
 /// Photos and Me are recipes over cycle and flip until capture shows motion
 /// of their own (plan, *Package design*).
 ///
@@ -55,10 +56,11 @@ sealed class WpLiveTileContent {
 
 /// The flip template (`FlipTileData`): a front face and an optional back.
 ///
-/// Medium and wide tiles alternate front and back by a rotation about the
-/// horizontal axis, and the back is not mirrored; a small tile never flipped
-/// in 50 s and shows [front] only (spike S0, #126). Without a [back], the
-/// tile never flips. Showing Start again shows [front].
+/// Seen in spike S0 (#126, emulator): medium and wide tiles alternate front
+/// and back by a rotation about the horizontal axis, and the back is not
+/// mirrored; a small tile never flipped in 50 s and shows [front] only;
+/// returning to Start from an app shows [front]. Without a [back], the tile
+/// never flips.
 final class WpFlipTileContent extends WpLiveTileContent {
   const WpFlipTileContent({required this.front, this.back});
 
@@ -81,14 +83,28 @@ final class WpFlipTileContent extends WpLiveTileContent {
 ///
 /// Frames are builders rather than image providers, so a caller can decode
 /// images ahead of time and the wpfidelity scenes stay deterministic.
+/// Seen in spike S0 (#126, emulator, medium): the next frame slides up from
+/// the bottom, pushing the old one out, then pans slowly downward for about
+/// 4 s; frames are drawn about 20% darker
+/// (`WpLiveTileMotion.cycleFrameBrightness`). Durations are unresolved.
 /// Hypothesis: a small tile shows [small] (or the first frame) without
-/// cycling. How the shell moves between frames (a slide, a slow pan, or
-/// both) is classified from capture.
+/// cycling.
 final class WpCycleTileContent extends WpLiveTileContent {
-  WpCycleTileContent({required List<WpTileFaceBuilder> frames, this.small})
-      : assert(frames.isNotEmpty && frames.length <= 9,
+  WpCycleTileContent({
+    required List<WpTileFaceBuilder> frames,
+    this.small,
+    this.frameAspectRatio,
+  })  : assert(frames.isNotEmpty && frames.length <= 9,
             'CycleTileData shows up to 9 images; at least 1 is required here.'),
+        assert(frameAspectRatio == null || frameAspectRatio > 0),
         frames = List.unmodifiable(frames);
+
+  /// The width-to-height ratio the frames are drawn at, so the tile can lay
+  /// a frame out larger than itself and pan it; null fills the tile without
+  /// panning. S0 saw a 691×336 image on a medium tile drawn at about 0.94
+  /// scale, horizontally centred; the general scale and crop rule is
+  /// unknown.
+  final double? frameAspectRatio;
 
   /// Frames in display order. One to nine.
   final List<WpTileFaceBuilder> frames;
@@ -104,10 +120,11 @@ final class WpCycleTileContent extends WpLiveTileContent {
   bool operator ==(Object other) =>
       other is WpCycleTileContent &&
       listEquals(other.frames, frames) &&
-      other.small == small;
+      other.small == small &&
+      other.frameAspectRatio == frameAspectRatio;
 
   @override
-  int get hashCode => Object.hash(Object.hashAll(frames), small);
+  int get hashCode => Object.hash(Object.hashAll(frames), small, frameAspectRatio);
 }
 
 /// The iconic template (`IconicTileData`): an icon with a count; a wide
@@ -175,12 +192,16 @@ class WpTileNotification {
 /// optional badge count.
 ///
 /// Seen in spike S4 (#126), WNS build, medium only: all five notifications
-/// rotate, each change is the same edge-on rotation as a flip, and the badge
-/// is a circled number at the top right that stays on every notification.
-/// Five sent in order Q1..Q5 were seen as Q4, Q3, Q2, Q1, Q5, Q4: newest to
-/// oldest, wrapping. So pass [notifications] newest first.
+/// rotate, each change is the same edge-on rotation with a settle as peek
+/// (S3), and the badge is a circled number at the top right that stays on
+/// every notification.
 ///
-/// Still hypotheses: [base] shows only when the queue is empty, and a small
+/// Order: five sent as Q1..Q5 were seen once as Q4, Q3, Q2, Q1, Q5, Q4. A
+/// newest-to-oldest rule fits that one rotation but is a hypothesis; the
+/// tile shows [notifications] in the order given, so a caller following
+/// the hypothesis passes them newest first.
+///
+/// Also hypotheses: [base] shows only when the queue is empty, and a small
 /// tile shows [base] with the badge and doesn't rotate. Wide is unseen.
 final class WpNotificationQueueContent extends WpLiveTileContent {
   WpNotificationQueueContent({
@@ -220,7 +241,8 @@ final class WpNotificationQueueContent extends WpLiveTileContent {
 /// The People tile: contact photos in a mosaic whose cells turn one at a
 /// time.
 ///
-/// Seen in spike S1 (#126), emulator, medium only:
+/// Seen in spike S1 (#126), emulator. S1 doesn't state the tile size; the
+/// 70 and 140 px cells imply medium:
 /// - the mosaic mixes 1×1 cells (70 px, a third of the tile) and 2×2 cells
 ///   (140 px);
 /// - one cell changes at a time, by a rotation about the horizontal axis
@@ -233,9 +255,12 @@ final class WpNotificationQueueContent extends WpLiveTileContent {
 /// still here), and the timing. The tile picks layouts and photos from
 /// [seed], so a given content always plays the same sequence.
 ///
-/// Faces: each step turns one cell. `faceIndex` counts steps modulo
-/// [faceCount], which is the number of photos, and at least 2 so that a
-/// tile of placeholders still moves.
+/// Faces: each step turns one cell. Face *i* is the mosaic after *i* steps
+/// from the initial mosaic, a pure function of ([photos], [seed], size,
+/// *i*). The sequence is cyclic with period [faceCount] (the number of
+/// photos, and at least 2 so that a tile of placeholders still moves):
+/// step [faceCount] gives the initial mosaic again. So `jumpTo`, `reset`
+/// and goldens are well defined.
 final class WpPeopleTileContent extends WpLiveTileContent {
   WpPeopleTileContent({
     List<WidgetBuilder> photos = const <WidgetBuilder>[],

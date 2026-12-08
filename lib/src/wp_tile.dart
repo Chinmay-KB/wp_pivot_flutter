@@ -55,9 +55,10 @@ class WpTile extends StatefulWidget {
   final WpTileSize size;
 
   /// Whether the tile's surface shows the `WpStartBackground` above it
-  /// instead of [color] (Windows Phone 8.1 transparent tiles, LT-BG). The
-  /// caller sets it for tiles that would show the accent colour. Without a
-  /// `WpStartBackground` above, [color] is used.
+  /// instead of [color] (Windows Phone 8.1 transparent tiles, LT-BG, a
+  /// hypothesis until captured). The caller sets it for tiles that would show
+  /// the accent colour. Without a `WpStartBackground` above, [color] is
+  /// used.
   ///
   /// Contract (Freeze B, #142): ignored until #130 implements it.
   final bool showsStartBackground;

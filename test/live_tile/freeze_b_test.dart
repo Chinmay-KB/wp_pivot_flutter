@@ -1,14 +1,15 @@
 // Freeze B contract (#142): data types and pure helpers are real; widget
 // behaviour is implemented in #130, #131 and #132.
-import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wp_pivot_flutter/src/live_tile/content.dart';
 import 'package:wp_pivot_flutter/src/live_tile/motion_constants.dart';
+import 'package:wp_pivot_flutter/src/live_tile/start_background.dart';
 import 'package:wp_pivot_flutter/src/live_tile/tile_size.dart';
 import 'package:wp_pivot_flutter/src/start_edit/edit_scope.dart';
 import 'package:wp_pivot_flutter/src/start_edit/reflow.dart';
-import 'package:wp_pivot_flutter/src/wp_start_background.dart';
 
 Widget _photo(BuildContext context) => const SizedBox();
 Widget _other(BuildContext context) => const SizedBox();
@@ -33,6 +34,17 @@ void main() {
   });
 
   group('edit scope', () {
+    test('lift, drag, drop and an empty selection', () {
+      final c = WpStartEditController()..enter(const ValueKey('a'));
+      c.beginDrag();
+      expect(c.dragging, const ValueKey('a'));
+      c.endDrag();
+      expect((c.isEditing, c.selected, c.dragging), (true, const ValueKey('a'), null));
+      c.select(null);
+      expect((c.isEditing, c.selected), (true, null));
+      expect(c.beginDrag, throwsAssertionError);
+    });
+
     test('enter, select and exit notify once per change', () {
       final c = WpStartEditController();
       var notified = 0;
@@ -92,7 +104,7 @@ void main() {
   test('the background default parallax is the recorded constant', () {
     final background = WpStartBackground(
       image: MemoryImage(Uint8List(0)),
-      scrollOffset: ValueNotifier<double>(0),
+      controller: ScrollController(),
       child: const SizedBox(),
     );
     expect(background.parallax, WpLiveTileMotion.startBackgroundParallax.value);

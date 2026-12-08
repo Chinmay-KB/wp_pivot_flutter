@@ -68,19 +68,19 @@ abstract final class WpLiveTileMotion {
     source: 'spike S4 (#126), emulator, medium only, timing not qualified',
   );
 
-  /// People: one cell changes at a time. S1 saw this but did not count the
-  /// changes, so the interval is an assumption.
+  /// People: the time between cell turns. No spike measured it.
   static const peopleCellInterval = WpMotionValue<Duration>(
     Duration(seconds: 3),
     name: 'scheduler.interval.people_cell',
     provenance: WpMotionProvenance.provisional,
-    source: 'assumption; spike S1 (#126) did not count cell changes',
+    source: 'assumption; no spike measured People cell timing',
   );
 
-  /// Random spread added to each interval, as a fraction of it, so tiles
-  /// on the same cadence drift apart. Unmeasured.
+  /// Random spread of each interval, as a fraction of it. None by default:
+  /// S0's medium flips were 6.9–7.1 s apart in most runs (two runs gave
+  /// 8.8–8.9 s), which doesn't establish a random spread.
   static const schedulerJitter = WpMotionValue<double>(
-    0.1,
+    0,
     name: 'scheduler.jitter',
     provenance: WpMotionProvenance.provisional,
     source: 'assumption pending LT-SCHED capture (#131)',

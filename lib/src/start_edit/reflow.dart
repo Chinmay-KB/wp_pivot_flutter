@@ -37,6 +37,9 @@ class WpStartSlot {
 }
 
 /// One change to Start's layout.
+///
+/// Sealed so [wpStartReflow] can switch exhaustively; a new kind of change
+/// would be a contract change.
 @immutable
 sealed class WpStartChange {
   const WpStartChange();
@@ -56,7 +59,8 @@ final class WpStartUnpin extends WpStartChange {
   final LocalKey key;
 }
 
-/// Resizes a tile in place; the tiles after it reflow.
+/// Resizes a tile in place. How the other tiles reflow is a hypothesis
+/// until LT-REFLOW is captured.
 final class WpStartResize extends WpStartChange {
   const WpStartResize(this.key, this.size);
   final LocalKey key;
@@ -64,7 +68,8 @@ final class WpStartResize extends WpStartChange {
 }
 
 /// Drops a dragged tile with its top-left at [row], [column]. In spike S5
-/// (#126) a tile held over another one for about 1.6 s swapped with it.
+/// (#126), in one attempt, a tile held over another one for about 1.6 s
+/// swapped with it.
 final class WpStartMove extends WpStartChange {
   const WpStartMove(this.key, {required this.row, required this.column});
   final LocalKey key;
@@ -72,11 +77,24 @@ final class WpStartMove extends WpStartChange {
   final int column;
 }
 
+/// Switches between 4 columns and 6 (Show more tiles). Every tile keeps its
+/// size; the layout reflows into the new width.
+final class WpStartSetColumns extends WpStartChange {
+  const WpStartSetColumns(this.columns) : assert(columns == 4 || columns == 6);
+  final int columns;
+}
+
 /// Start's layout after [change], following the native compaction rule.
 ///
 /// Pure: [slots] is not modified, and the same input gives the same output.
-/// [columns] is 4, or 6 with Show more tiles (present on the emulator image,
-/// off by default; spike S5). Folders are out of scope: that image has none.
+/// [columns] is the current width: 4, or 6 with Show more tiles. S5 found the
+/// switch on the emulator image, set to off; the 6-column layout itself is
+/// unobserved. Folders are out of scope: S5 found none on that image (one
+/// attempt, medium confidence).
+///
+/// Throws an [ArgumentError] when [slots] has duplicate keys, overlapping
+/// tiles or a tile beyond [columns], or when [change] names a key that isn't
+/// in [slots] (or, for [WpStartPin], one that is).
 ///
 /// The rule must come from emulator evidence (LT-REFLOW); until then it is
 /// provisional. Contract (Freeze B, #142); implemented in #132.
