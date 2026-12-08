@@ -4,7 +4,8 @@
 // distinct colours (TL white, TR yellow, BL cyan, BR black), white lines dividing
 // a 3x3 grid, and the digits 1..9 in the cells. The centre cell shows the face
 // label instead of 5 (F, B, F2, B2, C1..C9, P1..P9).
-// Small faces (159 px source) have no grid or digits: their strokes would fall
+// Small faces (159 px source) and People photos (336 px source, drawn in 70 px
+// and 140 px cells, spike S1) have no grid or digits: their strokes would fall
 // under 2 px on screen. They carry larger fiducials and one big centre label.
 // Channel values are 0x00, 0x80 or 0xF8 only, so every colour stays distinct
 // after RGB565 quantisation; art_check.py verifies that, and that no stroke is
@@ -89,7 +90,7 @@ namespace LiveTilesReference
             for (var i = 1; i <= 9; i++)
             {
                 yield return Entry("cycle_" + i + ".png", Face(WideW, WideH, CycleColours[i - 1], "C" + i));
-                yield return Entry("people_" + i + ".png", Face(Medium, Medium, PeopleColours[i - 1], "P" + i));
+                yield return Entry("people_" + i + ".png", FaceSmall(Medium, PeopleColours[i - 1], "P" + i));
             }
             yield return Entry("cycle_s.png", FaceSmall(Small, CycleColours[0], "CS"));
             yield return Entry("icon_m.png", Icon(IconM, IconM, "I"));
@@ -98,7 +99,7 @@ namespace LiveTilesReference
 
         static KeyValuePair<string, Canvas> Entry(string name, Canvas c) { return new KeyValuePair<string, Canvas>(name, c); }
 
-        /// A small face: fiducials a quarter of the width, no grid, one large centre label.
+        /// A small face, also used for People photos: fiducials a quarter of the width, no grid, one large centre label.
         public static Canvas FaceSmall(int size, uint background, string label)
         {
             var c = new Canvas(size, size, background);

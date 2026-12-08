@@ -42,6 +42,12 @@ namespace LiveTilesReference
         }
 
         CalibRun calib;
+
+        /// Subscribed once, in the MainPage constructor, before the probe subscribes (it does so after the
+        /// page loads). Rendering handlers run in subscription order, so the probe then reads translate_y
+        /// after this handler set it, in the same tick as the calib_tick row. That order is an assumption
+        /// until a capture shows it: if the probe's rows lag calib_tick by one tick, it is wrong.
+        void SubscribeCalibration() { CompositionTarget.Rendering += OnCalibrationTick; }
         Rectangle[] codeBits;
         static readonly Brush CodeOn = new SolidColorBrush(Colors.White), CodeOff = new SolidColorBrush(Colors.Black);
 
@@ -99,7 +105,6 @@ namespace LiveTilesReference
             Log("calib_start", string.Format(CultureInfo.InvariantCulture,
                 "kind={0};duration_ms={1:R};ease={2};hold_ms={3:R};tile_px={4:R};code=gray{5};flip=front 0..90 deg then back -90..0 deg about the X axis through the tile centre;slide=old 0..-{4:R} and new +{4:R}..0 px in y",
                 kind, durationMs, ease, CalibHoldMs, CalibTile, CodeBits));
-            CompositionTarget.Rendering += OnCalibrationTick;
         }
 
         static double Ease(string name, double x)
@@ -160,7 +165,6 @@ namespace LiveTilesReference
 
         void FinishCalibration(CalibRun c)
         {
-            CompositionTarget.Rendering -= OnCalibrationTick;
             calib = null;
             Log("calib_end", string.Format(CultureInfo.InvariantCulture, "kind={0};ticks={1}", c.Kind, c.Tick));
             probe.Save();

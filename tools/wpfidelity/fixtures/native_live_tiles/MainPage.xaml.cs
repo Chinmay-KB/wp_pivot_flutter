@@ -26,6 +26,7 @@ namespace LiveTilesReference
         public MainPage()
         {
             InitializeComponent();
+            SubscribeCalibration();   // before the probe's own Rendering subscription; see Calibration.cs
             probe = WpFidelity.FidelityProbe.Attach(this, "Root");
             App.SaveEvidence = () => probe.Save();
             Loaded += (sender, args) => OnFirstLoaded();

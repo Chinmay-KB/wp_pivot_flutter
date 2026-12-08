@@ -80,7 +80,8 @@ Medium and wide faces have:
   moved sideways when it would touch the corner fiducial (on square faces it
   did, in art-v1).
 
-**Small faces** (159 px source) have no grid or digits: at the 0.625 display
+**Small faces** (159 px source) and **People photos** (336 px source, drawn in
+70 px and 140 px cells, S1) have no grid or digits: at their display
 scale their strokes would be about 1 px. They carry four fiducials a quarter
 of the width and one large centre label instead.
 
@@ -92,7 +93,7 @@ of the width and one large centre label instead.
 | `cycle_1..9.png` | 691×336 | C1..C9 | nine colours, see `MarkerArt.CycleColours` |
 | `cycle_s.png` | 159² | CS | `#800000` |
 | `icon_m.png`, `icon_s.png` | 202², 110² | I | white on transparent (iconic icons are masks): hollow-bottom-right corner blocks and a big I |
-| `people_1..9.png` | 336² | P1..P9 | contact photos, `MarkerArt.PeopleColours` |
+| `people_1..9.png` | 336² | P1..P9 | contact photos, `MarkerArt.PeopleColours`; small-face layout |
 
 The sizes are the WP8 tile image sizes (small 159, medium 336, wide 691×336;
 iconic 110 and 202).
@@ -111,14 +112,22 @@ PNGs and checks, with Pillow:
    defect: in art-v1 the P7 background was the fiducial yellow, so the yellow
    fiducial was invisible. P7 is now grey `#808080`.
 3. **Stroke width.** No white stroke is thinner than 2 px at the display
-   scale. In art-v1 the digits touched the corner fiducials on square faces
+   scale (0.625; icons 0.5; People photos 0.2). In art-v1 the digits touched the corner fiducials on square faces
    (strokes of 1 px) and the icons were too thin.
 4. **Downscale.** After a box downscale and RGB565, every required colour is
    still present as an exact pixel.
 
+**Cycle on medium shows a window, not the whole image** (S0, `s0_resize`): a
+691 px image is drawn at about 0.94 scale (S0), showing a window of about 224×224 source px, the
+centre of the image, so the corner fiducials of a cycle image are never
+visible on a medium tile; only the centre column and the horizontal grid
+lines are. Whether the tracker needs fiducials inside that window is its
+decision; this art does not put any there. Wide shows the full image.
+
 The display scale is 0.625 (336 px drawn as 210 px; measured for medium and
-wide in S0). **Assumed, not measured:** the same scale for the small faces
-(159 px → 99 px), and 0.5 for the iconic icons (one frame, `s0_resize`, shows
+wide in S0). People photos use 0.2 (70 px cells, S1). **Assumed, not
+measured:** the same 0.625 for the small faces (159 px → 99 px), and 0.5 for
+the iconic icons (one frame, `s0_resize`, shows
 the 202 px icon about 105 px wide). The checker tests the art as designed;
 nothing has yet compared it with a real capture. RGB565 truncation versus
 rounding on the Lumia is unknown; the 64 distance margin covers both.
@@ -178,11 +187,20 @@ The probe files are written when the stage ends (`probe.Save()`) and on exit,
 so the scenarios are flagged `probe_export`. t0 is `injection` (the tap).
 
 **Built, not run.** Unknown until a capture shows it:
+- **the order of the two Rendering handlers.** This page subscribes its own
+  handler in the constructor, before the probe subscribes (after load), on
+  the assumption that handlers run in subscription order. If so, the probe
+  reads `translate_y` after this handler set it, in the same tick as the
+  `calib_tick` row. If `probe_values.csv` lags `calib_tick` by one tick, the
+  assumption is wrong and the slide's probe truth is one tick late;
 - whether the pose set in a tick reaches the screen in the same frame as the
   code strip (this is what the calibration measures);
 - the PlaneProjection perspective and the `ProjectionMatrix` convention: the
   matrix is logged raw, and the tracker side decides how to apply it. It does
-  compile on the 8.1 SDK;
+  compile on the 8.1 SDK. It is read right after `RotationX` is set, and for
+  the back face on the tick it turns visible, so it may be the previous
+  tick's matrix (or identity): `rotation_x` is authoritative until a capture
+  shows otherwise;
 - whether `Root/SlideOld` and `Root/SlideNew` are found by the probe: they
   sit in a collapsed subtree, and `Discover()` runs once at load;
 - that the UI-thread-driven flip is representative of the shell's

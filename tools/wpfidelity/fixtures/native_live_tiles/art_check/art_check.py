@@ -21,6 +21,7 @@ faces it is ASSUMED to be the same (159 px -> 99 px); it has not been measured.
 Iconic icons are drawn smaller: one frame (spike s0_resize, edit mode) shows the
 202 px icon about 105 px wide, so ICON_SCALE is 0.5, rounded down. That is an
 eyeball estimate from one frame, not a measurement.
+People photos are drawn in 70 px and 140 px cells (spike S1), so PEOPLE_SCALE is 0.2.
 The Lumia captures at 480x800 from a 768x1280 panel, which is also 0.625.
 
     python art_check/art_check.py            # exit 0 = all checks pass
@@ -42,6 +43,7 @@ FIXTURE = HERE.parent
 CSC = Path(os.environ.get('CSC', r'C:/Program Files (x86)/MSBuild/14.0/Bin/csc.exe'))
 DISPLAY_SCALE = 0.625
 ICON_SCALE = 0.5
+PEOPLE_SCALE = 0.2   # 70 px cells (S1): 70 / 336 = 0.208, rounded down
 CYCLE_DARKEN = 0.8
 MIN_DISTANCE = 64.0
 MIN_STROKE_PX = 2.0
@@ -135,7 +137,7 @@ def main() -> int:
                 failures.append(f'{name}: {what} {colour} is too close to background {background} after RGB565')
         if background is not None and dist(q565(WHITE, k), q565(background, k)) < MIN_DISTANCE:
             failures.append(f'{name}: white ink is too close to background {background}')
-        scale = ICON_SCALE if name.startswith('icon_') else DISPLAY_SCALE
+        scale = ICON_SCALE if name.startswith('icon_') else PEOPLE_SCALE if name.startswith('people_') else DISPLAY_SCALE
         stroke = min_run(img, WHITE) * scale
         if stroke < MIN_STROKE_PX:
             failures.append(f'{name}: thinnest white stroke is {stroke:.2f} px at the display scale (< {MIN_STROKE_PX})')
@@ -157,7 +159,7 @@ def main() -> int:
             print(' -', f)
         return 1
     print('\nOK: palette separable in RGB565 (x1.0 and x0.8), required colours present, strokes >= '
-          f'{MIN_STROKE_PX} px at {DISPLAY_SCALE} (icons {ICON_SCALE}), features survive the downscale.')
+          f'{MIN_STROKE_PX} px at {DISPLAY_SCALE} (icons {ICON_SCALE}, people {PEOPLE_SCALE}), features survive the downscale.')
     return 0
 
 
