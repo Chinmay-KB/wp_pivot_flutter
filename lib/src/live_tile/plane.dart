@@ -96,10 +96,13 @@ class LiveTilePlane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) => AnimatedBuilder(
-        animation: progress,
-        builder: (context, _) => _plane(context, constraints.maxHeight),
+    return LiveTileMotionScope(
+      reducedMotion: reducedMotion,
+      child: LayoutBuilder(
+        builder: (context, constraints) => AnimatedBuilder(
+          animation: progress,
+          builder: (context, _) => _plane(context, constraints.maxHeight),
+        ),
       ),
     );
   }
@@ -188,6 +191,29 @@ class _Slot {
 
   /// For a cell turn: (from, to, t).
   final (int, int, double)? turn;
+}
+
+/// Tells faces whether the tile is in reduced motion, so a face's own
+/// motion (the cycle pan) can hold still.
+class LiveTileMotionScope extends InheritedWidget {
+  const LiveTileMotionScope({
+    super.key,
+    required this.reducedMotion,
+    required super.child,
+  });
+
+  final bool reducedMotion;
+
+  /// False outside a live tile.
+  static bool reducedMotionOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<LiveTileMotionScope>()
+          ?.reducedMotion ??
+      false;
+
+  @override
+  bool updateShouldNotify(LiveTileMotionScope oldWidget) =>
+      reducedMotion != oldWidget.reducedMotion;
 }
 
 /// One face's content. The face builder runs on every motion frame; the
