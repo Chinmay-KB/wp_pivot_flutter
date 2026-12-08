@@ -1,0 +1,4 @@
+# live-tile-flip tolerances. Defaults come from wpfidelity.toml (#68); nothing is
+# loosened here. A tracked reference carries its own uncertainty per row, which the
+# diff consumes (diff_tracked.py); tolerances never absorb it.
+schema_version = 1

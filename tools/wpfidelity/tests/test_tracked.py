@@ -250,10 +250,13 @@ class ComponentKindTests(unittest.TestCase):
             self.component('schema_version = 1\nid = "tile"\nkind = "tracked"\n')
         self.assertEqual(ctx.exception.code, 'config_invalid')
 
-    def test_checked_in_components_are_probe(self):
+    def test_checked_in_components_have_the_kind_their_toml_declares(self):
+        import tomllib
         for cid in components.all_ids():
             with self.subTest(component=cid):
-                self.assertEqual(components.load(cid).kind, 'probe')
+                toml = tomllib.loads((config.load().component_dir(cid) / 'component.toml').read_text(encoding='utf-8'))
+                self.assertEqual(components.load(cid).kind, toml.get('kind', 'probe'))
+                self.assertEqual(toml.get('kind', 'probe') == 'shell', 'fixture' not in toml)
 
     def test_capture_refuses_a_shell_component(self):
         from unittest import mock

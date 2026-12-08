@@ -1,0 +1,8 @@
+schema_version = 1
+id = "live-tile-flip"
+title = "Live tile: flip template (medium)"
+widget = "lib/src/live_tile/live_tile.dart"
+native_control = "Windows Phone 8.1 Start: flip tile (FlipTileData)"
+# The Start screen is the OS shell: no in-app probe can run, so the reference
+# pack is tracked from captured frames (pack.json producer.method = "tracked").
+kind = "shell"
