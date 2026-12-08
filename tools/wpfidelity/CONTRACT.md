@@ -230,6 +230,21 @@ wpfidelity validate PACK_DIR
 Exit 0 when the pack conforms to the schema in `schema/`, 1 with
 `problems: [{file, line?, path, message}]` when it does not.
 
+The pack schema also describes **tracked** references, measured from
+captured frames for `kind = "shell"` components (Start tiles), where no
+in-app probe can run (`schema/README.md`, *Tracked references and shell
+components*):
+- `pack.json` `producer.method` is `"tracked"` (absent means `"probe"`), and
+  `clock.origin` is `injection` (host input injection time) or `pixel_onset`
+  (first captured frame with motion).
+- Motion rows have `source: "tracked"` and carry `uncertainty_ms` and
+  `uncertainty` (± bounds, the latter in the property's unit).
+- The uncertainty is reference uncertainty, kept for a later diff. It never
+  widens a tolerance, and `tolerance_weakened` still applies. `diff` does not
+  read it yet.
+- The pack schema version stays 1: these are additive optional fields and
+  enum values.
+
 ### `spec`
 
 ```text
@@ -300,7 +315,8 @@ injected input paths differed: drags are paced by host timers, so a drag can
 only repeat as well as its input does.
 
 Refuses with `environment` if Glance is missing, the emulator is not ready,
-or another bridge process is attached.
+or another bridge process is attached, and with `usage` for a `kind =
+"shell"` component, which has no probe to capture.
 
 ### `render`
 

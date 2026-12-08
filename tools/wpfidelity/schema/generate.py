@@ -52,18 +52,24 @@ SCHEMAS = {
             'theme': {'enum': ['dark', 'light']},
             'accent': {'type': 'string', 'pattern': COLOR},
             'clock': obj(['origin'], {
-                'origin': {'enum': ['first_touch_down', 'scene_start'],
-                           'description': 'first_touch_down: t=0 is the first pointer down; scene_start for scenarios with no input'},
+                'origin': {'enum': ['first_touch_down', 'scene_start', 'injection', 'pixel_onset'],
+                           'description': 'first_touch_down: t=0 is the first pointer down; scene_start for scenarios '
+                                          'with no input; tracked references only: injection (host input injection '
+                                          'time) or pixel_onset (first captured frame where motion is detected)'},
                 'note': {'type': 'string'}}),
             'producer': obj(['tool', 'tool_version'], {
                 'tool': {'type': 'string'}, 'tool_version': {'type': 'string'},
+                'method': {'enum': ['probe', 'tracked'],
+                           'description': 'reference only. probe (default when absent): read in-app by a native probe; '
+                                          'tracked: tree and motion measured from captured frames'},
                 'platform': {'type': 'string'}, 'os': {'type': 'string'}, 'toolkit': {'type': 'string'},
                 'fixture': {'type': 'string'}, 'fixture_source_sha256': {'type': 'string', 'pattern': HEX},
                 'xap_sha256': {'type': 'string', 'pattern': HEX}, 'probe_version': {'type': 'integer'},
                 'target': {'enum': ['tester', 'chrome']}, 'flutter': {'type': 'string'},
                 'renderer': {'type': ['string', 'null']}, 'chrome': {'type': ['string', 'null']},
                 'font': {'enum': ['segoe-wp', 'selawik-fallback', 'native']}},
-                description='Reference: platform, os, toolkit, fixture, hashes, probe_version. Candidate: target, flutter, renderer, chrome, font.'),
+                description='Reference: platform, os, toolkit, fixture, hashes, probe_version (method tracked: platform; '
+                            'fixture optional; no probe_version). Candidate: target, flutter, renderer, chrome, font.'),
             'truncated': {'type': 'boolean', 'description': 'the probe hit its row cap; motion is incomplete'},
             'spec_sha256': {'type': ['string', 'null'], 'pattern': HEX,
                             'description': 'hash of the component spec.json in force when the pack was made'},
@@ -108,9 +114,14 @@ SCHEMAS = {
             'node': {'type': 'string', 'pattern': ID},
             'property': {'enum': MOTION_PROPS},
             'value': {'type': ['number', 'string'], 'description': 'number, or #AARRGGBB for color'},
-            'source': {'enum': ['measured', 'seeked', 'analytic', 'sampled'],
+            'source': {'enum': ['measured', 'seeked', 'analytic', 'sampled', 'tracked'],
                        'description': 'measured: native per-frame read; seeked: native paused storyboard; '
-                                      'analytic: reconstructed from spec; sampled: Flutter value at this t_ms'},
+                                      'analytic: reconstructed from spec; sampled: Flutter value at this t_ms; '
+                                      'tracked: measured from captured frames'},
+            'uncertainty_ms': {**NONNEG, 'description': 'tracked rows only (required there): the sample time is '
+                                                        't_ms +/- this, at most the capture interval at the sample'},
+            'uncertainty': {**NONNEG, 'description': 'tracked rows only (required there): the value is value +/- this, '
+                                                     'in the unit of the row property (px, degrees, scale or opacity)'},
         })),
     'input-row': schema('input-row', 'one line of inputs.jsonl: a pointer event', obj(
         ['t_ms', 'event', 'pointer', 'x', 'y'], {

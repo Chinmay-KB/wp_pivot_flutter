@@ -1,7 +1,13 @@
-"""Write the tiny hand-made example pack (toggle-switch/tiny_tap).
+"""Write the tiny hand-made example packs.
 
-Values are hand-picked from the #69 spike measurements (Wi-Fi switch at rest,
-one tap, linear 50 ms thumb travel) but trimmed to a few rows. Regenerate:
+toggle-switch/tiny_tap: a probe reference. Values are hand-picked from the #69
+spike measurements (Wi-Fi switch at rest, one tap, linear 50 ms thumb travel)
+but trimmed to a few rows.
+
+live-tile/tiny_flip: a tracked reference for a shell component (#124). The
+values are invented to show the format; nothing here was measured.
+
+Regenerate:
 
   python tools/wpfidelity/schema/examples/make_tiny.py
 """
@@ -56,6 +62,51 @@ FRAMES = {'schema_version': 1, 'bundle': None, 'frames': [
     {'file': 'frames/rest.png', 't_ms': -500.0, 'sha256': '0' * 64, 'width': 480, 'height': 800, 'kind': 'rest'},
 ]}
 
+# ---- tracked (shell component) example ----------------------------------------
+
+TRACKED_OUT = HERE / 'live-tile' / 'tiny_flip'
+
+TRACKED_META = {
+    'schema_version': 1,
+    'kind': 'reference',
+    'component': 'live-tile',
+    'scenario': 'tiny_flip',
+    'viewport': {'width': 480, 'height': 800, 'device_pixel_ratio': 1},
+    'theme': 'dark',
+    'accent': '#FF1BA1E2',
+    'clock': {'origin': 'pixel_onset', 'note': 'passive flip: t=0 is the first frame that differs from rest'},
+    'producer': {'tool': 'hand-written example', 'tool_version': '1', 'method': 'tracked', 'platform': 'wp8-emulator',
+                 'os': '8.10.12358.0'},
+    'truncated': False,
+    'spec_sha256': None,
+}
+
+# Rest geometry read from the rest frame, not from a probe.
+TRACKED_TREE = {
+    'schema_version': 1,
+    'nodes': [
+        {'id': 'tile.front', 'type': 'Tile', 'bounds': [24, 200, 210, 210], 'opacity': 1.0, 'background': '#FF1BA1E2'},
+    ],
+}
+
+# Projected height and top edge of the front face, one row per captured frame
+# (30 fps: 33.3 ms apart), each with its reference uncertainty.
+TRACKED_MOTION = [
+    {'t_ms': t, 'node': 'tile.front', 'property': prop, 'value': v, 'source': 'tracked',
+     'uncertainty_ms': 33.3, 'uncertainty': 1.0}
+    for t, h in [(0.0, 196.0), (33.3, 150.2), (66.7, 80.5), (100.0, 12.0)]
+    for prop, v in [('height', h), ('y', 200 + (210 - h) / 2)]
+]
+
+TRACKED_INPUTS = []
+
+TRACKED_FRAMES = {'schema_version': 1, 'bundle': None, 'frames': [
+    {'file': 'frames/rest.png', 't_ms': -500.0, 'sha256': '0' * 64, 'width': 480, 'height': 800, 'kind': 'rest'},
+    {'file': 'frames/onset.png', 't_ms': 0.0, 'sha256': '1' * 64, 'width': 480, 'height': 800, 'kind': 'screenshot'},
+]}
+
 if __name__ == '__main__':
     pack.write(OUT, META, TREE, MOTION, INPUTS, FRAMES)
+    pack.write(TRACKED_OUT, TRACKED_META, TRACKED_TREE, TRACKED_MOTION, TRACKED_INPUTS, TRACKED_FRAMES)
     print(OUT)
+    print(TRACKED_OUT)

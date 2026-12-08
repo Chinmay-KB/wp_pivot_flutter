@@ -108,6 +108,9 @@ def reproducibility(first: Path, other: Path, tolerance_px: float) -> dict:
 def run(args):
     cfg = config.load({'glance_app': args.glance_app, 'msbuild': args.msbuild})
     component = components.load(args.component, cfg)
+    if component.kind != 'probe':
+        raise ToolError('usage', f'{component.id} is a {component.kind} component: it has no in-app probe, so its '
+                                 'references are tracked from captured frames, not captured here.')
     plan = emulator.load_scenarios(cfg.repo / component.meta['scenarios'])
     selected = [s for s in plan['scenarios'] if not args.scenario or s['id'] in args.scenario]
     unknown = set(args.scenario or []) - {s['id'] for s in selected}
