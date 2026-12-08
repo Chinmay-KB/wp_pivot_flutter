@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'live_tile/tile_size.dart';
+
 /// A child and its explicit zero-based position in a [WpTileGrid].
 @immutable
 class WpTilePlacement {
@@ -9,6 +11,7 @@ class WpTilePlacement {
     required this.column,
     this.rowSpan = 1,
     this.columnSpan = 1,
+    this.key,
   })  : assert(row >= 0),
         assert(column >= 0),
         assert(rowSpan > 0),
@@ -19,6 +22,28 @@ class WpTilePlacement {
   final int column;
   final int rowSpan;
   final int columnSpan;
+
+  /// A placement spanning [size]'s cells.
+  WpTilePlacement.sized({
+    required Widget child,
+    required int row,
+    required int column,
+    required WpTileSize size,
+    LocalKey? key,
+  }) : this(
+          child: child,
+          row: row,
+          column: column,
+          rowSpan: size.rowSpan,
+          columnSpan: size.columnSpan,
+          key: key,
+        );
+
+  /// Identifies this placement across rebuilds, so the tile keeps its state
+  /// when placements are reordered, and a future animated grid can move it
+  /// rather than rebuild it (#132). Keys must be unique within one grid:
+  /// duplicates throw.
+  final LocalKey? key;
 }
 
 /// Lays out explicitly placed children on the measured WVGA tile grid.
@@ -91,6 +116,7 @@ class WpTileGrid extends StatelessWidget {
             children: <Widget>[
               for (final placement in placements)
                 Positioned(
+                  key: placement.key,
                   left: (referenceHorizontalMargin +
                           placement.column *
                               (referenceCellSize + referenceGutter)) *

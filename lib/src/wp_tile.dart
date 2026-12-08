@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'live_tile/tile_size.dart';
 import 'wp_phone_theme.dart';
 import 'wp_tilt_effect.dart';
 
@@ -20,6 +21,7 @@ class WpTile extends StatefulWidget {
     this.editing = false,
     this.onUnpin,
     this.onResize,
+    this.size = WpTileSize.medium,
   });
 
   final Widget child;
@@ -43,6 +45,13 @@ class WpTile extends StatefulWidget {
 
   /// Called from the 46-reference-unit resize affordance when provided.
   final VoidCallback? onResize;
+
+  /// The tile's Start size. Sets the reference scale (the parent's width
+  /// divided by the size's reference width) and where the edit affordances
+  /// sit: their offsets from the tile's top-right and bottom-right corners
+  /// were measured on a medium tile, and are assumed to hold for small and
+  /// wide (#132).
+  final WpTileSize size;
 
   @override
   State<WpTile> createState() => _WpTileState();
@@ -94,14 +103,16 @@ class _WpTileState extends State<WpTile> {
           constraints.hasBoundedWidth && constraints.hasBoundedHeight,
           'WpTile requires a parent-provided width and height.',
         );
-        final referenceScale = constraints.maxWidth / 210;
+        final referenceWidth = _referenceExtent(widget.size.columnSpan);
+        final referenceHeight = _referenceExtent(widget.size.rowSpan);
+        final referenceScale = constraints.maxWidth / referenceWidth;
         return OverlayPortal(
           controller: _overlayController,
           overlayChildBuilder: (context) => Stack(
             children: <Widget>[
               if (widget.onUnpin != null)
                 _editFollower(
-                  center: const Offset(226, -22) * referenceScale,
+                  center: Offset(referenceWidth + 16, -22) * referenceScale,
                   visualSize: 45 * referenceScale,
                   semanticLabel: _editLabel('Unpin', effectiveLabel),
                   foregroundColor: theme.foregroundColor,
@@ -111,7 +122,8 @@ class _WpTileState extends State<WpTile> {
                 ),
               if (widget.onResize != null)
                 _editFollower(
-                  center: const Offset(226, 214) * referenceScale,
+                  center: Offset(referenceWidth + 16, referenceHeight + 4) *
+                      referenceScale,
                   visualSize: 46 * referenceScale,
                   semanticLabel: _editLabel('Resize', effectiveLabel),
                   foregroundColor: theme.foregroundColor,
@@ -207,6 +219,9 @@ class _WpTileState extends State<WpTile> {
     return tileLabel == null ? action : '$action $tileLabel';
   }
 }
+
+/// Reference extent of [cells] grid cells: 99-unit cells, 12-unit gutters.
+double _referenceExtent(int cells) => cells * 99.0 + (cells - 1) * 12.0;
 
 enum _TileEditGlyph { unpin, resize }
 

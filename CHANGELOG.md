@@ -1,3 +1,11 @@
+## Unreleased
+
+* `WpTileSize` (small, medium, wide) is exported, with its Start grid spans.
+* `WpTile.size` places the edit affordances at the tile's corners for small
+  and wide tiles. The default, medium, is unchanged.
+* `WpTilePlacement.sized` and `WpTilePlacement.key`, so tiles keep their
+  state when placements are reordered.
+
 ## [2.4.0] 8 December 2026.
 
 * `WpSlider` now matches the native Windows Phone Slider within the

@@ -234,6 +234,52 @@ void main() {
     expect(tester.getCenter(resize).dy, closeTo(200 + 214 * 2 / 3, .001));
   });
 
+  testWidgets('edit affordances keep their corner offsets on small and wide tiles',
+      (tester) async {
+    // Offsets from the top-right and bottom-right corners were measured on a
+    // medium tile; small and wide reuse them (provisional, #132).
+    Future<(Offset, Offset)> centers(WpTileSize size, double width, double height) async {
+      await tester.pumpWidget(
+        _scene(
+          SizedBox(
+            width: 480,
+            height: 800,
+            child: Stack(
+              children: <Widget>[
+                Positioned(
+                  left: 24,
+                  top: 300,
+                  width: width,
+                  height: height,
+                  child: WpTile(
+                    label: 'T',
+                    size: size,
+                    editing: true,
+                    onUnpin: () {},
+                    onResize: () {},
+                    child: const SizedBox(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      return (
+        tester.getCenter(find.bySemanticsLabel('Unpin T')),
+        tester.getCenter(find.bySemanticsLabel('Resize T')),
+      );
+    }
+
+    final small = await centers(WpTileSize.small, 99, 99);
+    expect(small, (const Offset(24 + 99 + 16, 300 - 22.0), const Offset(24 + 99 + 16, 300 + 99 + 4.0)));
+    final wide = await centers(WpTileSize.wide, 432, 210);
+    expect(wide, (const Offset(24 + 432 + 16, 300 - 22.0), const Offset(24 + 432 + 16, 300 + 210 + 4.0)));
+    expect(tester.getSize(find.byKey(const ValueKey('wp-tile-edit-visual-unpin'))),
+        const Size.square(45));
+  });
+
   testWidgets('system reduced motion leaves the tilt transform at rest',
       (tester) async {
     await tester.pumpWidget(

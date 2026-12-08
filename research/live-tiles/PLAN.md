@@ -163,7 +163,8 @@ one question in a comment on its issue.
   - `WpLiveTile`, built from faces per size;
   - `WpFlipTileContent`, `WpCycleTileContent`, `WpIconicTileContent`,
     `WpNotificationQueueContent`;
-  - `WpLiveTileController` (`flip()`, `cycle()`, `advance()`): deterministic;
+  - `WpLiveTileController` (`advance()`, `jumpTo()`; one tile per
+    controller): deterministic;
   - `WpLiveTileScheduler`: pure policy, injected clock, seedable random,
     maximum concurrency, pause rules (scrolling, editing, off-screen,
     inactive), and reduced motion (crossfade);
@@ -180,8 +181,15 @@ one question in a comment on its issue.
   account and contacts access.
 - **Me and Photos** ship as documented recipes over flip and cycle, not as
   their own classes, unless the spikes show distinct motion.
-- **Provenance:** one constants table (`provisional` or `measured`, with the
-  pack ID) and one test that `measured` implies the pack exists.
+- **Provenance:** one constants table, `WpLiveTileMotion` in
+  `lib/src/live_tile/motion_constants.dart` (`provisional` or `measured`,
+  with the pack path), and one test that `measured` implies the pack
+  exists. Each workstream adds entries only in its own section.
+- **Where things live:** the content data classes stay in `content.dart`
+  (sealed, orchestrator-owned). "One file per template" means the render
+  widgets.
+- **Merged contract:** `lib/src/live_tile/` (#123), revised after the Fable
+  review.
 - **Rest goldens only** in Wave 1. Motion goldens come in Wave 3.
 
 ## Android launcher (separate repo, `wp-launcher`)
