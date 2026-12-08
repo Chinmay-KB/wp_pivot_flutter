@@ -42,9 +42,16 @@ echo "$PANES" | while IFS='|' read -r name repo branch model base; do
   created="$(herdr worktree create --cwd "$repo" --branch "$branch" --base "$base" --path "$path" --label "$name" --no-focus)"
   pane="$(echo "$created" | jq -r '.result.root_pane.pane_id // .result.pane.pane_id // empty')"
   [ -n "$pane" ] || { echo "$name: no pane id in: $created" >&2; exit 1; }
-  herdr pane run "$pane" "export TMP=D:/wpwork/tmp TEMP=D:/wpwork/tmp GRADLE_USER_HOME=D:/wpwork/gradle" >/dev/null 2>&1 || true
+  # herdr panes on Windows start PowerShell.
+  herdr pane run "$pane" "\$env:TMP='D:/wpwork/tmp'; \$env:TEMP='D:/wpwork/tmp'; \$env:GRADLE_USER_HOME='D:/wpwork/gradle'" >/dev/null 2>&1 || true
   herdr agent start "$name" --kind claude --pane "$pane" --timeout 120000 -- --model "$model" --permission-mode "$PERMISSION"
-  herdr agent prompt "$name" "$(cat "$KIT/prompts/_common.md" "$KIT/prompts/$name.md")"
-  echo "started $name ($model) in $path"
+  # A first run in a repo Claude Code hasn't seen asks whether to trust it;
+  # the prompt then fails. Answer the pane and rerun the printed command.
+  if herdr agent prompt "$name" "$(cat "$KIT/prompts/_common.md" "$KIT/prompts/$name.md")" >/dev/null; then
+    echo "started $name ($model) in $path"
+  else
+    echo "$name: agent started but not prompted; answer its pane, then:" >&2
+    echo "  herdr agent prompt $name \"\$(cat $KIT/prompts/_common.md $KIT/prompts/$name.md)\"" >&2
+  fi
 done
 herdr agent list
