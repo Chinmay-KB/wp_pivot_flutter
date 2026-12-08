@@ -320,6 +320,42 @@ void main() {
       expect(changes, isEmpty);
     });
 
+    testWidgets('a drop past the grid edges is clamped to a valid cell before reflow', (tester) async {
+      final changes = <WpStartChange>[];
+      final slots = [
+        const WpStartSlot(key: ValueKey('a'), row: 0, column: 0, size: WpTileSize.medium),
+        const WpStartSlot(key: ValueKey('b'), row: 0, column: 2, size: WpTileSize.medium),
+        const WpStartSlot(key: ValueKey('c'), row: 2, column: 2, size: WpTileSize.medium),
+      ];
+      await tester.pumpWidget(scoped(_fromSlots(slots, (key) => _Counter((key as ValueKey<String>).value)),
+          onChange: changes.add));
+      controller.enter(const ValueKey('c'));
+      await tester.pumpAndSettle();
+
+      Future<void> dragBy(Offset offset) async {
+        final gesture = await tester.startGesture(_rect(tester, 'c').center);
+        await tester.pump(const Duration(milliseconds: 600));
+        await gesture.moveBy(offset / 2);
+        await gesture.moveBy(offset / 2);
+        await tester.pump();
+        expect(controller.dragging, const ValueKey('c'));
+        await gesture.up();
+        await tester.pumpAndSettle();
+      }
+
+      // Far up and right: row -1.3 and column 5.3 unclamped.
+      await dragBy(const Offset(400, -400));
+      // Far left, same row: column -2.2 unclamped.
+      await dragBy(const Offset(-500, 0));
+      expect([
+        for (final change in changes) ((change as WpStartMove).row, change.column),
+      ], [(0, 2), (2, 0)]);
+      // Every reported move is inside the grid, so wpStartReflow accepts it.
+      for (final change in changes) {
+        expect(() => wpStartReflow(slots, change), returnsNormally);
+      }
+    });
+
     testWidgets('lifting the first tile reorders paint but keeps keyed state', (tester) async {
       await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 0, 2), _p('c', 2, 0)]));
       for (final id in ['a', 'b', 'c']) {

@@ -82,7 +82,8 @@ class WpTilePlacement {
 ///   `WpStartEditController.enter` for it (from `WpTile.onLongPress`),
 ///   moving while still holding drags it: hold-then-drag in one gesture (S5);
 /// - a drag starts once the pointer moves beyond the touch slop; on release,
-///   the tile's nearest cell goes to `WpStartEditScope.onChange` as a
+///   the tile's nearest cell, clamped into the grid (`wpStartReflow` throws
+///   for a move outside it), goes to `WpStartEditScope.onChange` as a
 ///   `WpStartMove` unless it is the tile's own cell, and the tile settles
 ///   into its placement.
 ///
@@ -419,15 +420,17 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
         // The lifted tile is drawn last, above the others. Only when every
         // placement is keyed: moving a keyed child past unkeyed ones would
         // rebuild the unkeyed ones' state.
-        final raise = lifted != null &&
-            widget.placements.every((placement) => placement.key != null);
-        final ordered = !raise
+        final raised = lifted != null &&
+                widget.placements.every((placement) => placement.key != null)
+            ? lifted
+            : null;
+        final ordered = raised == null
             ? widget.placements
             : <WpTilePlacement>[
                 for (final placement in widget.placements)
-                  if (lifted == null || placement.key != lifted) placement,
+                  if (placement.key != raised) placement,
                 for (final placement in widget.placements)
-                  if (lifted != null && placement.key == lifted) placement,
+                  if (placement.key == raised) placement,
               ];
         final grid = SizedBox(
           width: width,

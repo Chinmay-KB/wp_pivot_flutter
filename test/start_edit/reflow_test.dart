@@ -44,6 +44,12 @@ void _expectValid(List<WpStartSlot> slots, int columns) {
   }
 }
 
+const _cells = [(0, 0), (0, 2), (1, 1), (3, 3), (5, 0), (20, 1), (-2, 9), (0, -1)];
+
+bool _fits(int row, int column, WpTileSize size, int columns) =>
+    row >= 0 && column >= 0 && column + size.columnSpan <= columns;
+
+/// Every in-grid change for [slots] at 4 columns.
 List<WpStartChange> _changesFor(List<WpStartSlot> slots) => [
       const WpStartPin(ValueKey('new')),
       const WpStartPin(ValueKey('new small'), size: _s),
@@ -52,9 +58,20 @@ List<WpStartChange> _changesFor(List<WpStartSlot> slots) => [
       const WpStartSetColumns(6),
       for (final slot in slots) ...[
         WpStartUnpin(slot.key),
-        for (final size in WpTileSize.values) WpStartResize(slot.key, size),
-        for (final (r, c) in [(0, 0), (0, 2), (1, 1), (3, 3), (5, 0), (20, 1), (-2, 9)])
-          WpStartMove(slot.key, row: r, column: c),
+        for (final size in WpTileSize.values)
+          if (_fits(slot.row, slot.column, size, 4)) WpStartResize(slot.key, size),
+        for (final (r, c) in _cells)
+          if (_fits(r, c, slot.size, 4)) WpStartMove(slot.key, row: r, column: c),
+      ],
+    ];
+
+/// Every out-of-grid move and resize for [slots] at 4 columns.
+List<WpStartChange> _outsideFor(List<WpStartSlot> slots) => [
+      for (final slot in slots) ...[
+        for (final size in WpTileSize.values)
+          if (!_fits(slot.row, slot.column, size, 4)) WpStartResize(slot.key, size),
+        for (final (r, c) in _cells)
+          if (!_fits(r, c, slot.size, 4)) WpStartMove(slot.key, row: r, column: c),
       ],
     ];
 
@@ -113,6 +130,9 @@ void main() {
           final columns = change is WpStartSetColumns ? change.columns : 4;
           _expectValid(wpStartReflow(slots, change), columns);
         }
+        for (final change in _outsideFor(slots)) {
+          expect(() => wpStartReflow(slots, change), throwsArgumentError);
+        }
       }
     });
 
@@ -129,9 +149,11 @@ void main() {
     });
 
     test('throws ArgumentError for the specified errors', () {
-      void throwsFor(List<WpStartSlot> slots, WpStartChange change) => expect(
-          () => wpStartReflow(slots, change), throwsArgumentError,
-          reason: '$change on $slots');
+      void throwsFor(List<WpStartSlot> slots, WpStartChange change,
+              {int columns = 4}) =>
+          expect(() => wpStartReflow(slots, change, columns: columns),
+              throwsArgumentError,
+              reason: '$change on $slots');
       const pin = WpStartPin(ValueKey('n'));
       throwsFor([_slot('a', 0, 0, _s), _slot('a', 0, 1, _s)], pin);
       throwsFor([_slot('a', 0, 0, _m), _slot('b', 1, 1, _s)], pin);
@@ -141,6 +163,21 @@ void main() {
       throwsFor(_start, const WpStartUnpin(ValueKey('missing')));
       throwsFor(_start, const WpStartResize(ValueKey('missing'), _s));
       throwsFor(_start, const WpStartMove(ValueKey('missing'), row: 0, column: 0));
+      // Outside the grid (Freeze B): the caller clamps first.
+      throwsFor(_start, const WpStartMove(ValueKey('a'), row: -1, column: 0));
+      throwsFor(_start, const WpStartMove(ValueKey('a'), row: 0, column: -1));
+      throwsFor(_start, const WpStartMove(ValueKey('a'), row: 0, column: 3));
+      throwsFor(_start, const WpStartMove(ValueKey('wide'), row: 8, column: 1));
+      throwsFor(_start, const WpStartResize(ValueKey('b'), _w));
+      expect(_outsideFor(_start), isNotEmpty);
+      for (final change in _outsideFor(_start)) {
+        throwsFor(_start, change);
+      }
+      // At 6 columns the same resize fits.
+      expect(
+          _at(wpStartReflow(_start, const WpStartResize(ValueKey('b'), _w),
+              columns: 6))['b'],
+          (2, 2, _w));
       // 6-column slots are invalid at 4 columns.
       throwsFor([_slot('a', 0, 4, _m)], const WpStartSetColumns(4));
       expect(wpStartReflow([_slot('a', 0, 4, _m)], const WpStartSetColumns(4),
@@ -192,9 +229,6 @@ void main() {
       expect(grown['b'], (4, 2, _m));
       expect(grown['c'], (6, 2, _m));
       expect(grown['s1'], (4, 0, _s));
-      // b: medium at column 2 -> wide shifts left to column 0.
-      expect(_at(wpStartReflow(_start, const WpStartResize(ValueKey('b'), _w)))['b'],
-          (2, 0, _w));
       // c: medium -> small; d is in other columns, nothing is under c.
       final shrunk = _at(wpStartReflow(_start, const WpStartResize(ValueKey('c'), _s)));
       expect(shrunk['c'], (4, 2, _s));
@@ -216,9 +250,9 @@ void main() {
       expect(after['c'], (5, 2, _m));
     });
 
-    test('move: clamped into the grid and to the bottom of the others', () {
+    test('move: a row below the others is pulled up to their bottom', () {
       final after = _at(wpStartReflow(
-          _start, const WpStartMove(ValueKey('a'), row: 40, column: 3)));
+          _start, const WpStartMove(ValueKey('a'), row: 40, column: 2)));
       expect(after['a'], (8, 2, _m));
     });
 

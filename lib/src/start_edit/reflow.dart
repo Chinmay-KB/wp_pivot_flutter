@@ -97,7 +97,11 @@ final class WpStartSetColumns extends WpStartChange {
 ///
 /// Throws an [ArgumentError] when [slots] has duplicate keys, overlapping
 /// tiles or a tile beyond [columns], or when [change] names a key that isn't
-/// in [slots] (or, for [WpStartPin], one that is).
+/// in [slots] (or, for [WpStartPin], one that is). It also throws for a
+/// [WpStartMove] outside the grid (a negative row or column, or a tile that
+/// would cross the right edge) and for a [WpStartResize] whose new size
+/// would cross the right edge (Freeze B, decided on #132). Callers clamp a
+/// drop to a valid cell first; `WpTileGrid` does.
 ///
 /// The rule must come from emulator evidence (LT-REFLOW); until then it is
 /// provisional. Contract (Freeze B, #142); implemented in #132.
@@ -116,11 +120,12 @@ final class WpStartSetColumns extends WpStartChange {
 ///   reading order (S0 saw it land at the end), or at the top left of an
 ///   empty Start.
 /// - [WpStartUnpin]: removes the tile, then closes up.
-/// - [WpStartResize]: keeps the top-left corner; a tile that would cross the
-///   right edge shifts left until it fits. Then pushes down and closes up.
-/// - [WpStartMove]: the column is clamped into the grid and the row to at
-///   least 0 and at most the bottom of the other tiles before the change
-///   (closing up afterwards can leave a gap above it). If the tile lands
+/// - [WpStartResize]: keeps the top-left corner, then pushes down and closes
+///   up.
+/// - [WpStartMove]: rows are unbounded, so a row below the other tiles is
+///   inside the grid; it is pulled up to the bottom of the other tiles
+///   before the change (closing up afterwards can leave a gap above it).
+///   If the tile lands
 ///   exactly on one other tile of the same size, the two swap: S5 saw one
 ///   swap in one attempt but recorded no sizes, so the same-size condition
 ///   is an assumption. Otherwise it pushes down and closes up.
@@ -156,23 +161,31 @@ List<WpStartSlot> wpStartReflow(
       return [for (final box in boxes) box.slot];
     case WpStartResize(:final key, :final size):
       final box = _find(boxes, key);
+      if (box.column + size.columnSpan > columns) {
+        throw ArgumentError.value(key, 'change',
+            'resized to ${size.name} at column ${box.column} would cross the '
+            'right edge of $columns columns');
+      }
       final old = box.rect;
-      box
-        ..size = size
-        ..column = math.min(box.column, columns - size.columnSpan);
+      box.size = size;
       _settle(boxes, box, old);
       return [for (final box in boxes) box.slot];
     case WpStartMove(:final key, :final row, :final column):
       final box = _find(boxes, key);
+      if (row < 0 || column < 0 || column + box.size.columnSpan > columns) {
+        throw ArgumentError.value(key, 'change',
+            'moved to r$row c$column is outside the grid of $columns columns');
+      }
       final old = box.rect;
       var bottom = 0;
       for (final other in boxes) {
-        if (other != box)
+        if (other != box) {
           bottom = math.max(bottom, other.row + other.size.rowSpan);
+        }
       }
       box
-        ..row = row.clamp(0, bottom)
-        ..column = column.clamp(0, columns - box.size.columnSpan);
+        ..row = math.min(row, bottom)
+        ..column = column;
       final target = box.rect;
       final occupants = [
         for (final other in boxes)
