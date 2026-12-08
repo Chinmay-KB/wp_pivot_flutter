@@ -4,7 +4,8 @@
 // with the ground truth below, which measures tracker error under the real capture path and the
 // host-to-guest clock offset and jitter.
 //
-// Ground truth, three independent sources:
+// Ground truth, three records (they share the same commanded value, so they are not independent;
+// what differs is how each reaches the analysis):
 //   1. probe_events.csv, one "calib_tick" row per CompositionTarget.Rendering tick:
 //        i=<tick>;anim_ms=<ms since start>;phase=rest0|anim|rest1;p=<eased progress 0..1>;...
 //      plus "calib_start" (parameters) and "calib_end". Times are the probe's guest clock.
@@ -139,8 +140,8 @@ namespace LiveTilesReference
                 FlipBack.Visibility = back ? Visibility.Visible : Visibility.Collapsed;
                 var projection = back ? BackProjection : FrontProjection;
                 projection.RotationX = rotation;
-                detail.AppendFormat(CultureInfo.InvariantCulture, ";face={0};theta={1:R};rotation_x={2:R};readback_x={3:R}",
-                    back ? "back" : "front", theta, rotation, projection.RotationX);
+                detail.AppendFormat(CultureInfo.InvariantCulture, ";face={0};theta={1:R};rotation_x={2:R}",
+                    back ? "back" : "front", theta, rotation);
                 AppendMatrix(detail, projection);
             }
             else
@@ -166,6 +167,8 @@ namespace LiveTilesReference
         void FinishCalibration(CalibRun c)
         {
             calib = null;
+            // Collapse the stage so it does not swallow later taps (the buttons below become reachable again).
+            CalibStage.Visibility = Visibility.Collapsed;
             Log("calib_end", string.Format(CultureInfo.InvariantCulture, "kind={0};ticks={1}", c.Kind, c.Tick));
             probe.Save();
             Status.Text = "calibration " + c.Kind + " done, " + c.Tick + " ticks";

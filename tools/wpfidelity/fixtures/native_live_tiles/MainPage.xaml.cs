@@ -17,7 +17,7 @@ namespace LiveTilesReference
     public partial class MainPage : PhoneApplicationPage
     {
         const string Dir = "Shared/ShellContent/";
-        const string ArtVersion = "art-v2";
+        const string ArtVersion = "art-v3";
 
         readonly WpFidelity.FidelityProbe probe;
         readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();

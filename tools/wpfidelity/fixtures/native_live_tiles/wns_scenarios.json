@@ -12,9 +12,9 @@
     "The queue rotated about every 6 s (S4) and peek about every 7.5 s (S3). Windows below stay under 30 s of the 34-40 s idle stop; the queue needs two windows or a harmless keep-alive input, which is unknown."
   ],
   "scenarios": [
-    {"id": "c1_wns_peek_m", "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 120, "y": 521}, {"op": "wait", "seconds": 2}], "start_steps": [], "observe_seconds": 28},
-    {"id": "c1_wns_queue_m", "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 120, "y": 441}, {"op": "wait", "seconds": 2}], "start_steps": [], "observe_seconds": 28},
-    {"id": "c1_wns_badge_m", "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 360, "y": 441}, {"op": "wait", "seconds": 2}], "start_steps": [], "observe_seconds": 10},
-    {"id": "c1_wns_clear", "actions": [{"op": "tap", "x": 360, "y": 521}, {"op": "wait", "seconds": 1}]}
+    {"id": "c1_wns_peek_m", "runnable": true, "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 120, "y": 521}, {"op": "wait", "seconds": 2}], "start_steps": [], "observe_seconds": 28},
+    {"id": "c1_wns_queue_m", "runnable": true, "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 120, "y": 441}, {"op": "wait", "seconds": 2}], "start_steps": [], "observe_seconds": 28},
+    {"id": "c1_wns_badge_m", "runnable": true, "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 360, "y": 441}, {"op": "wait", "seconds": 2}], "start_steps": [], "observe_seconds": 10},
+    {"id": "c1_wns_clear", "runnable": true, "actions": [{"op": "tap", "x": 360, "y": 521}, {"op": "wait", "seconds": 1}]}
   ]
 }

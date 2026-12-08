@@ -67,14 +67,24 @@ Generated at first launch into `isostore:/Shared/ShellContent/` by
 `MarkerArt.cs`, a self-contained RGBA PNG writer (Silverlight has only
 `SaveJpeg`). `MarkerArt.All()` is the single list of files: the page writes
 them and `art_check/` writes the same files on the host. The version marker
-is `art-v2`; changing any art means bumping `ArtVersion`, or an installed app
-keeps the old PNGs. Colours use channel values 0x00, 0x80 or 0xF8 only (white
-ink is 0xFF).
+is `art-v3`; changing any art means bumping `ArtVersion`, or an installed app
+keeps the old PNGs. Cycle, People and icon art uses channel values 0x00, 0x80
+or 0xF8 only (white ink is 0xFF).
+
+**Flip faces follow the tracker's input rules** (`track.py`: tile coverage
+from R, front or back from B): every opaque pixel has R = 0xF8, and B = 0 on a
+front or 0xF8 on a back. All content is in G, at four levels (0x00, 0x52,
+0xA4, 0xF8). Per face the background takes one level and the other three are
+the ink (also the top left fiducial), the top right and the bottom left
+fiducial; there is no bottom right fiducial, so orientation is the three
+distinct corners. (art-v2 had `Back` = `#0000F8`, which has R = 0 and so read
+as empty background, and white and cyan content that put B on fronts.)
 
 Medium and wide faces have:
 - a solid background colour;
-- four corner fiducials: top left white, top right yellow, bottom left cyan,
-  bottom right black, so orientation and mirroring are readable;
+- corner fiducials, so orientation and mirroring are readable: cycle and
+  People faces have top left white, top right yellow, bottom left cyan, bottom
+  right black; flip faces see above;
 - white lines dividing a 3×3 grid, with the digits 1..9 in the cells; the
   centre cell shows the face label instead of 5. A digit in a corner cell is
   moved sideways when it would touch the corner fiducial (on square faces it
@@ -82,14 +92,14 @@ Medium and wide faces have:
 
 **Small faces** (159 px source) and **People photos** (336 px source, drawn in
 70 px and 140 px cells, S1) have no grid or digits: at their display
-scale their strokes would be about 1 px. They carry four fiducials a quarter
-of the width and one large centre label instead.
+scale their strokes would be about 1 px. They carry fiducials a quarter
+of the width, inset from the tile edge, and one large centre label instead.
 
 | file | size | label | colour |
 |---|---|---|---|
 | `flip_front_s/m/w.png` | 159², 336², 691×336 | F | `#F80000` |
-| `flip_back_m/w.png` | 336², 691×336 | B | `#0000F8` |
-| `flip_front2_*`, `flip_back2_*` | as above | F2, B2 | `#F800F8`, `#008000` |
+| `flip_back_m/w.png` | 336², 691×336 | B | `#F800F8` |
+| `flip_front2_*`, `flip_back2_*` | as above | F2, B2 | `#F8F800`, `#F8F8F8` |
 | `cycle_1..9.png` | 691×336 | C1..C9 | nine colours, see `MarkerArt.CycleColours` |
 | `cycle_s.png` | 159² | CS | `#800000` |
 | `icon_m.png`, `icon_s.png` | 202², 110² | I | white on transparent (iconic icons are masks): hollow-bottom-right corner blocks and a big I |
@@ -103,15 +113,19 @@ iconic 110 and 202).
 `python art_check/art_check.py` compiles `art_check/ArtDump.cs` with
 `MarkerArt.cs` (the C# compiler from MSBuild 14, or `CSC`), writes all 31
 PNGs and checks, with Pillow:
-1. **Palette.** The 26 distinct colours stay at least 64 apart (8-bit RGB
-   distance) after RGB565, truncated or rounded, at ×1.0 and at ×0.8 (the
-   cycle template draws images about 20 % darker). Worst pair: 98 at ×0.8,
-   115 at ×1.0.
-2. **Required colours.** Every face contains its background, white ink and the
-   four fiducials, each at least 64 from the background. This found a real
+0. **Tracker rule.** Every pixel of a flip face has R = 0xF8 and B = 0 (front)
+   or 0xF8 (back), and each flip face has exactly four colours. (Verified to
+   fail when a front is given a different colour.)
+1. **Palette.** Within each group (flip, cycle, People, icon) the colours
+   stay at least 64 apart (8-bit RGB distance) after RGB565, truncated or rounded, at ×1.0 and at ×0.8 (the
+   cycle template draws images about 20 % darker). Worst pair: 65 at ×0.8,
+   81 at ×1.0 (the flip G levels). The 29 colours overall are not all
+   64 apart across groups; a Start frame holds one template per tile.
+2. **Required colours.** Every face contains its background, ink and
+   the fiducials, each at least 64 from the background. This found a real
    defect: in art-v1 the P7 background was the fiducial yellow, so the yellow
    fiducial was invisible. P7 is now grey `#808080`.
-3. **Stroke width.** No white stroke is thinner than 2 px at the display
+3. **Stroke width.** No ink stroke is thinner than 2 px at the display
    scale (0.625; icons 0.5; People photos 0.2). In art-v1 the digits touched the corner fiducials on square faces
    (strokes of 1 px) and the icons were too thin.
 4. **Downscale.** After a box downscale and RGB565, every required colour is
@@ -169,10 +183,11 @@ After a 750 ms rest it animates, then rests 750 ms again.
 
 The pose is set from the UI thread in `CompositionTarget.Rendering` (no
 storyboard), so the commanded value of every tick is known exactly. Three
-independent ground-truth sources:
+records of that value (not independent: they share the commanded value, and
+differ in how they reach the analysis):
 1. `probe_events.csv`: `calib_start` (parameters), one `calib_tick` per tick
    (`i`, `anim_ms`, `phase`, `p`, and for the flip `face`, `theta`,
-   `rotation_x`, `readback_x` and the raw `PlaneProjection.ProjectionMatrix`
+   `rotation_x` and the raw `PlaneProjection.ProjectionMatrix`
    as `pm`; for the slide `old_y` and `new_y`), then `calib_end`. Times are
    the probe's guest clock.
 2. **The code strip**, a row of twelve 16 px squares at x = 28 + 20·bit,
@@ -184,7 +199,24 @@ independent ground-truth sources:
    track `PlaneProjection`, which is why the flip relies on 1 and 2.
 
 The probe files are written when the stage ends (`probe.Save()`) and on exit,
-so the scenarios are flagged `probe_export`. t0 is `injection` (the tap).
+so the scenarios are flagged `probe_export`. t0 is `injection` (the tap). When
+the stage ends it collapses, so later taps reach the buttons again. Scenarios
+tap the buttons; the page's `?action=calib_*` launch path is not used,
+because without input the probe rebuilds its rest tree on every tick.
+
+### Gate-2 recipe (`track.compare_to_probe`)
+
+- **Flip:** feed the probe series `theta` (0→180, continuous), **not**
+  `rotation_x`: `rotation_x` jumps from +90 to −90 when the back face takes
+  over. Pass `value_start=0, value_end=180`. `rotation_x` is the applied value;
+  `theta` is the one to fit.
+- **Slide:** `probe_values.csv` logs only changes, so it has no rest sample
+  before the move. Use `old_y` from the `calib_tick` rows (they include the
+  rests), or pass `value_start=0, value_end=-210` with the `Root/SlideOld`
+  series.
+- **Clock:** rebase each repeat's probe times to that repeat's own
+  `calib_start` mark (or `input_started`) before comparing, because the guest
+  clock restarts with every launch.
 
 **Built, not run.** Unknown until a capture shows it:
 - **the order of the two Rendering handlers.** This page subscribes its own
@@ -199,8 +231,8 @@ so the scenarios are flagged `probe_export`. t0 is `injection` (the tap).
   matrix is logged raw, and the tracker side decides how to apply it. It does
   compile on the 8.1 SDK. It is read right after `RotationX` is set, and for
   the back face on the tick it turns visible, so it may be the previous
-  tick's matrix (or identity): `rotation_x` is authoritative until a capture
-  shows otherwise;
+  tick's matrix (or identity): `rotation_x` (and `theta`) are the logged
+  commands, the matrix is unverified;
 - whether `Root/SlideOld` and `Root/SlideNew` are found by the probe: they
   sit in a collapsed subtree, and `Discover()` runs once at load;
 - that the UI-thread-driven flip is representative of the shell's
@@ -224,7 +256,13 @@ and badge for the primary tile.
 Each C1 scenario is a relaunch: launch by product id, `unpin_all`, pin one
 template (`ShellTile.Create` exits to Start and shows the new tile at
 medium), then size it on Start with injected input. `actions` holds the page
-taps and is executable as is. `start_steps` holds the Start-side steps with
+taps and is executable as is. **Only the medium scenarios (`c1_*_m`) can run
+today.** The six small and wide scenarios have `runnable: false` and a
+`blocked_by` text: nothing reads `start_steps`, `emulator.act` rejects
+`exit_edit`, and `hold` needs x and y, so they would record a medium tile under
+a small or wide label. What is needed (owner: `capture`, #127): Start
+coordinates resolved from a frame, a confirmed way to leave edit mode, and a
+driver that runs `start_steps`. `start_steps` holds the Start-side steps with
 **symbolic targets** (`pinned_tile.centre`, `pinned_tile.resize_glyph`,
 `exit_edit`): the screen coordinates are not in the file because they depend
 on the Start layout and were not confirmed. `capture` resolves them from the
@@ -258,8 +296,9 @@ and badge (untested in the spikes). Peek, queue and badge are in
 ### Consistency checks
 
 - `python check_fixture.py`: reads `MainPage.xaml`, checks that every tap in
-  both scenario files lands on a button centre, that the `calib_*` tags and
-  scenario ids agree, that each calibration scenario waits for the whole
+  both scenario files lands on a button centre, that the `calib_*` and `c1_*`
+  tap tags agree with the scenario id, that scenarios with `start_steps` are
+  marked not runnable, that each calibration scenario waits for the whole
   stage and that C1 windows stay under 30 s. Passes.
 - `python art_check/art_check.py`: see *Marker art*. Passes.
 - Neither is named `test_*.py`, so the unit-test suite does not run them;

@@ -3,7 +3,11 @@
 Builds art_check/ArtDump.cs with MarkerArt.cs (C# compiler from MSBuild 14), writes
 every PNG to a scratch directory, and checks what the capture paths can lose:
 
-1. Palette. Every colour used is pushed through RGB565 (truncate and round) at x1.0
+0. Tracker input rule (flip faces only). track.py reads tile coverage from R and
+   front/back from B (Levels, extract_flip, extract_slide), so every opaque pixel
+   of a flip face must have R = 0xF8, and B = 0 on a front or 0xF8 on a back;
+   all content is in G. Cycle, People and icon art is exempt.
+1. Palette. Within each group (flip, cycle, people, icon) every colour used is pushed through RGB565 (truncate and round) at x1.0
    and at x0.8 (the cycle template draws images about 20 % darker, spike S0). Any
    two distinct colours must stay at least MIN_DISTANCE apart (Euclidean, 8-bit RGB).
 2. Required colours. A face must contain its background, white ink, and the white,
@@ -22,7 +26,8 @@ Iconic icons are drawn smaller: one frame (spike s0_resize, edit mode) shows the
 202 px icon about 105 px wide, so ICON_SCALE is 0.5, rounded down. That is an
 eyeball estimate from one frame, not a measurement.
 People photos are drawn in 70 px and 140 px cells (spike S1), so PEOPLE_SCALE is 0.2.
-The Lumia captures at 480x800 from a 768x1280 panel, which is also 0.625.
+The Lumia captures at 480x800 from a panel assumed to be 768x1280 (not checked
+here), which would also be 0.625.
 
     python art_check/art_check.py            # exit 0 = all checks pass
 """
@@ -106,22 +111,41 @@ def main() -> int:
         files = sorted((out / 'png').glob('*.png'))
         images = {f.name: Image.open(f).convert('RGBA') for f in files}
 
-    palette: set = set()
+    def group(name):
+        return name.split('_')[0] if name.split('_')[0] in ('cycle', 'people', 'icon') else 'flip'
+
+    groups: dict = {}
     for name, img in images.items():
-        palette.update(opaque_colours(img))
-    palette_list = sorted(palette)
+        groups.setdefault(group(name), set()).update(opaque_colours(img))
+    palette_list = sorted(set().union(*groups.values()))
     worst = {}
-    for k, rounding in itertools.product((1.0, CYCLE_DARKEN), (False, True)):
-        mapped = {c: q565(c, k, rounding) for c in palette_list}
-        pair_min = min((dist(mapped[a], mapped[b]), a, b) for a, b in itertools.combinations(palette_list, 2))
-        worst[(k, rounding)] = pair_min[0]
-        if pair_min[0] < MIN_DISTANCE:
-            failures.append(f'palette: x{k} {"round" if rounding else "truncate"}: {pair_min[1]} and {pair_min[2]} are '
-                            f'{pair_min[0]:.0f} apart after RGB565 (< {MIN_DISTANCE:.0f})')
+    for gname, colours in sorted(groups.items()):
+        colours = sorted(colours)
+        if len(colours) < 2:
+            continue
+        for k, rounding in itertools.product((1.0, CYCLE_DARKEN), (False, True)):
+            mapped = {c: q565(c, k, rounding) for c in colours}
+            pair_min = min((dist(mapped[a], mapped[b]), a, b) for a, b in itertools.combinations(colours, 2))
+            worst[(k, rounding)] = min(worst.get((k, rounding), 1e9), pair_min[0])
+            if pair_min[0] < MIN_DISTANCE:
+                failures.append(f'palette {gname}: x{k} {"round" if rounding else "truncate"}: {pair_min[1]} and {pair_min[2]} '
+                                f'are {pair_min[0]:.0f} apart after RGB565 (< {MIN_DISTANCE:.0f})')
 
     for name, img in sorted(images.items()):
         counts = opaque_colours(img)
-        if name.startswith('icon_'):
+        if group(name) == 'flip':
+            back = name.startswith('flip_back')
+            bad = [c for c in counts if c[0] != 0xF8 or c[2] != (0xF8 if back else 0)]
+            if bad:
+                failures.append(f'{name}: colours break the tracker rule (R = 0xF8, B = {"0xF8" if back else "0"}): {sorted(bad)}')
+            if any(a != 255 for _, (_, _, _, a) in [(n, c) for n, c in img.getcolors(maxcolors=1 << 20)]):
+                failures.append(f'{name}: has non-opaque pixels')
+            background = max(counts, key=counts.get)
+            ink = max((c for c in counts if c != background), key=lambda c: abs(c[1] - background[1]))
+            required = {'ink': ink, 'fiducial TL': ink}
+            if len(counts) != 4:
+                failures.append(f'{name}: expected 4 colours (background, ink, two more fiducials), found {len(counts)}')
+        elif name.startswith('icon_'):
             # white on transparent: one ink colour, no background.
             required = {'ink': WHITE}
             background = None
@@ -133,14 +157,14 @@ def main() -> int:
             if colour not in counts:
                 failures.append(f'{name}: {what} colour {colour} is absent (same as the background {background}?)')
                 continue
-            if background is not None and what != 'ink' and dist(q565(colour, k), q565(background, k)) < MIN_DISTANCE:
+            if background is not None and what != 'ink' and group(name) != 'flip' and dist(q565(colour, k), q565(background, k)) < MIN_DISTANCE:
                 failures.append(f'{name}: {what} {colour} is too close to background {background} after RGB565')
-        if background is not None and dist(q565(WHITE, k), q565(background, k)) < MIN_DISTANCE:
+        if background is not None and group(name) != 'flip' and dist(q565(WHITE, k), q565(background, k)) < MIN_DISTANCE:
             failures.append(f'{name}: white ink is too close to background {background}')
         scale = ICON_SCALE if name.startswith('icon_') else PEOPLE_SCALE if name.startswith('people_') else DISPLAY_SCALE
-        stroke = min_run(img, WHITE) * scale
+        stroke = min_run(img, required['ink']) * scale
         if stroke < MIN_STROKE_PX:
-            failures.append(f'{name}: thinnest white stroke is {stroke:.2f} px at the display scale (< {MIN_STROKE_PX})')
+            failures.append(f'{name}: thinnest ink stroke is {stroke:.2f} px at the display scale (< {MIN_STROKE_PX})')
         # downscale survival: composite over black like the shell does, box filter, RGB565.
         bg = Image.new('RGBA', img.size, (0, 0, 0, 255))
         flat = Image.alpha_composite(bg, img).convert('RGB')

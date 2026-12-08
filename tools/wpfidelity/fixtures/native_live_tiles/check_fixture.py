@@ -69,6 +69,13 @@ def main() -> int:
                     need = (HOLD_MS + ms + HOLD_MS) / 1000
                     if waits < need:
                         errors.append(f'{name}: {sc["id"]}: waits {waits}s, the stage runs {need}s')
+            if sc['id'].startswith('c1_'):
+                want = {'c1_wns_peek_m': ['peek'], 'c1_wns_queue_m': ['queue'], 'c1_wns_badge_m': ['badge'], 'c1_wns_clear': ['clear_winrt']}.get(
+                    sc['id'], ['unpin_all', 'pin_' + sc['id'].split('_')[1]])
+                if tags != want:
+                    errors.append(f'{name}: {sc["id"]}: taps {tags}, expected {want}')
+                if bool(sc.get('start_steps')) == bool(sc.get('runnable')):
+                    errors.append(f'{name}: {sc["id"]}: runnable must be false exactly when start_steps is non-empty')
             if sc['id'].startswith('c1_') and sc.get('observe_seconds', 0) >= 30:
                 errors.append(f'{name}: {sc["id"]}: observe_seconds {sc["observe_seconds"]} is not under 30 s (Start idle stop)')
     if errors:
