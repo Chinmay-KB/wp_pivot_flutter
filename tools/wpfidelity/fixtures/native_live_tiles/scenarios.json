@@ -5,7 +5,16 @@
   "reference_viewport": [480, 800],
   "pre_roll_seconds": 0.75,
   "post_roll_seconds": 1.0,
-  "notes": "Spike scenarios for #126. Each starts in the fixture's MainPage (launch by product id). pin_* exit to Start (ShellTile.Create); the post-roll here is too short for a flip, see README for the passive waits used in the spikes. The -Wns build (product id 6765cc08-b89b-4c0f-8263-bc942cf4ca37) has the same buttons at the same coordinates; s3/s4 on it were run by hand.",
+  "notes": [
+    "MPN build (product id above). Each scenario starts in the fixture's MainPage (launch by product id) on a clean Start.",
+    "s0_* s1_* s3_* s4_* and unpin_all are the spike scenarios for #126, unchanged.",
+    "c1_<template>_<size> (C1): unpin all, pin one template, then size it on Start and observe. `actions` are page taps at known button centres. `start_steps` are Start-side steps with SYMBOLIC targets (`at`): the coordinates are NOT recorded here, because they depend on the Start layout; capture resolves them from the first Start frame and logs the resolved x,y. exit_edit is unconfirmed (tap an empty area or the back key).",
+    "Observed once, medium tile in edit mode (spike s0_resize): the resize glyph is centred on the tile's bottom right corner and the unpin glyph on its top right corner. Not confirmed for small or wide, nor after a resize.",
+    "observe_seconds is a proposal, kept under 30 s because Start stops all tile motion 34-40 s after the last input (S0). Windows are not timing-qualified at the emulator's capture rate.",
+    "cal_<kind>_<ms>_<ease> (gate 2, #128): one tap starts the calibration stage (Calibration.cs); `probe_export` means the isolated-storage probe files must be exported for these. t0 is `injection`. Ground truth is in probe_events.csv (calib_tick rows) and in the code strip in the frames; see README, Calibration.",
+    "repeats: at least 3, r03 held out (plan, Evidence rules). Reject a trial with a host capture gap over 1.5x the median interval inside the motion window.",
+    "Peek, queue and badge need the WNS build: see wns_scenarios.json."
+  ],
   "scenarios": [
     {"id": "s0_pin_flip", "actions": [{"op": "tap", "x": 120, "y": 41}, {"op": "wait", "seconds": 20}]},
     {"id": "s0_pin_cycle", "actions": [{"op": "tap", "x": 360, "y": 41}, {"op": "wait", "seconds": 20}]},
@@ -21,6 +30,19 @@
     {"id": "s4_badge", "actions": [{"op": "tap", "x": 360, "y": 441}]},
     {"id": "s3_peek", "actions": [{"op": "tap", "x": 120, "y": 521}]},
     {"id": "s3_clear_winrt", "actions": [{"op": "tap", "x": 360, "y": 521}]},
-    {"id": "unpin_all", "actions": [{"op": "tap", "x": 360, "y": 121}]}
+    {"id": "unpin_all", "actions": [{"op": "tap", "x": 360, "y": 121}]},
+    {"id": "c1_flip_m", "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 360, "y": 121}, {"op": "wait", "seconds": 1}, {"op": "tap", "x": 120, "y": 41}, {"op": "wait", "seconds": 3}], "start_steps": [], "observe_seconds": 28},
+    {"id": "c1_flip_s", "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 360, "y": 121}, {"op": "wait", "seconds": 1}, {"op": "tap", "x": 120, "y": 41}, {"op": "wait", "seconds": 3}], "start_steps": [{"op": "hold", "at": "pinned_tile.centre", "ms": 1500}, {"op": "tap", "at": "pinned_tile.resize_glyph"}, {"op": "exit_edit"}], "observe_seconds": 20},
+    {"id": "c1_flip_w", "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 360, "y": 121}, {"op": "wait", "seconds": 1}, {"op": "tap", "x": 120, "y": 41}, {"op": "wait", "seconds": 3}], "start_steps": [{"op": "hold", "at": "pinned_tile.centre", "ms": 1500}, {"op": "tap", "at": "pinned_tile.resize_glyph"}, {"op": "tap", "at": "pinned_tile.resize_glyph"}, {"op": "exit_edit"}], "observe_seconds": 28},
+    {"id": "c1_cycle_m", "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 360, "y": 121}, {"op": "wait", "seconds": 1}, {"op": "tap", "x": 360, "y": 41}, {"op": "wait", "seconds": 3}], "start_steps": [], "observe_seconds": 28},
+    {"id": "c1_cycle_s", "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 360, "y": 121}, {"op": "wait", "seconds": 1}, {"op": "tap", "x": 360, "y": 41}, {"op": "wait", "seconds": 3}], "start_steps": [{"op": "hold", "at": "pinned_tile.centre", "ms": 1500}, {"op": "tap", "at": "pinned_tile.resize_glyph"}, {"op": "exit_edit"}], "observe_seconds": 20},
+    {"id": "c1_cycle_w", "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 360, "y": 121}, {"op": "wait", "seconds": 1}, {"op": "tap", "x": 360, "y": 41}, {"op": "wait", "seconds": 3}], "start_steps": [{"op": "hold", "at": "pinned_tile.centre", "ms": 1500}, {"op": "tap", "at": "pinned_tile.resize_glyph"}, {"op": "tap", "at": "pinned_tile.resize_glyph"}, {"op": "exit_edit"}], "observe_seconds": 28},
+    {"id": "c1_iconic_m", "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 360, "y": 121}, {"op": "wait", "seconds": 1}, {"op": "tap", "x": 120, "y": 121}, {"op": "wait", "seconds": 3}], "start_steps": [], "observe_seconds": 15},
+    {"id": "c1_iconic_s", "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 360, "y": 121}, {"op": "wait", "seconds": 1}, {"op": "tap", "x": 120, "y": 121}, {"op": "wait", "seconds": 3}], "start_steps": [{"op": "hold", "at": "pinned_tile.centre", "ms": 1500}, {"op": "tap", "at": "pinned_tile.resize_glyph"}, {"op": "exit_edit"}], "observe_seconds": 15},
+    {"id": "c1_iconic_w", "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 360, "y": 121}, {"op": "wait", "seconds": 1}, {"op": "tap", "x": 120, "y": 121}, {"op": "wait", "seconds": 3}], "start_steps": [{"op": "hold", "at": "pinned_tile.centre", "ms": 1500}, {"op": "tap", "at": "pinned_tile.resize_glyph"}, {"op": "tap", "at": "pinned_tile.resize_glyph"}, {"op": "exit_edit"}], "observe_seconds": 15},
+    {"id": "cal_flip_300_lin", "t0": "injection", "repeats": 3, "probe_export": true, "actions": [{"op": "tap", "x": 120, "y": 668}, {"op": "wait", "seconds": 2.8}]},
+    {"id": "cal_flip_600_cubic", "t0": "injection", "repeats": 3, "probe_export": true, "actions": [{"op": "tap", "x": 360, "y": 668}, {"op": "wait", "seconds": 3.1}]},
+    {"id": "cal_slide_300_lin", "t0": "injection", "repeats": 3, "probe_export": true, "actions": [{"op": "tap", "x": 120, "y": 724}, {"op": "wait", "seconds": 2.8}]},
+    {"id": "cal_slide_600_cubic", "t0": "injection", "repeats": 3, "probe_export": true, "actions": [{"op": "tap", "x": 360, "y": 724}, {"op": "wait", "seconds": 3.1}]}
   ]
 }

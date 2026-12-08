@@ -4,12 +4,14 @@
  xmlns:phone="clr-namespace:Microsoft.Phone.Controls;assembly=Microsoft.Phone"
  xmlns:shell="clr-namespace:Microsoft.Phone.Shell;assembly=Microsoft.Phone"
  SupportedOrientations="Portrait" Orientation="Portrait" shell:SystemTray.IsVisible="False" Background="Black">
- <!-- Fixed layout: scenarios.json taps the button centres (rows of 80 px from y = 0, two columns of 240 px). -->
+ <!-- Fixed layout: scenarios.json taps the button centres. Rows 0-7: 80 px from y = 0 (the spike buttons, unchanged since #125).
+      Rows 8-9: 56 px calibration buttons at y 640 and 696. Row 10: status and preview, 48 px from y 752. Two columns of 240 px.
+      CalibStage covers the whole page while a calibration runs; see README, "Calibration". -->
  <Grid x:Name="Root" Background="Black">
   <Grid.RowDefinitions>
    <RowDefinition Height="80" /><RowDefinition Height="80" /><RowDefinition Height="80" /><RowDefinition Height="80" />
    <RowDefinition Height="80" /><RowDefinition Height="80" /><RowDefinition Height="80" /><RowDefinition Height="80" />
-   <RowDefinition Height="96" /><RowDefinition Height="*" />
+   <RowDefinition Height="56" /><RowDefinition Height="56" /><RowDefinition Height="48" />
   </Grid.RowDefinitions>
   <Grid.ColumnDefinitions><ColumnDefinition Width="240" /><ColumnDefinition Width="240" /></Grid.ColumnDefinitions>
   <Button x:Name="PinFlipButton" Grid.Row="0" Grid.Column="0" Content="pin flip" Tag="pin_flip" Click="OnAction" FontSize="20" />
@@ -28,12 +30,36 @@
   <Button x:Name="ClearWinRTButton" Grid.Row="6" Grid.Column="1" Content="clear (winrt)" Tag="clear_winrt" Click="OnAction" FontSize="20" />
   <Button x:Name="UpdateFlipExitButton" Grid.Row="7" Grid.Column="0" Content="update+exit" Tag="update_flip_exit" Click="OnAction" FontSize="20" />
   <Button x:Name="RegenArtButton" Grid.Row="7" Grid.Column="1" Content="regen art" Tag="regen_art" Click="OnAction" FontSize="20" />
-  <StackPanel x:Name="Preview" Grid.Row="8" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="12,4,12,4">
-   <Image x:Name="PreviewFront" Width="88" Height="88" Margin="0,0,8,0" />
-   <Image x:Name="PreviewBack" Width="88" Height="88" Margin="0,0,8,0" />
-   <Image x:Name="PreviewCycle" Width="88" Height="88" Margin="0,0,8,0" />
-   <Border Background="#FF404040" Width="88" Height="88"><Image x:Name="PreviewIcon" Width="88" Height="88" /></Border>
+  <Button x:Name="CalibFlipLinButton" Grid.Row="8" Grid.Column="0" Content="calib flip 300" Tag="calib_flip_300_lin" Click="OnAction" FontSize="18" />
+  <Button x:Name="CalibFlipCubicButton" Grid.Row="8" Grid.Column="1" Content="calib flip 600" Tag="calib_flip_600_cubic" Click="OnAction" FontSize="18" />
+  <Button x:Name="CalibSlideLinButton" Grid.Row="9" Grid.Column="0" Content="calib slide 300" Tag="calib_slide_300_lin" Click="OnAction" FontSize="18" />
+  <Button x:Name="CalibSlideCubicButton" Grid.Row="9" Grid.Column="1" Content="calib slide 600" Tag="calib_slide_600_cubic" Click="OnAction" FontSize="18" />
+  <TextBlock x:Name="Status" Grid.Row="10" Grid.Column="0" Margin="12,0,4,0" TextWrapping="Wrap" FontSize="14" Foreground="White" Text="starting" />
+  <StackPanel x:Name="Preview" Grid.Row="10" Grid.Column="1" Orientation="Horizontal" Margin="4,4,4,4">
+   <Image x:Name="PreviewFront" Width="40" Height="40" Margin="0,0,6,0" />
+   <Image x:Name="PreviewBack" Width="40" Height="40" Margin="0,0,6,0" />
+   <Image x:Name="PreviewCycle" Width="40" Height="40" Margin="0,0,6,0" />
+   <Border Background="#FF404040" Width="40" Height="40"><Image x:Name="PreviewIcon" Width="40" Height="40" /></Border>
   </StackPanel>
-  <TextBlock x:Name="Status" Grid.Row="9" Grid.ColumnSpan="2" Margin="12,0,12,0" TextWrapping="Wrap" FontSize="18" Foreground="White" Text="starting" />
+  <!-- Calibration stage: black, one tile-sized (210 px, the medium tile on a 480 wide screen, spike S0) square at (135, 295).
+       Everything the probe should track is named; the code strip squares are created in code. -->
+  <Canvas x:Name="CalibStage" Grid.RowSpan="11" Grid.ColumnSpan="2" Background="Black" Visibility="Collapsed">
+   <Canvas x:Name="CodeStrip" Canvas.Left="24" Canvas.Top="24" Width="240" Height="24" Background="#FF808080" />
+   <Image x:Name="FlipFront" Canvas.Left="135" Canvas.Top="295" Width="210" Height="210" Stretch="Fill">
+    <Image.Projection><PlaneProjection x:Name="FrontProjection" /></Image.Projection>
+   </Image>
+   <Image x:Name="FlipBack" Canvas.Left="135" Canvas.Top="295" Width="210" Height="210" Stretch="Fill" Visibility="Collapsed">
+    <Image.Projection><PlaneProjection x:Name="BackProjection" /></Image.Projection>
+   </Image>
+   <Canvas x:Name="SlideViewport" Canvas.Left="135" Canvas.Top="295" Width="210" Height="210" Visibility="Collapsed">
+    <Canvas.Clip><RectangleGeometry Rect="0,0,210,210" /></Canvas.Clip>
+    <Image x:Name="SlideOld" Canvas.Left="0" Canvas.Top="0" Width="210" Height="210" Stretch="Fill">
+     <Image.RenderTransform><TranslateTransform x:Name="SlideOldT" /></Image.RenderTransform>
+    </Image>
+    <Image x:Name="SlideNew" Canvas.Left="0" Canvas.Top="0" Width="210" Height="210" Stretch="Fill">
+     <Image.RenderTransform><TranslateTransform x:Name="SlideNewT" Y="210" /></Image.RenderTransform>
+    </Image>
+   </Canvas>
+  </Canvas>
  </Grid>
 </phone:PhoneApplicationPage>
