@@ -224,6 +224,9 @@ class WpLiveTileSchedulerCore {
   ///   motion's slot: [completed] does, when the tile's future completes;
   /// - the re-arm covers tiles in motion too, so a pause pushes their next
   ///   start back like any other tile's;
+  /// - a resetting resume also ends an active [WpLiveTilePauseReason.idle]
+  ///   pause: otherwise tiles would reset and then stay frozen until the
+  ///   next input, and restarting the countdown would mean nothing;
   /// - a direct `resume(idle)` doesn't restart the countdown (only
   ///   [noteInput] does), so with the deadline already past, the next
   ///   [takeDue] pauses for idle again.
@@ -233,7 +236,10 @@ class WpLiveTileSchedulerCore {
       for (final slot in _slots.values.toList()) {
         slot.entry.reset();
       }
+      // Showing Start again counts as activity: the countdown restarts, so an
+      // idle pause that was already active ends too.
       _lastActivity = now;
+      _reasons.remove(WpLiveTilePauseReason.idle);
     }
     if (_reasons.isEmpty) {
       for (final slot in _slots.values.toList()) {

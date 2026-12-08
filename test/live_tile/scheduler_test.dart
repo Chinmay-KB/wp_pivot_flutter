@@ -443,6 +443,19 @@ void main() {
       expect(c.pauseReasons, {WpLiveTilePauseReason.caller});
     });
 
+    test('a resetting resume ends an idle pause that was already active', () {
+      final c = core(policy: policy);
+      final a = FakeEntry('a', s(10));
+      c.register(a, Duration.zero);
+      c.takeDue(s(40));
+      expect(c.pauseReasons, {WpLiveTilePauseReason.idle});
+      c.pause(WpLiveTilePauseReason.inactive);
+      c.resume(WpLiveTilePauseReason.inactive, s(100));
+      expect(c.pauseReasons, isEmpty);
+      expect(a.resets, 1);
+      expect(c.nextDueAt(s(100)), s(110));
+    });
+
     test('resuming offStart restarts the countdown', () {
       final c = core(policy: policy);
       c.register(FakeEntry('a', s(10)), Duration.zero);
@@ -506,6 +519,46 @@ void main() {
       await tester.pump();
       await tester.pump(s(5));
       expect((a.advances, b.advances), (1, 1)); // a at 7 s, b at 3 + 5 = 8 s
+    });
+
+    testWidgets('re-registering in one frame arms with the new interval',
+        (tester) async {
+      // The handle has no rearm: a tile whose interval changed (a resize)
+      // can only unregister and register again.
+      final a = FakeEntry('a', null);
+      await tester.pumpWidget(_host(a));
+      await tester.pump();
+      await tester.pump(s(20));
+      expect(a.advances, 0, reason: 'a null interval leaves it unarmed');
+      a.interval = s(5);
+      await tester.pumpWidget(_host(a));
+      await tester.pump();
+      await tester.pump(s(5));
+      expect(a.advances, 0, reason: 'same element: not re-registered');
+      await tester.pumpWidget(_host(null));
+      await tester.pumpWidget(_host(a));
+      await tester.pump();
+      await tester.pump(s(5));
+      expect(a.advances, 1);
+    });
+
+    testWidgets('reduced motion does not change the schedule', (tester) async {
+      Future<int> run(bool reduce) async {
+        final a = FakeEntry('a', s(7));
+        await tester.pumpWidget(Container());
+        await tester.pumpWidget(MediaQuery(
+          data: MediaQueryData(disableAnimations: reduce),
+          child: _host(a),
+        ));
+        await tester.pump();
+        await tester.pump(s(6.9));
+        final early = a.advances;
+        await tester.pump(s(0.1));
+        return early * 10 + a.advances;
+      }
+
+      expect(await run(false), 1);
+      expect(await run(true), 1);
     });
 
     testWidgets('unregistering on dispose stops a tile', (tester) async {
