@@ -9,7 +9,8 @@ import 'package:flutter/widgets.dart';
 /// ([parallax]), and whether the image stays put while a live tile's face
 /// turns over it.
 ///
-/// Geometry, so tiles can paint the right part: the image covers this
+/// Geometry (a package assumption), so tiles can paint the right part: the
+/// image covers this
 /// widget's own box, scaled to the box's width and top-aligned
 /// (`BoxFit.fitWidth`, `Alignment.topCenter`; height beyond the box is
 /// cropped; what shows below a shorter image is unknown). It is

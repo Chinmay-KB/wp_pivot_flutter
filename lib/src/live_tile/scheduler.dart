@@ -73,7 +73,8 @@ abstract interface class WpLiveTileScheduleEntry {
 /// one face change to the start of the next; null when the tile doesn't
 /// change face (iconic, and small tiles, which are assumed still).
 ///
-/// From spikes S0, S3 and S4 (#126); see `WpLiveTileMotion`.
+/// Flip, cycle and queue from spikes S0 and S4 (#126); the People value is
+/// an assumption. See `WpLiveTileMotion`.
 Duration? wpLiveTileInterval(WpLiveTileContent content, WpTileSize size) {
   if (size == WpTileSize.small) return null;
   return switch (content) {
@@ -134,7 +135,11 @@ class WpLiveTileSchedulerPolicy {
 ///   time: its registration, the start of its previous motion (not its end:
 ///   the spike cadences are start to start), or the end of a pause.
 ///   [WpLiveTileScheduleEntry.interval] is read at each arming, and a null
-///   interval leaves the tile unarmed until the next arming.
+///   interval leaves the tile unarmed until the next arming. A tile whose
+///   interval may have changed (a new size or content) calls [rearm].
+/// - **Idle countdown** (with [WpLiveTileSchedulerPolicy.idleStopAfter]):
+///   starts at the first [register], restarts at each [noteInput] and at
+///   each resume of a reason that [WpLiveTilePauseReason.resetsOnResume].
 /// - **Random draws** happen at arming, in registration order when several
 ///   tiles arm at once.
 /// - **Due order:** [takeDue] returns due tiles by due time, then by
@@ -155,6 +160,12 @@ class WpLiveTileSchedulerCore {
   /// Adds a tile at [now] and arms it from [now]. Registering a registered
   /// tile does nothing.
   void register(WpLiveTileScheduleEntry entry, Duration now) =>
+      throw UnimplementedError('#131');
+
+  /// Arms [entry] again from [now], reading its interval afresh. For a tile
+  /// whose size or content changed. Does nothing for an unregistered tile
+  /// or one in motion (it re-arms when its motion started).
+  void rearm(WpLiveTileScheduleEntry entry, Duration now) =>
       throw UnimplementedError('#131');
 
   /// Removes a tile and frees its slot. A motion in progress is left to

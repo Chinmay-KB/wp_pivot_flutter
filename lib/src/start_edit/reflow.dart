@@ -53,7 +53,8 @@ final class WpStartPin extends WpStartChange {
   final WpTileSize size;
 }
 
-/// Unpins a tile; the hole closes.
+/// Unpins a tile. How the hole closes is a hypothesis until LT-REFLOW is
+/// captured.
 final class WpStartUnpin extends WpStartChange {
   const WpStartUnpin(this.key);
   final LocalKey key;
@@ -77,8 +78,8 @@ final class WpStartMove extends WpStartChange {
   final int column;
 }
 
-/// Switches between 4 columns and 6 (Show more tiles). Every tile keeps its
-/// size; the layout reflows into the new width.
+/// Switches between 4 columns and 6 (Show more tiles). Hypothesis: every tile
+/// keeps its size and the layout reflows into the new width.
 final class WpStartSetColumns extends WpStartChange {
   const WpStartSetColumns(this.columns) : assert(columns == 4 || columns == 6);
   final int columns;
