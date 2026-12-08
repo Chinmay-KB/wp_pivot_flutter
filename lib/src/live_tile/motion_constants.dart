@@ -109,7 +109,7 @@ abstract final class WpLiveTileMotion {
   );
 
   // --- edit (#132) --------------------------------------------------------
-  // No capture measured edit mode, reflow or launch yet (asked on #127):
+  // No capture measured edit mode or reflow yet (asked on #127):
   // every value here is an assumption.
 
   /// How long a `WpTileGrid` tile takes to move to a new placement (reflow,

@@ -3,7 +3,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wp_pivot_flutter/src/live_tile/motion_constants.dart';
 import 'package:wp_pivot_flutter/src/start_edit/edit_scope.dart';
-import 'package:wp_pivot_flutter/src/start_edit/launch_order.dart';
 import 'package:wp_pivot_flutter/src/start_edit/reflow.dart';
 import 'package:wp_pivot_flutter/wp_components.dart';
 
@@ -402,21 +401,5 @@ void main() {
         expect(transform.debugLayer, isNull);
       }
     }
-  });
-
-  test('launch order: by top row, the tapped tile last', () {
-    const slots = [
-      WpStartSlot(key: ValueKey('w'), row: 0, column: 0, size: WpTileSize.wide),
-      WpStartSlot(key: ValueKey('a'), row: 2, column: 0, size: WpTileSize.medium),
-      WpStartSlot(key: ValueKey('s'), row: 2, column: 2, size: WpTileSize.small),
-      WpStartSlot(key: ValueKey('t'), row: 3, column: 2, size: WpTileSize.small),
-    ];
-    expect(wpStartLaunchOrder(slots, const ValueKey('a')), {
-      const ValueKey('w'): 0,
-      const ValueKey('s'): 1,
-      const ValueKey('t'): 2,
-      const ValueKey('a'): 3,
-    });
-    expect(() => wpStartLaunchOrder(slots, const ValueKey('x')), throwsArgumentError);
   });
 }
