@@ -5,7 +5,7 @@
   "reference_viewport": [480, 800],
   "pre_roll_seconds": 0.75,
   "post_roll_seconds": 1.0,
-  "notes": "Spike scenarios for #126. Each starts in the fixture's MainPage (launch by product id). pin_* exit to Start (ShellTile.Create); the post-roll here is too short for a flip, see README for the passive waits used in the spikes. The *_wns scenarios run the -Wns build (product id 6765cc08-b89b-4c0f-8263-bc942cf4ca37).",
+  "notes": "Spike scenarios for #126. Each starts in the fixture's MainPage (launch by product id). pin_* exit to Start (ShellTile.Create); the post-roll here is too short for a flip, see README for the passive waits used in the spikes. The -Wns build (product id 6765cc08-b89b-4c0f-8263-bc942cf4ca37) has the same buttons at the same coordinates; s3/s4 on it were run by hand.",
   "scenarios": [
     {"id": "s0_pin_flip", "actions": [{"op": "tap", "x": 120, "y": 41}, {"op": "wait", "seconds": 20}]},
     {"id": "s0_pin_cycle", "actions": [{"op": "tap", "x": 360, "y": 41}, {"op": "wait", "seconds": 20}]},

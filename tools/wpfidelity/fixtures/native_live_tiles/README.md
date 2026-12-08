@@ -41,10 +41,11 @@ shows the last result or exception. Every action is logged three ways:
 | regen art (`regen_art`) | 360, 601 | regenerates every PNG |
 
 Launch URI driving: `/MainPage.xaml?action=<tag>` runs that action once
-after navigation (for example from a secondary tile URI or a deep link). The
-secondary tiles open `/MainPage.xaml?tile=<kind>`, which is logged.
-`ShellTile.Create` only works from a user tap in the foreground, so the pins
-are driven by tapping the buttons.
+after navigation (for example from a secondary tile URI or a deep link).
+**Untested so far**: the spikes drove every action by tapping the buttons.
+The secondary tiles open `/MainPage.xaml?tile=<kind>`, which is logged.
+As far as we know `ShellTile.Create` must be called from a foreground user
+action; that is also untested here, and the pins were always button taps.
 
 ## Marker art
 
@@ -77,7 +78,9 @@ a blank tile can be told apart from a broken PNG.
 `build.ps1` (MSBuild 14, Windows Phone 8.1 SDK) produces
 `bin/Release/LiveTilesReferenceMpn.xap`. `build.ps1 -Wns` builds the same
 source with `NotificationService="WNS"` as a separate app,
-`LiveTilesReferenceWns.xap`, for spike S3.
+`bin/Wns/Release/LiveTilesReferenceWns.xap`, for spike S3. The WNS manifest
+is staged as `obj/Wns/manifest/WMAppManifest.xml`, because the XAP must carry
+it under that name.
 
 | variant | manifests | ProductID |
 |---|---|---|
@@ -111,8 +114,11 @@ removes its secondary tiles: pin again after every deploy.
 Details and evidence are in the #126 comments.
 - `ShellTile.Create` exits to Start, which scrolls to the new tile, at
   medium size.
-- The cycle template draws its images about 20 % darker (×0.8) and shows
-  the centre 336 px of a 691×336 image on a medium tile.
+- The cycle template draws its images about 20 % darker (×0.8). On a
+  medium tile a 691×336 image is drawn at about 0.94 scale, so the tile
+  shows a window of about 224×224 source px, horizontally centred, that
+  pans slowly downward through the image. Cycle at small and wide is
+  untested.
 - In the WNS build, `ShellTile.Create` still works, but `ShellTile.Update`
   on the primary tile throws `ArgumentException` ("Template type
   mismatch"). In the MPN build the WinRT tile and badge calls return without
