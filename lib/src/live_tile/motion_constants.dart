@@ -1,3 +1,5 @@
+import 'package:flutter/animation.dart';
+
 import 'motion_value.dart';
 
 /// Every live tile motion constant, with its provenance.
@@ -27,6 +29,62 @@ abstract final class WpLiveTileMotion {
     name: 'cycle.frame_brightness',
     provenance: WpMotionProvenance.provisional,
     source: 'spike S0 (#126), emulator pixel values; not from a pack',
+  );
+
+  // Spike S0 and S3 (#126) saw a flip rotate about the horizontal axis with
+  // perspective, the new face not mirrored, then a brief settle. They ran at
+  // 6-20 fps, so nothing below is timing-qualified. The settle is not
+  // modelled; the rotation direction and depth are assumptions.
+
+  /// The whole flip: the old face turns edge-on, then the new face turns in.
+  static const flipDuration = WpMotionValue<Duration>(
+    Duration(milliseconds: 400),
+    name: 'flip.duration',
+    provenance: WpMotionProvenance.provisional,
+    source: 'assumption: spike S0 (#126, emulator, 8-10 fps) bounds the '
+        'visible flip to about 400 ms; not timing-qualified',
+  );
+
+  /// Easing of the first half (front face, 0 to 90 degrees).
+  static const flipOutCurve = WpMotionValue<Curve>(
+    Curves.easeIn,
+    name: 'flip.out_curve',
+    provenance: WpMotionProvenance.provisional,
+    source: 'assumption: simplest shape; not observed',
+  );
+
+  /// Easing of the second half (new face, -90 to 0 degrees). The settle
+  /// that S0 and S3 saw after it is not modelled.
+  static const flipInCurve = WpMotionValue<Curve>(
+    Curves.easeOut,
+    name: 'flip.in_curve',
+    provenance: WpMotionProvenance.provisional,
+    source: 'assumption: simplest shape; the observed settle is not modelled',
+  );
+
+  /// `Matrix4` perspective entry (3, 2) for the flip, as in `WpTiltEffect`.
+  static const flipPerspective = WpMotionValue<double>(
+    -0.001,
+    name: 'flip.perspective',
+    provenance: WpMotionProvenance.provisional,
+    source: 'assumption: the WpTiltEffect default; S0 saw a trapezoid but '
+        'did not measure its depth',
+  );
+
+  /// The next cycle image slides up from the bottom, pushing the old one out.
+  static const cycleSlideDuration = WpMotionValue<Duration>(
+    Duration(milliseconds: 300),
+    name: 'cycle.slide_duration',
+    provenance: WpMotionProvenance.provisional,
+    source: 'assumption: spike S0 (#126, emulator) saw the slide finish in '
+        'under about 300 ms; not timing-qualified',
+  );
+
+  static const cycleSlideCurve = WpMotionValue<Curve>(
+    Curves.easeOut,
+    name: 'cycle.slide_curve',
+    provenance: WpMotionProvenance.provisional,
+    source: 'assumption: simplest shape; not observed',
   );
 
   // --- scheduler (#131) ---------------------------------------------------
@@ -112,6 +170,12 @@ abstract final class WpLiveTileMotion {
   static const all = <WpMotionValue<Object>>[
     reducedMotionCrossfade,
     cycleFrameBrightness,
+    flipDuration,
+    flipOutCurve,
+    flipInCurve,
+    flipPerspective,
+    cycleSlideDuration,
+    cycleSlideCurve,
     flipIntervalMedium,
     flipIntervalWide,
     cycleInterval,
