@@ -31,6 +31,19 @@ rounded to whole milliseconds (#69).
 A candidate replays `inputs.jsonl` and is sampled **at the reference's
 `t_ms` values**, so no clock alignment is needed.
 
+Tracked references (below) cannot see guest events, so they use one of two
+host-side origins instead:
+
+| origin | t = 0 is | used for | `inputs.jsonl` |
+|---|---|---|---|
+| `first_touch_down` | the guest's first pointer down | probe references with input | first `down` at 0 |
+| `scene_start` | the scene start | probe references without input | anything |
+| `injection` | the host's input injection time | tracked, input-driven (emulator) | first `down` at 0 |
+| `pixel_onset` | the first captured frame where motion is detected | tracked, passive or manual (shell-scheduled, Lumia) | usually empty |
+
+With `pixel_onset` only durations and curve shape are meaningful, never
+latency. A candidate copies the reference clock unchanged.
+
 ## Node ids
 
 A node id is `<instance>.<part>`, for example `wifi.thumb`. The mapping lives
@@ -84,9 +97,46 @@ reconstruction for a measurement:
 | `seeked` | native value from a paused, seeked storyboard the fixture owns (#70) | reference |
 | `analytic` | reconstructed from `spec.json` (duration and easing) plus an observed start time | reference |
 | `sampled` | Flutter value at the reference `t_ms` | candidate |
+| `tracked` | measured from captured frames by a tracker, with its reference uncertainty | tracked reference |
 
 Generated visual-state transitions cannot be seeked (#70), so template motion
 is always `measured`.
+
+## Tracked references and shell components
+
+Some controls live in the OS shell (Start tiles), where no in-app probe can
+run. Their references are measured from captured frames by a tracker
+(`producer.method: "tracked"` in `pack.json`; absent means `"probe"`). In a
+tracked pack, `tree.json` rest geometry is read from frames too, so the
+pack-level `method` is the marker that the whole pack is frame-derived. The
+tree format itself does not change; `native` may be omitted.
+
+A `tracked` motion row carries two extra fields, both required on tracked rows
+and rejected on every other source (even with value 0):
+
+| field | meaning |
+|---|---|
+| `uncertainty_ms` | the capture interval at that sample; the true sample time lies within `t_ms` ± this |
+| `uncertainty` | the true value lies within `value` ± this, in the row property's own unit (px for `x`, `y`, `width`, `height`, `translate_*`; degrees for `rotate`; plain numbers for `scale_*` and `opacity`) |
+
+`color` cannot be a tracked property: it has no scalar uncertainty.
+
+The uncertainty is **reference uncertainty**: how well the native value is
+known. It is carried on the reference so that a later diff can account for it.
+It never widens a tolerance: tolerances keep their meaning, and a component
+tolerance looser than the default without a reason is still
+`tolerance_weakened`. Today's diff ignores these fields.
+
+A component whose references are tracked declares `kind = "shell"` in its
+`component.toml` (default `"probe"`). A shell component needs no `fixture`
+probe, and `wpfidelity capture` refuses it. Its `map.json` keeps the same
+format; `native` names the shell element being tracked (for example the
+tile's position on Start), since there is no `x:Name`.
+
+No schema version bump: every addition is an optional field or a new enum
+value, so all version-1 packs stay valid unchanged, and a reader that predates
+them rejects a tracked pack at validation (unknown enum value or property)
+instead of misreading it.
 
 ## Validation rules beyond the JSON Schema
 
@@ -97,16 +147,27 @@ is always `measured`.
 - node ids are unique, and every motion row names a node in `tree.json`;
 - motion and input rows are sorted by `t_ms`;
 - with `first_touch_down`, the first `down` row is at `t_ms` 0;
+- with `injection`, the first `down` row is at `t_ms` 0 as well;
 - reference packs contain no `sampled` rows, and candidate packs only
   `sampled` rows;
-- a reference names its `platform`, `fixture` and `probe_version`, and a
-  candidate its `target`, `flutter` version and `font`.
+- a probe reference names its `platform`, `fixture` and `probe_version`, and a
+  candidate its `target`, `flutter` version and `font`;
+- tracked rows appear only in `method: "tracked"` packs and carry both
+  `uncertainty_ms` and `uncertainty`; no other row carries either; tracked
+  rows are not `color`;
+- a tracked pack names its `platform`, has no `probe_version`, lists
+  `frames.json`, holds no `measured` or `seeked` rows, and uses origin
+  `injection` or `pixel_onset`;
+- a probe reference does not use `injection` or `pixel_onset`, and only
+  reference packs name a `method`.
 
 Frames listed in `frames.json` but absent on disk produce a non-fatal
 `frames_unavailable` note. Frames ship in a release bundle (#73).
 
 ## Example
 
-`examples/toggle-switch/tiny_tap/` is a hand-written valid pack (regenerate
-with `examples/make_tiny.py`). `tests/test_pack.py` validates it and rejects
-twelve malformed variants.
+`examples/toggle-switch/tiny_tap/` is a hand-written valid pack, and
+`examples/live-tile/tiny_flip/` a hand-written tracked one with invented
+values (regenerate both with `examples/make_tiny.py`). `tests/test_pack.py`
+validates the first and rejects twelve malformed variants;
+`tests/test_tracked.py` does the same for the tracked rules.

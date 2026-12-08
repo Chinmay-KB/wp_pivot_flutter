@@ -1,0 +1,8 @@
+{"t_ms":0.0,"node":"tile.front","property":"height","value":196.0,"source":"tracked","uncertainty_ms":33.3,"uncertainty":1.0}
+{"t_ms":0.0,"node":"tile.front","property":"y","value":207.0,"source":"tracked","uncertainty_ms":33.3,"uncertainty":1.0}
+{"t_ms":33.3,"node":"tile.front","property":"height","value":150.2,"source":"tracked","uncertainty_ms":33.3,"uncertainty":1.0}
+{"t_ms":33.3,"node":"tile.front","property":"y","value":229.9,"source":"tracked","uncertainty_ms":33.3,"uncertainty":1.0}
+{"t_ms":66.7,"node":"tile.front","property":"height","value":80.5,"source":"tracked","uncertainty_ms":33.3,"uncertainty":1.0}
+{"t_ms":66.7,"node":"tile.front","property":"y","value":264.75,"source":"tracked","uncertainty_ms":33.3,"uncertainty":1.0}
+{"t_ms":100.0,"node":"tile.front","property":"height","value":12.0,"source":"tracked","uncertainty_ms":33.3,"uncertainty":1.0}
+{"t_ms":100.0,"node":"tile.front","property":"y","value":299.0,"source":"tracked","uncertainty_ms":33.3,"uncertainty":1.0}

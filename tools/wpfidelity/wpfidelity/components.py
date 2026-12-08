@@ -10,6 +10,11 @@ from . import config as config_mod
 from . import pack, tolerances
 from .errors import ToolError
 
+# probe: references come from an in-app native probe (fixture + FidelityProbe).
+# shell: the control lives in the OS shell (for example Start tiles), where no
+# probe can run; references are tracked from captured frames.
+KINDS = ('probe', 'shell')
+
 
 @dataclass
 class Component:
@@ -26,6 +31,10 @@ class Component:
     @property
     def spec_path(self) -> Path:
         return self.packs_dir / 'spec.json'
+
+    @property
+    def kind(self) -> str:
+        return self.meta.get('kind', 'probe')
 
     def native_to_part(self) -> dict[str, str]:
         return {p['native']: name for name, p in self.mapping['parts'].items()}
@@ -51,6 +60,9 @@ def load(component_id: str, cfg: config_mod.Config | None = None) -> Component:
     cfg = cfg or config_mod.load()
     directory = cfg.component_dir(component_id)
     meta = tomllib.loads((directory / 'component.toml').read_text(encoding='utf-8'))
+    if meta.get('kind', 'probe') not in KINDS:
+        raise ToolError('config_invalid', f'{directory / "component.toml"}: kind must be one of {list(KINDS)}',
+                        kind=meta.get('kind'))
     mapping = json.loads((directory / 'map.json').read_text(encoding='utf-8'))
     problems = pack.validate_map(mapping)
     if problems:

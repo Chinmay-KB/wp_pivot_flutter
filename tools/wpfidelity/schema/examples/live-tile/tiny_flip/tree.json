@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "nodes": [
+    {
+      "id": "tile.front",
+      "type": "Tile",
+      "bounds": [
+        24,
+        200,
+        210,
+        210
+      ],
+      "opacity": 1.0,
+      "background": "#FF1BA1E2"
+    }
+  ]
+}

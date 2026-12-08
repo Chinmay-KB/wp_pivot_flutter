@@ -77,9 +77,11 @@
         "origin": {
           "enum": [
             "first_touch_down",
-            "scene_start"
+            "scene_start",
+            "injection",
+            "pixel_onset"
           ],
-          "description": "first_touch_down: t=0 is the first pointer down; scene_start for scenarios with no input"
+          "description": "first_touch_down: t=0 is the first pointer down; scene_start for scenarios with no input; tracked references only: injection (host input injection time) or pixel_onset (first captured frame where motion is detected)"
         },
         "note": {
           "type": "string"
@@ -99,6 +101,13 @@
         },
         "tool_version": {
           "type": "string"
+        },
+        "method": {
+          "enum": [
+            "probe",
+            "tracked"
+          ],
+          "description": "reference only. probe (default when absent): read in-app by a native probe; tracked: tree and motion measured from captured frames"
         },
         "platform": {
           "type": "string"
@@ -152,7 +161,7 @@
           ]
         }
       },
-      "description": "Reference: platform, os, toolkit, fixture, hashes, probe_version. Candidate: target, flutter, renderer, chrome, font."
+      "description": "Reference: platform, os, toolkit, fixture, hashes, probe_version (method tracked: platform; fixture optional; no probe_version). Candidate: target, flutter, renderer, chrome, font."
     },
     "truncated": {
       "type": "boolean",

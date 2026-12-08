@@ -13,6 +13,9 @@ PACK_SCHEMA_VERSION = 1
 FLOAT_DECIMALS = 4
 REQUIRED_FILES = ('tree.json', 'motion.jsonl', 'inputs.jsonl')
 OPTIONAL_FILES = ('frames.json', 'platform.json', 'notes.md')
+# Clock origins a host can observe from captured frames; only tracked references use them.
+TRACKED_ORIGINS = ('injection', 'pixel_onset')
+UNCERTAINTY_FIELDS = ('uncertainty_ms', 'uncertainty')
 
 
 @dataclass
@@ -162,14 +165,30 @@ def validate(directory: Path) -> tuple[list[Problem], list[dict]]:
     if problems:
         return problems, notes
 
+    tracked = meta['producer'].get('method') == 'tracked'
+    origin = meta['clock']['origin']
     if meta['kind'] == 'reference':
-        for key in ('platform', 'fixture', 'probe_version'):
-            if key not in meta['producer']:
-                add('pack.json', f'$.producer.{key}', 'required for a reference pack')
+        if tracked:
+            if 'platform' not in meta['producer']:
+                add('pack.json', '$.producer.platform', 'required for a reference pack')
+            if 'probe_version' in meta['producer']:
+                add('pack.json', '$.producer.probe_version', 'a tracked pack has no probe')
+            if origin not in TRACKED_ORIGINS:
+                add('pack.json', '$.clock.origin', f'a tracked pack must use origin injection or pixel_onset, not {origin!r}')
+            if 'frames.json' not in meta['files']:
+                add('pack.json', '$.files', 'a tracked pack must list frames.json (the frames it was measured from)')
+        else:
+            for key in ('platform', 'fixture', 'probe_version'):
+                if key not in meta['producer']:
+                    add('pack.json', f'$.producer.{key}', 'required for a reference pack')
+            if origin in TRACKED_ORIGINS:
+                add('pack.json', '$.clock.origin', f'origin {origin!r} requires producer.method "tracked"')
     else:
         for key in ('target', 'flutter', 'font'):
             if key not in meta['producer']:
                 add('pack.json', f'$.producer.{key}', 'required for a candidate pack')
+        if 'method' in meta['producer']:
+            add('pack.json', '$.producer.method', 'only reference packs have a method')
     if directory.name != meta['scenario']:
         add('pack.json', '$.scenario', f'directory is {directory.name!r} but pack says {meta["scenario"]!r}')
 
@@ -220,6 +239,20 @@ def validate(directory: Path) -> tuple[list[Problem], list[dict]]:
             add('motion.jsonl', '$.source', 'reference packs cannot contain Flutter-sampled rows', line_no)
         if meta['kind'] == 'candidate' and row['source'] != 'sampled':
             add('motion.jsonl', '$.source', 'candidate rows must be source "sampled"', line_no)
+        if meta['kind'] == 'reference' and tracked and row['source'] in ('measured', 'seeked'):
+            add('motion.jsonl', '$.source', f'a tracked pack has no probe, so no {row["source"]!r} rows', line_no)
+        if row['source'] == 'tracked':
+            if not tracked:
+                add('motion.jsonl', '$.source', 'tracked rows need producer.method "tracked"', line_no)
+            for key in UNCERTAINTY_FIELDS:
+                if key not in row:
+                    add('motion.jsonl', f'$.{key}', 'required for a tracked row', line_no)
+            if row['property'] == 'color':
+                add('motion.jsonl', '$.property', 'tracked rows cannot be color (no scalar uncertainty)', line_no)
+        else:
+            for key in UNCERTAINTY_FIELDS:
+                if key in row:
+                    add('motion.jsonl', f'$.{key}', 'only tracked rows carry uncertainty', line_no)
         if row['property'] == 'color' and not (isinstance(row['value'], str) and len(row['value']) == 9):
             add('motion.jsonl', '$.value', 'color values must be #AARRGGBB', line_no)
         if row['property'] != 'color' and not isinstance(row['value'], (int, float)):
@@ -240,10 +273,10 @@ def validate(directory: Path) -> tuple[list[Problem], list[dict]]:
     times = [r.get('t_ms') for _, r in inputs]
     if any(isinstance(a, (int, float)) and isinstance(b, (int, float)) and b < a for a, b in zip(times, times[1:])):
         add('inputs.jsonl', '$.t_ms', 'rows must be sorted by t_ms')
-    if meta['clock']['origin'] == 'first_touch_down':
+    if origin in ('first_touch_down', 'injection'):
         downs = [(n, r) for n, r in inputs if r.get('event') == 'down']
         if not downs:
-            add('inputs.jsonl', '$', 'clock origin is first_touch_down but there is no down event')
+            add('inputs.jsonl', '$', f'clock origin is {origin} but there is no down event')
         elif downs[0][1].get('t_ms') != 0:
             add('inputs.jsonl', '$.t_ms', 'the first down event must be at t_ms 0 (clock origin)', downs[0][0])
 
