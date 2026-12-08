@@ -150,7 +150,7 @@ one question in a comment on its issue.
      host-to-guest clock offset and jitter. **No shell number is accepted
      before this gate passes.**
 - **Schema (W0c):**
-  - motion row `source: tracked`, with `uncertainty_ms` and `uncertainty_px`;
+  - motion row `source: tracked`, with `uncertainty_ms` and `uncertainty` (in the row's own unit), merged in #137;
   - per-scenario `t0` kind (`injection` or `pixel_onset`);
   - a `shell` component kind whose rest geometry also comes from frames;
   - a schema-version bump.
