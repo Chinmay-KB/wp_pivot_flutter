@@ -51,6 +51,16 @@ abstract class LiveTileTemplate {
 /// change, [progress] runs from 0 to 1 over the template's duration and the
 /// plane shows [fromFace] and [face] as the transition dictates. With
 /// [reducedMotion] every transition is a crossfade.
+///
+/// The widget tree has the same shape at rest and in every transition, and
+/// faces are keyed children of one `Stack`. So a face that stays on screen
+/// keeps its State (a decoded image, its own animation) when a motion starts
+/// and ends.
+///
+/// The [WpLiveTile.planeKey] widget is a `Transform`: a rotation during a
+/// flip, a vertical translation during a slide, identity otherwise. A slide
+/// is clipped to the tile. Whether the native flip paints past the tile's
+/// bounds is unknown; here it isn't clipped.
 class LiveTilePlane extends StatelessWidget {
   const LiveTilePlane({
     super.key,
@@ -71,83 +81,108 @@ class LiveTilePlane extends StatelessWidget {
   final Animation<double> progress;
   final bool reducedMotion;
 
-  Widget _face(BuildContext context, int index) => KeyedSubtree(
-        key: WpLiveTile.faceKey(index),
-        child: SizedBox.expand(child: template.buildFace(context, size, index)),
-      );
-
   @override
   Widget build(BuildContext context) {
-    final from = fromFace;
-    if (from == null) {
-      return Transform(
-        key: WpLiveTile.planeKey,
-        transform: Matrix4.identity(),
-        child: _face(context, face),
-      );
-    }
-    if (reducedMotion) {
-      return Stack(
-        key: WpLiveTile.planeKey,
-        fit: StackFit.expand,
-        children: <Widget>[
-          FadeTransition(
-            opacity: ReverseAnimation(progress),
-            child: _face(context, from),
-          ),
-          FadeTransition(opacity: progress, child: _face(context, face)),
-        ],
-      );
-    }
-    return AnimatedBuilder(
-      animation: progress,
-      builder: (context, _) => switch (template.transition) {
-        LiveTileTransition.flip => _flip(context, from, progress.value),
-        LiveTileTransition.slideUp => _slide(context, from, progress.value),
-      },
-    );
-  }
-
-  Widget _flip(BuildContext context, int from, double t) {
-    final firstHalf = t < 0.5;
-    final angle = firstHalf
-        ? WpLiveTileMotion.flipOutCurve.value.transform(t * 2) * math.pi / 2
-        : -(1 - WpLiveTileMotion.flipInCurve.value.transform(t * 2 - 1)) *
-            math.pi /
-            2;
-    return Transform(
-      key: WpLiveTile.planeKey,
-      alignment: Alignment.center,
-      transform: Matrix4.identity()
-        ..setEntry(3, 2, WpLiveTileMotion.flipPerspective.value)
-        ..rotateX(angle),
-      child: _face(context, firstHalf ? from : face),
-    );
-  }
-
-  Widget _slide(BuildContext context, int from, double t) {
-    final eased = WpLiveTileMotion.cycleSlideCurve.value.transform(t);
-    return ClipRect(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final height = constraints.maxHeight;
-          return Transform(
-            key: WpLiveTile.planeKey,
-            transform: Matrix4.translationValues(0, -eased * height, 0),
-            child: Stack(
-              fit: StackFit.expand,
-              clipBehavior: Clip.none,
-              children: <Widget>[
-                _face(context, from),
-                Transform(
-                  transform: Matrix4.translationValues(0, height, 0),
-                  child: _face(context, face),
-                ),
-              ],
-            ),
-          );
-        },
+    return LayoutBuilder(
+      builder: (context, constraints) => AnimatedBuilder(
+        animation: progress,
+        builder: (context, _) => _plane(context, constraints.maxHeight),
       ),
     );
   }
+
+  Widget _plane(BuildContext context, double height) {
+    final from = fromFace;
+    final t = progress.value;
+    var plane = Matrix4.identity();
+    var clip = false;
+    final List<_Slot> slots;
+    if (from == null) {
+      slots = [_Slot(face)];
+    } else if (reducedMotion) {
+      slots = [_Slot(from, opacity: 1 - t), _Slot(face, opacity: t)];
+    } else {
+      switch (template.transition) {
+        case LiveTileTransition.flip:
+          final firstHalf = t < 0.5;
+          final angle = firstHalf
+              ? WpLiveTileMotion.flipOutCurve.value.transform(t * 2) *
+                  math.pi /
+                  2
+              : -(1 - WpLiveTileMotion.flipInCurve.value.transform(t * 2 - 1)) *
+                  math.pi /
+                  2;
+          plane = Matrix4.identity()
+            ..setEntry(3, 2, WpLiveTileMotion.flipPerspective.value)
+            ..rotateX(angle);
+          slots = [_Slot(firstHalf ? from : face)];
+        case LiveTileTransition.slideUp:
+          final eased = WpLiveTileMotion.cycleSlideCurve.value.transform(t);
+          plane = Matrix4.translationValues(0, -eased * height, 0);
+          clip = true;
+          slots = [_Slot(from), _Slot(face, dy: height)];
+      }
+    }
+    return ClipRect(
+      clipBehavior: clip ? Clip.hardEdge : Clip.none,
+      child: Transform(
+        key: WpLiveTile.planeKey,
+        alignment: Alignment.center,
+        transform: plane,
+        child: Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: <Widget>[
+            for (final slot in slots)
+              // The slot key keeps a face's element across rest and motion;
+              // faceKey sits inside the slot's offset, so a face's measured
+              // rect is where it is drawn.
+              KeyedSubtree(
+                key: ValueKey<int>(slot.index),
+                child: Transform(
+                  transform: Matrix4.translationValues(0, slot.dy, 0),
+                  child: Opacity(
+                    opacity: slot.opacity,
+                    child: SizedBox.expand(
+                      key: WpLiveTile.faceKey(slot.index),
+                      child: _FaceContent(
+                        template: template,
+                        size: size,
+                        index: slot.index,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Slot {
+  const _Slot(this.index, {this.dy = 0, this.opacity = 1});
+
+  final int index;
+  final double dy;
+  final double opacity;
+}
+
+/// One face's content. A widget of its own so that a motion frame, which
+/// only moves the slots, doesn't rebuild the face.
+class _FaceContent extends StatelessWidget {
+  const _FaceContent({
+    required this.template,
+    required this.size,
+    required this.index,
+  });
+
+  final LiveTileTemplate template;
+  final WpTileSize size;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) =>
+      template.buildFace(context, size, index);
 }

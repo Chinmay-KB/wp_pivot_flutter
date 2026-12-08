@@ -8,6 +8,7 @@ import 'package:wp_pivot_flutter/src/live_tile/content.dart';
 import 'package:wp_pivot_flutter/src/live_tile/controller.dart';
 import 'package:wp_pivot_flutter/src/live_tile/live_tile.dart';
 import 'package:wp_pivot_flutter/src/live_tile/motion_constants.dart';
+import 'package:wp_pivot_flutter/src/live_tile/scheduler.dart';
 import 'package:wp_pivot_flutter/src/live_tile/tile_size.dart';
 import 'package:wp_pivot_flutter/src/wp_tile.dart';
 import 'package:wp_pivot_flutter/src/wp_tilt_effect.dart';
@@ -194,7 +195,10 @@ void main() {
     await tester.pump();
     await tester.pump(WpLiveTileMotion.reducedMotionCrossfade.value * 0.5);
     expect(_mountedFaces(tester), [0, 1]);
-    expect(find.byType(FadeTransition), findsNWidgets(2));
+    double opacity(int face) => tester
+        .widget<Opacity>(find.ancestor(of: find.byKey(WpLiveTile.faceKey(face)), matching: find.byType(Opacity)))
+        .opacity;
+    expect((opacity(0), opacity(1)), (0.5, 0.5));
     await tester.pump(WpLiveTileMotion.reducedMotionCrossfade.value * 0.5);
     await tester.pump(const Duration(milliseconds: 1));
     expect(done, isTrue);
@@ -283,4 +287,129 @@ void main() {
     expect((data.label, data.hasAction(SemanticsAction.tap)), ('Photos', true));
     semantics.dispose();
   });
+
+  testWidgets('jumpTo after deferred content clamps to the new face count', (tester) async {
+    final c = WpLiveTileController();
+    Widget tile(WpLiveTileContent content) =>
+        _host(WpLiveTile(size: WpTileSize.wide, content: content, controller: c), size: WpTileSize.wide);
+    await tester.pumpWidget(tile(WpCycleTileContent(frames: [_red, _green, _blue])));
+    c.advance();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpWidget(tile(WpCycleTileContent(frames: [_blue])));
+    c.jumpTo(2);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect((c.faceIndex, c.faceCount, c.isAnimating), (0, 1, false));
+    expect(_mountedFaces(tester), [0]);
+  });
+
+  testWidgets('jumpTo the face already at rest does not notify', (tester) async {
+    final c = WpLiveTileController();
+    await tester.pumpWidget(_host(WpLiveTile(size: WpTileSize.medium, content: _flip, controller: c)));
+    var notified = 0;
+    c.addListener(() => notified++);
+    c.jumpTo(0);
+    expect(notified, 0);
+    c.jumpTo(1);
+    expect(notified, 1);
+  });
+
+  testWidgets('a face that stays on screen keeps its State through a motion', (tester) async {
+    final c = WpLiveTileController();
+    final counts = <int, int>{};
+    WpTileFaceBuilder counted(int id) => (context, size) => _Counted(id: id, counts: counts);
+    final content = WpCycleTileContent(frames: [counted(0), counted(1)]);
+    await tester.pumpWidget(_host(WpLiveTile(size: WpTileSize.medium, content: content, controller: c)));
+    c.advance();
+    await tester.pumpAndSettle();
+    expect(counts, {0: 1, 1: 1}, reason: 'face 0 kept from rest into the slide; face 1 from the slide into rest');
+
+    final flip = WpFlipTileContent(front: counted(2), back: counted(3));
+    await tester.pumpWidget(_host(WpLiveTile(size: WpTileSize.medium, content: flip, controller: c)));
+    c.jumpTo(0);
+    await tester.pump();
+    final before = Map.of(counts);
+    c.advance();
+    await tester.pump();
+    await tester.pump(_flipDuration * 0.25);
+    expect(counts[2], before[2], reason: 'the front keeps its State into the first half');
+    await tester.pumpAndSettle();
+    expect(counts[3], (before[3] ?? 0) + 1, reason: 'the back mounts once, at the midpoint');
+  });
+
+  group('as a schedule entry', () {
+    WpLiveTileScheduleEntry entry(WidgetTester tester) =>
+        tester.state(find.byType(WpLiveTile)) as WpLiveTileScheduleEntry;
+
+    testWidgets('can advance only at rest, with faces, unmuted', (tester) async {
+      Widget tile(WpLiveTileContent content, {WpTileSize size = WpTileSize.medium, bool tickers = true}) =>
+          _host(WpLiveTile(size: size, content: content, scheduled: false), size: size, tickers: tickers);
+      await tester.pumpWidget(tile(_flip));
+      expect(entry(tester).canAdvance, isTrue);
+      var done = false;
+      entry(tester).advance().then((_) => done = true);
+      await tester.pump();
+      expect(entry(tester).canAdvance, isFalse, reason: 'mid-motion');
+      await tester.pumpAndSettle();
+      expect((done, entry(tester).canAdvance), (true, true));
+
+      await tester.pumpWidget(tile(_flip, size: WpTileSize.small));
+      expect(entry(tester).canAdvance, isFalse, reason: 'small');
+      await tester.pumpWidget(tile(WpFlipTileContent(front: _red)));
+      expect(entry(tester).canAdvance, isFalse, reason: 'one face');
+      await tester.pumpWidget(tile(_flip, tickers: false));
+      expect(entry(tester).canAdvance, isFalse, reason: 'muted');
+    });
+
+    testWidgets('cannot advance when scrolled out of its viewport', (tester) async {
+      final scroll = ScrollController();
+      await tester.pumpWidget(Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 210,
+            height: 300,
+            child: SingleChildScrollView(
+              controller: scroll,
+              child: Column(children: [
+                SizedBox.square(
+                    dimension: 210,
+                    child: WpLiveTile(size: WpTileSize.medium, content: _flip, scheduled: false)),
+                const SizedBox(height: 1000),
+              ]),
+            ),
+          ),
+        ),
+      ));
+      expect(entry(tester).canAdvance, isTrue);
+      scroll.jumpTo(300);
+      await tester.pump();
+      expect(entry(tester).canAdvance, isFalse);
+      scroll.jumpTo(100);
+      await tester.pump();
+      expect(entry(tester).canAdvance, isTrue, reason: 'partly visible');
+    });
+  });
+}
+
+class _Counted extends StatefulWidget {
+  const _Counted({required this.id, required this.counts});
+
+  final int id;
+  final Map<int, int> counts;
+
+  @override
+  State<_Counted> createState() => _CountedState();
+}
+
+class _CountedState extends State<_Counted> {
+  @override
+  void initState() {
+    super.initState();
+    widget.counts[widget.id] = (widget.counts[widget.id] ?? 0) + 1;
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
 }

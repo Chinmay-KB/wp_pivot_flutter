@@ -252,8 +252,13 @@ class _WpLiveTileState extends State<WpLiveTile>
   @override
   void jumpTo(int index) {
     assert(index >= 0 && index < faceCount, 'Face $index of $faceCount.');
+    final wasAnimating = _done != null;
     _settle();
-    if (index != _face) setState(() => _face = index);
+    // Settling can apply content deferred during the motion, with fewer
+    // faces than [index] was checked against.
+    final target = _clamp(index);
+    if (target == _face && !wasAnimating) return;
+    if (target != _face) setState(() => _face = target);
     widget.controller?.notifyFromTile();
   }
 
