@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 
 import 'live_tile/motion_constants.dart';
 import 'live_tile/tile_size.dart';
@@ -64,45 +66,52 @@ class WpTilePlacement {
 /// **Animated placement (#132).** When a keyed placement ([WpTilePlacement.key])
 /// changes row, column or span between builds, its tile moves there instead
 /// of jumping, over `WpLiveTileMotion.editPlacementDuration` with
-/// `editPlacementCurve` (fitted from one native row collapse,
-/// `resize_people_medium_r03`). A span change tweens too, although natively
-/// the resized tile changed size faster than its neighbours moved (83 % of
-/// the way at the first frame after the tap; same trial). New keys appear
-/// in place (S0 reports no tile-specific arrival after a pin; not verified),
-/// removed keys
-/// disappear, and unkeyed placements never move. With reduced motion, tiles
-/// jump. At rest the layout is exactly the static one.
+/// `editPlacementCurve` (fitted from a native row collapse and three drops).
+/// A tile whose span changes in place (a resize) moves faster, over
+/// `editResizeDuration` (fitted from four native resizes). New keys appear in
+/// place (S0 reports no tile-specific arrival after a pin; not verified),
+/// removed keys disappear, and unkeyed placements never move. With reduced
+/// motion, tiles jump. At rest the layout is exactly the static one.
 ///
 /// **Edit mode (#132).** Below a `WpStartEditScope`, while its controller is
-/// editing:
+/// editing (all values fitted from WP8.1 emulator trials, study
+/// `start-screen-interactions-02`; see `WpLiveTileMotion`):
+/// - every tile position, the lifted tile's included, scales by
+///   `editPlaneScale` (0.9) about `editPlanePivot`, the centre of the nearest
+///   scroll viewport (or of the grid when there is none), over
+///   `editLiftDuration`. That the pivot follows the viewport when Start is
+///   scrolled is an assumption: every trial is at scroll offset 0;
 /// - the lifted tile ([WpStartEditController.selected]) is drawn above the
 ///   others (only when every placement is keyed, since reordering would
-///   lose unkeyed tiles' state) and stays at `editLiftedScale` (1.0); the
-///   other keyed tiles recede to `editRecededScale` (0.833) and
-///   `editRecededOpacity` (0.6), both fitted from WP8.1 emulator trials
-///   `edit_entry_phone_r01`-`r03`. Not reproduced, though observed in those
-///   trials: tile positions (the lifted tile's too) scale by about 0.9
-///   around roughly (220, 415) of the 480x800 screen, so the lifted Phone
-///   settles about 11 px right and 24 px down; receded tiles then float,
-///   drifting 2-11 px over 1-1.5 s; and the lifted tile pops to about 1.04
-///   during entry;
+///   lose unkeyed tiles' state), stays at `editLiftedScale` (1.0) and plays
+///   `editLiftPop` after entry. The other tiles, unkeyed ones included,
+///   recede to `editRecededScale` (0.833) and `editRecededOpacity` (0.6);
+/// - receded keyed tiles float: each oscillates along one line
+///   (`editFloatAmplitude`, `editFloatPeriod`) at a phase derived from its
+///   key. The float runs for as long as edit mode does, so
+///   `WidgetTester.pumpAndSettle` doesn't settle in edit mode; it is off
+///   with reduced motion;
 /// - tiles don't receive pointer events, so taps don't launch; the edit
 ///   affordances of `WpTile` (unpin and resize) still work;
 /// - a hold on a tile lifts it, and moving while still holding drags it;
 /// - outside edit mode, when a hold on a tile makes the caller call
 ///   `WpStartEditController.enter` for it (from `WpTile.onLongPress`),
 ///   moving while still holding drags it: hold-then-drag in one gesture (S5);
-/// - a drag starts once the pointer moves beyond the touch slop; on release,
-///   the tile's nearest cell, clamped into the grid (`wpStartReflow` throws
-///   for a move outside it), goes to `WpStartEditScope.onChange` as a
+/// - the dragged tile follows the finger one to one (as natively); a drag
+///   starts once the pointer moves beyond the touch slop; on release, the
+///   tile's nearest cell, clamped into the grid (`wpStartReflow` throws for a
+///   move outside it), goes to `WpStartEditScope.onChange` as a
 ///   `WpStartMove` unless it is the tile's own cell, and the tile settles
 ///   into its placement.
 ///
-/// Keyed tiles keep their state through edit mode and moves, so live tiles keep
-/// animating (S5). Natively, other tiles make room during a drag, before
-/// release (`live_reorder_phone_to_people_r01`-`r03`); that is not
-/// implemented, and neither are leaving edit mode by tap or the drag's
-/// auto-scroll at the edges, which no capture shows yet (#127).
+/// Keyed tiles keep their state through edit mode and moves, so live tiles
+/// keep animating (S5). Other tiles move only when the caller applies the
+/// drop, which matches `live_reorder_phone_to_people_r01`-`r03`: there the
+/// displaced tile started moving within one frame after release. Those
+/// trials held over the target for only about 75 ms, so whether a longer
+/// hover makes room before release is unobserved, and it isn't implemented.
+/// Neither are leaving edit mode by tap or the drag's auto-scroll at the
+/// edges, which no capture shows yet (#127).
 class WpTileGrid extends StatefulWidget {
   const WpTileGrid({
     super.key,
@@ -195,6 +204,33 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
   final Map<LocalKey, _Motion> _motions = {};
   WpStartEditController? _edit;
 
+  // Edit mode: [_lift] runs 0 -> 1 on entry and back on exit; [_select]
+  // runs 0 -> 1 when the lifted tile changes from [_liftedBefore] to
+  // [_lifted]; [_pop] plays editLiftPop after entry; [_floatTime] is the
+  // time since entry, for the float.
+  late final AnimationController _lift = AnimationController(
+    vsync: this,
+    duration: WpLiveTileMotion.editLiftDuration.value,
+  )..addStatusListener(_liftStatus);
+  late final AnimationController _select = AnimationController(
+    vsync: this,
+    duration: WpLiveTileMotion.editLiftDuration.value,
+    value: 1,
+  );
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: Duration(
+        milliseconds: WpLiveTileMotion.editLiftPop.value.last.$1),
+    value: 1,
+  );
+  final ValueNotifier<Duration> _floatTime = ValueNotifier(Duration.zero);
+  late final Listenable _tileMotion =
+      Listenable.merge([_lift, _select, _pop, _floatTime]);
+  Ticker? _floatTicker;
+  bool _editing = false;
+  LocalKey? _lifted;
+  LocalKey? _liftedBefore;
+
   // The pointer held on a tile, and the drag it may become.
   int? _pointer;
   LocalKey? _pointerTile;
@@ -216,7 +252,63 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
       _edit = edit?..addListener(_editChanged);
       _resetPointer(rebuild: false);
     }
+    _syncEdit();
+    if (_reduceMotion) _stopFloat();
   }
+
+  /// Follows the controller's editing state and lifted tile.
+  void _syncEdit() {
+    final edit = _edit;
+    final editing = edit?.isEditing ?? false;
+    final lifted = editing ? edit!.selected : null;
+    final jump = _reduceMotion;
+    if (editing != _editing) {
+      _editing = editing;
+      if (editing) {
+        _liftedBefore = null;
+        _lifted = lifted;
+        _select.value = 1;
+        if (jump) {
+          _lift.value = 1;
+          _pop.value = 1;
+        } else {
+          _lift.forward();
+          _pop.forward(from: 0);
+          _startFloat();
+        }
+      } else {
+        _pop.value = 1;
+        jump ? _lift.value = 0 : _lift.reverse();
+      }
+    } else if (editing && lifted != _lifted) {
+      _liftedBefore = _lifted;
+      _lifted = lifted;
+      jump ? _select.value = 1 : _select.forward(from: 0);
+    }
+  }
+
+  void _liftStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed) _stopFloat();
+  }
+
+  void _startFloat() {
+    final ticker = _floatTicker ??=
+        createTicker((elapsed) => _floatTime.value = elapsed);
+    if (!ticker.isActive) ticker.start();
+  }
+
+  void _stopFloat() {
+    _floatTicker?.stop();
+    _floatTime.value = Duration.zero;
+  }
+
+  /// The edit-mode progress, eased: 0 at rest, 1 in edit mode.
+  double get _editProgress =>
+      WpLiveTileMotion.editLiftCurve.value.transform(_lift.value);
+
+  /// How much the whole grid is scaled about the pivot.
+  double get _planeScale =>
+      1 - _editProgress * (1 - WpLiveTileMotion.editPlaneScale.value);
 
   @override
   void didUpdateWidget(covariant WpTileGrid oldWidget) {
@@ -232,10 +324,24 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
       keys.add(key);
       final target = _CellRect.of(placement);
       final motion = _motions[key];
-      final from = motion?.current ?? old[key];
+      final before = old[key];
+      final from = motion?.current ?? before;
       if (from == null || (motion == null && from == target)) continue;
       if (motion != null && motion.to == target) continue;
-      _moveTo(key, from, target);
+      // A resize keeps the top-left cell and changes the span.
+      final resize = before != null &&
+          before.row == target.row &&
+          before.column == target.column &&
+          (before.rowSpan != target.rowSpan ||
+              before.columnSpan != target.columnSpan);
+      _moveTo(
+        key,
+        from,
+        target,
+        duration: resize
+            ? WpLiveTileMotion.editResizeDuration.value
+            : WpLiveTileMotion.editPlacementDuration.value,
+      );
     }
     for (final key in _motions.keys.toList()) {
       if (!keys.contains(key)) _motions.remove(key)!.controller.dispose();
@@ -244,7 +350,13 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
 
   /// Moves [key]'s tile from [from] to [to], or settles it when motion is
   /// reduced.
-  void _moveTo(LocalKey key, _CellRect from, _CellRect to) {
+  void _moveTo(
+    LocalKey key,
+    _CellRect from,
+    _CellRect to, {
+    Duration? duration,
+  }) {
+    duration ??= WpLiveTileMotion.editPlacementDuration.value;
     if (_reduceMotion || from == to) {
       _motions.remove(key)?.controller.dispose();
       return;
@@ -254,13 +366,12 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
       motion
         ..from = from
         ..to = to;
-      motion.controller.forward(from: 0);
+      motion.controller
+        ..duration = duration
+        ..forward(from: 0);
       return;
     }
-    final controller = AnimationController(
-      vsync: this,
-      duration: WpLiveTileMotion.editPlacementDuration.value,
-    );
+    final controller = AnimationController(vsync: this, duration: duration);
     controller
       ..addListener(() => setState(() {}))
       ..addStatusListener((status) {
@@ -279,6 +390,11 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     for (final motion in _motions.values) {
       motion.controller.dispose();
     }
+    _floatTicker?.dispose();
+    _lift.dispose();
+    _select.dispose();
+    _pop.dispose();
+    _floatTime.dispose();
     super.dispose();
   }
 
@@ -287,6 +403,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
   /// Arms a drag when the caller lifts the tile under a held pointer: the
   /// hold-then-drag path outside edit mode.
   void _editChanged() {
+    _syncEdit();
     final edit = _edit!;
     if (_pointer != null &&
         !_armed &&
@@ -367,8 +484,11 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     final placement = _placementOf(key);
     if (placement == null || _pitch == 0) return null;
     final rest = _motions[key]?.current ?? _CellRect.of(placement);
+    // The tile followed the finger on screen; in the scaled grid that is
+    // the offset divided by the grid's scale.
+    final pitch = _pitch * _planeScale;
     final dropped =
-        rest.translate(_dragOffset.dy / _pitch, _dragOffset.dx / _pitch);
+        rest.translate(_dragOffset.dy / pitch, _dragOffset.dx / pitch);
     _dragOffset = Offset.zero;
     _moveTo(key, dropped, _CellRect.of(placement));
     setState(() {});
@@ -403,7 +523,6 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     final edit = _edit;
     final editing = edit?.isEditing ?? false;
     final lifted = editing ? edit!.selected : null;
-    final reduceMotion = _reduceMotion;
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = widget.columns;
@@ -444,21 +563,33 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
                 for (final placement in widget.placements)
                   if (placement.key == raised) placement,
               ];
+        final stack = Stack(
+          clipBehavior: widget.clipBehavior,
+          children: <Widget>[
+            for (final placement in ordered)
+              _positioned(
+                placement,
+                scale: scale,
+                editing: editing,
+              ),
+          ],
+        );
         final grid = SizedBox(
           width: width,
           height: height,
-          child: Stack(
-            clipBehavior: widget.clipBehavior,
-            children: <Widget>[
-              for (final placement in ordered)
-                _positioned(
-                  placement,
-                  scale: scale,
-                  editing: editing,
-                  lifted: lifted,
-                  reduceMotion: reduceMotion,
-                ),
-            ],
+          // Below any scroll view of the grid's own, so the plane can follow
+          // its viewport.
+          child: Builder(
+            builder: (context) => AnimatedBuilder(
+              animation: _lift,
+              builder: (context, child) => _EditPlane(
+                scale: _planeScale,
+                pivot: WpLiveTileMotion.editPlanePivot.value,
+                position: Scrollable.maybeOf(context)?.position,
+                child: child!,
+              ),
+              child: stack,
+            ),
           ),
         );
         if (!widget.scrollable) return grid;
@@ -475,24 +606,12 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     WpTilePlacement placement, {
     required double scale,
     required bool editing,
-    required LocalKey? lifted,
-    required bool reduceMotion,
   }) {
     final key = placement.key;
     final rect = (key == null ? null : _motions[key]?.current) ??
         _CellRect.of(placement);
     final cell = widget.referenceCellSize;
     final gutter = widget.referenceGutter;
-    final tileScale = !editing || key == null
-        ? 1.0
-        : key == lifted
-            ? WpLiveTileMotion.editLiftedScale.value
-            : WpLiveTileMotion.editRecededScale.value;
-    final tileOpacity = editing && key != null && key != lifted
-        ? WpLiveTileMotion.editRecededOpacity.value
-        : 1.0;
-    final liftDuration =
-        reduceMotion ? Duration.zero : WpLiveTileMotion.editLiftDuration.value;
     final dragged = key != null && key == _pointerTile && _armed;
     final grabs = editing && key != null;
     // Every placement gets the same wrappers in and out of edit mode, so
@@ -525,21 +644,58 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
               : null,
           child: IgnorePointer(
             ignoring: grabs,
-            child: Transform.translate(
-              offset: dragged ? _dragOffset : Offset.zero,
-              child: AnimatedScale(
-                scale: tileScale,
-                duration: liftDuration,
-                // At 1.0 (always, outside edit mode) this adds no layer.
-                child: AnimatedOpacity(
-                  opacity: tileOpacity,
-                  duration: liftDuration,
-                  child: placement.child,
-                ),
-              ),
+            child: AnimatedBuilder(
+              animation: _tileMotion,
+              builder: (context, child) =>
+                  _tileTransform(key, dragged: dragged, scale: scale, child: child!),
+              child: placement.child,
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// The tile's own scale, offset and opacity in edit mode. At rest it is
+  /// the identity, which adds no layer.
+  Widget _tileTransform(
+    LocalKey? key, {
+    required bool dragged,
+    required double scale,
+    required Widget child,
+  }) {
+    final progress = _editProgress;
+    final plane = _planeScale;
+    final select =
+        WpLiveTileMotion.editLiftCurve.value.transform(_select.value);
+    final lifted = key == null
+        ? 0.0
+        : key == _lifted
+            ? select
+            : key == _liftedBefore
+                ? 1 - select
+                : 0.0;
+    final recede = progress * (1 - lifted);
+    final size =
+        1 - recede * (1 - WpLiveTileMotion.editRecededScale.value);
+    final opacity =
+        1 - recede * (1 - WpLiveTileMotion.editRecededOpacity.value);
+    final pop = key != null && key == _lifted ? _popScale(_pop.value) : 1.0;
+    var offset = dragged ? _dragOffset : Offset.zero;
+    if (key != null && recede > 0 && _floatTime.value > Duration.zero) {
+      offset += _floatOffset(key, _floatTime.value) * (scale * recede);
+    }
+    // Inside the scaled grid: divide by its scale to get screen units.
+    final tileScale = size * pop / plane;
+    offset = offset / plane;
+    final transform = Matrix4.diagonal3Values(tileScale, tileScale, 1)
+      ..setTranslationRaw(offset.dx, offset.dy, 0);
+    return _TileOpacity(
+      opacity: opacity,
+      child: Transform(
+        transform: transform,
+        alignment: Alignment.center,
+        child: child,
       ),
     );
   }
@@ -568,5 +724,216 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
       }
     }
     return true;
+  }
+}
+
+/// The lifted tile's [WpLiveTileMotion.editLiftPop] scale at [progress]
+/// (0 to 1) of its keyframes, interpolated linearly.
+double _popScale(double progress) {
+  final frames = WpLiveTileMotion.editLiftPop.value;
+  final ms = progress * frames.last.$1;
+  for (var i = 1; i < frames.length; i++) {
+    final (t1, s1) = frames[i];
+    if (ms <= t1) {
+      final (t0, s0) = frames[i - 1];
+      return s0 + (s1 - s0) * ((ms - t0) / (t1 - t0));
+    }
+  }
+  return frames.last.$2;
+}
+
+/// A receded tile's float offset in reference pixels at [time] since edit
+/// mode began: a sine along one line, at a phase derived from [key] (the
+/// per-tile phase is not fitted; FNV-1a of the key's description keeps it
+/// the same from run to run).
+Offset _floatOffset(LocalKey key, Duration time) {
+  var hash = 0x811c9dc5;
+  for (final unit in key.toString().codeUnits) {
+    hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+  }
+  final phase = hash / 0x100000000 * 2 * math.pi;
+  final period = WpLiveTileMotion.editFloatPeriod.value.inMicroseconds;
+  final wave =
+      math.sin(2 * math.pi * time.inMicroseconds / period + phase);
+  final (ax, ay) = WpLiveTileMotion.editFloatAmplitude.value;
+  return Offset(ax * wave, ay * wave);
+}
+
+/// Scales the grid by [scale] about [pivot], a fraction of the nearest
+/// scroll viewport (or of the grid when there is none). At 1 it paints its
+/// child directly.
+class _EditPlane extends SingleChildRenderObjectWidget {
+  const _EditPlane({
+    required this.scale,
+    required this.pivot,
+    required this.position,
+    required super.child,
+  });
+
+  final double scale;
+  final (double, double) pivot;
+  final ScrollPosition? position;
+
+  @override
+  _RenderEditPlane createRenderObject(BuildContext context) =>
+      _RenderEditPlane(scale, pivot, position);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderEditPlane renderObject) {
+    renderObject
+      ..scale = scale
+      ..pivot = pivot
+      ..position = position;
+  }
+}
+
+class _RenderEditPlane extends RenderProxyBox {
+  _RenderEditPlane(this._scale, this._pivot, this._position);
+
+  double _scale;
+  set scale(double value) {
+    if (value == _scale) return;
+    _scale = value;
+    markNeedsPaint();
+  }
+
+  (double, double) _pivot;
+  set pivot((double, double) value) {
+    if (value == _pivot) return;
+    _pivot = value;
+    markNeedsPaint();
+  }
+
+  // Scrolling moves the viewport's centre over the grid.
+  ScrollPosition? _position;
+  set position(ScrollPosition? value) {
+    if (value == _position) return;
+    if (attached) {
+      _position?.removeListener(markNeedsPaint);
+      value?.addListener(markNeedsPaint);
+    }
+    _position = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _position?.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _position?.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  Offset get _pivotOffset {
+    final Object? viewport = RenderAbstractViewport.maybeOf(this);
+    if (viewport is RenderBox && viewport.hasSize) {
+      final inverse = Matrix4.tryInvert(getTransformTo(viewport));
+      if (inverse != null) {
+        return MatrixUtils.transformPoint(
+          inverse,
+          Offset(viewport.size.width * _pivot.$1,
+              viewport.size.height * _pivot.$2),
+        );
+      }
+    }
+    return Offset(size.width * _pivot.$1, size.height * _pivot.$2);
+  }
+
+  Matrix4? get _transform {
+    if (_scale == 1) return null;
+    final pivot = _pivotOffset;
+    return Matrix4.diagonal3Values(_scale, _scale, 1)
+      ..setTranslationRaw(pivot.dx * (1 - _scale), pivot.dy * (1 - _scale), 0);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final transform = _transform;
+    if (transform == null || child == null) {
+      layer = null;
+      super.paint(context, offset);
+      return;
+    }
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      transform,
+      super.paint,
+      oldLayer: layer is TransformLayer ? layer as TransformLayer? : null,
+    );
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final transform = _transform;
+    if (transform == null) {
+      return super.hitTestChildren(result, position: position);
+    }
+    return result.addWithPaintTransform(
+      transform: transform,
+      position: position,
+      hitTest: (result, position) =>
+          super.hitTestChildren(result, position: position),
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final plane = _transform;
+    if (plane != null) transform.multiply(plane);
+  }
+}
+
+/// Like [Opacity], but at full opacity it paints its child directly, with no
+/// layer; [RenderOpacity] always composites.
+class _TileOpacity extends SingleChildRenderObjectWidget {
+  const _TileOpacity({required this.opacity, required super.child});
+
+  final double opacity;
+
+  @override
+  _RenderTileOpacity createRenderObject(BuildContext context) =>
+      _RenderTileOpacity(opacity);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderTileOpacity renderObject) {
+    renderObject.opacity = opacity;
+  }
+}
+
+class _RenderTileOpacity extends RenderProxyBox {
+  _RenderTileOpacity(this._opacity);
+
+  double _opacity;
+  double get opacity => _opacity;
+  set opacity(double value) {
+    if (value == _opacity) return;
+    final composited = _opacity < 1;
+    _opacity = value;
+    if (composited != (value < 1)) markNeedsCompositingBitsUpdate();
+    markNeedsPaint();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => child != null && _opacity < 1;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null) return;
+    if (_opacity >= 1) {
+      layer = null;
+      context.paintChild(child!, offset);
+      return;
+    }
+    layer = context.pushOpacity(
+      offset,
+      Color.getAlphaFromOpacity(_opacity),
+      super.paint,
+      oldLayer: layer as OpacityLayer?,
+    );
   }
 }

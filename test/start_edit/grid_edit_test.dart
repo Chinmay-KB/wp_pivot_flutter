@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,7 +50,40 @@ WpTilePlacement _p(String id, int row, int column, {WpTileSize size = WpTileSize
       child: child ?? _Counter(id),
     );
 
+late DateTime entered;
+
+/// The edit-mode opacity the grid gives tile [id] (read from its render
+/// object, which is private to the grid).
+double _opacityOf(WidgetTester tester, String id) {
+  RenderObject? node = tester.renderObject(find.byKey(ValueKey('box-$id')));
+  while (node != null && node.runtimeType.toString() != '_RenderTileOpacity') {
+    node = node.parent;
+  }
+  return (node! as dynamic).opacity as double;
+}
+
+/// A tile's centre at rest in the native test layout (row 0 at y = 56).
+Offset _restCentre(String id) => switch (id) {
+      'calendar' => const Offset(129, 56 + 444 + 105),
+      _ => throw ArgumentError(id),
+    };
+
 Rect _rect(WidgetTester tester, String id) => tester.getRect(find.byKey(ValueKey('box-$id')));
+
+/// Where edit mode puts a point of the grid that sits at [p] at rest: scaled
+/// by 0.9 about the viewport's centre. The default test surface is 800x600,
+/// so the hosts' 480x800 box is 480x600 there.
+Offset _plane(Offset p, {Size viewport = const Size(480, 600)}) => Offset(
+    viewport.width / 2 + 0.9 * (p.dx - viewport.width / 2),
+    viewport.height / 2 + 0.9 * (p.dy - viewport.height / 2));
+
+/// Lets edit-mode animations finish. The float never settles, so
+/// `pumpAndSettle` can't be used while editing.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
 
 /// Placements from reflow slots, so tests drive the grid like a caller.
 List<WpTilePlacement> _fromSlots(List<WpStartSlot> slots, Widget Function(LocalKey) child) => [
@@ -154,14 +189,12 @@ void main() {
       await tester.pumpWidget(scoped(placements));
       expect(_rect(tester, 'b').width, 210);
       controller.enter(const ValueKey('a'));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(_rect(tester, 'a').width, closeTo(210 * WpLiveTileMotion.editLiftedScale.value, 0.01));
       expect(_rect(tester, 'b').width, closeTo(210 * WpLiveTileMotion.editRecededScale.value, 0.01));
       // Measured (edit_entry_phone_r01-r03): 210 -> 175 px at 0.6 opacity.
       expect(_rect(tester, 'b').width, closeTo(175, 0.5));
-      double opacityOf(String id) => tester
-          .widget<AnimatedOpacity>(find.ancestor(of: find.byKey(ValueKey('box-$id')), matching: find.byType(AnimatedOpacity)))
-          .opacity;
+      double opacityOf(String id) => _opacityOf(tester, id);
       expect(opacityOf('a'), 1.0);
       expect(opacityOf('b'), 0.6);
       // The lifted tile is painted last.
@@ -181,11 +214,11 @@ void main() {
       await tester.tap(find.text('b:0'));
       await tester.pump();
       controller.enter(const ValueKey('b'));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       controller.select(const ValueKey('gone'));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       controller.exit();
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(find.text('b:1'), findsOneWidget);
     });
 
@@ -212,9 +245,9 @@ void main() {
       await tester.tapAt(const Offset(120, 320));
       expect(taps, 1);
       controller.enter(const ValueKey('t'));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       await tester.tapAt(const Offset(120, 320));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(taps, 1);
       await tester.tap(find.bySemanticsLabel('Unpin'));
       expect(unpins, 1);
@@ -265,11 +298,10 @@ void main() {
       expect((move.key, move.row, move.column), (const ValueKey('c'), 0, 2));
       expect((controller.isEditing, controller.selected, controller.dragging), (true, const ValueKey('c'), null));
       expect(scroll.pixels, 0);
-      await tester.pumpAndSettle();
-      // Same size: provisional swap.
-      // Centres, since b recedes in edit mode.
-      expect(_rect(tester, 'c').center, const Offset(351, 105));
-      expect(_rect(tester, 'b').center, const Offset(129, 327));
+      await _settle(tester);
+      // Same size: a swap. c is lifted, so exact; b recedes and floats.
+      expect((_rect(tester, 'c').center - _plane(const Offset(351, 105))).distance, lessThan(0.01));
+      expect((_rect(tester, 'b').center - _plane(const Offset(129, 327))).distance, lessThan(7));
     });
 
     testWidgets('in edit mode a hold lifts another tile and drags it; a fast move scrolls', (tester) async {
@@ -280,15 +312,15 @@ void main() {
       await tester.pumpWidget(scoped(placements, scrollable: true, onChange: changes.add));
       final scroll = tester.state<ScrollableState>(find.byType(Scrollable)).position;
       controller.enter(const ValueKey('l0'));
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       // A fast move without a hold scrolls Start and drags nothing.
       await tester.dragFrom(const Offset(350, 500), const Offset(0, -200));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(scroll.pixels, greaterThan(0));
       expect(changes, isEmpty);
       scroll.jumpTo(0);
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       final gesture = await tester.startGesture(const Offset(350, 100));
       await tester.pump(const Duration(milliseconds: 600));
@@ -298,12 +330,12 @@ void main() {
       await tester.pump();
       expect(controller.dragging, const ValueKey('r0'));
       await gesture.up();
-      await tester.pumpAndSettle();
+      await _settle(tester);
       final move = changes.single as WpStartMove;
       expect((move.row, move.column), (2, 2));
       expect(scroll.pixels, 0);
       // The caller didn't apply the move: the tile settles back.
-      expect(_rect(tester, 'r0').center, const Offset(351, 105));
+      expect((_rect(tester, 'r0').center - _plane(const Offset(351, 105))).distance, lessThan(0.01));
     });
   });
 
@@ -323,7 +355,7 @@ void main() {
       final changes = <WpStartChange>[];
       await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 0, 2)], onChange: changes.add));
       controller.enter(const ValueKey('a'));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       final gesture = await tester.startGesture(const Offset(120, 100));
       await tester.pump(const Duration(milliseconds: 600));
       await gesture.moveBy(const Offset(0.5, 0.5));
@@ -331,7 +363,7 @@ void main() {
       await tester.pump();
       expect(controller.dragging, isNull);
       await gesture.up();
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(changes, isEmpty);
     });
 
@@ -345,7 +377,7 @@ void main() {
       await tester.pumpWidget(scoped(_fromSlots(slots, (key) => _Counter((key as ValueKey<String>).value)),
           onChange: changes.add));
       controller.enter(const ValueKey('c'));
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       Future<void> dragBy(Offset offset) async {
         final gesture = await tester.startGesture(_rect(tester, 'c').center);
@@ -355,7 +387,7 @@ void main() {
         await tester.pump();
         expect(controller.dragging, const ValueKey('c'));
         await gesture.up();
-        await tester.pumpAndSettle();
+        await _settle(tester);
       }
 
       // Far up and right: row -1.3 and column 5.3 unclamped.
@@ -378,9 +410,9 @@ void main() {
       }
       await tester.pump();
       controller.enter(const ValueKey('a'));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       controller.exit();
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(find.text('a:1'), findsOneWidget);
       expect(find.text('b:1'), findsOneWidget);
       expect(find.text('c:1'), findsOneWidget);
@@ -391,31 +423,187 @@ void main() {
       await tester.tap(find.text('u:0'));
       await tester.pump();
       controller.enter(const ValueKey('a'));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(find.text('u:1'), findsOneWidget);
       controller.exit();
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(find.text('u:1'), findsOneWidget);
     });
   });
 
-  testWidgets('at rest, the grid adds no compositing layers', (tester) async {
+  group('native geometry and motion (start-screen-interactions-02)', () {
+    late WpStartEditController controller;
+    setUp(() => controller = WpStartEditController());
+    tearDown(() => controller.dispose());
+
+    /// A 480x800 screen whose scroll view puts row 0 at y = 56, as on the
+    /// emulator.
+    Future<void> native(WidgetTester tester, List<WpTilePlacement> placements, {bool reduceMotion = true}) async {
+      tester.view
+        ..physicalSize = const Size(480, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(size: const Size(480, 800), disableAnimations: reduceMotion),
+          child: WpStartEditScope(
+            controller: controller,
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 56),
+                child: WpTileGrid(placements: placements),
+              ),
+            ),
+          ),
+        ),
+      ));
+    }
+
+    // The Start of edit_entry_phone_r01-r03.
+    List<WpTilePlacement> start({WpTileSize phone = WpTileSize.medium}) => [
+          _p('phone', 0, 0, size: phone),
+          _p('messaging', 0, 2, size: WpTileSize.small),
+          _p('ie', 0, 3, size: WpTileSize.small),
+          _p('mail', 1, 2, size: WpTileSize.small),
+          _p('store', 1, 3, size: WpTileSize.small),
+          _p('people', 2, 0),
+          _p('music', 2, 2, size: WpTileSize.small),
+          _p('xbox', 2, 3, size: WpTileSize.small),
+          _p('office', 3, 2, size: WpTileSize.small),
+          _p('onenote', 3, 3, size: WpTileSize.small),
+          _p('calendar', 4, 0),
+          _p('kids', 4, 2),
+          _p('photos', 6, 0, size: WpTileSize.wide),
+        ];
+
+    void expectRect(Rect actual, Rect measured, {double tolerance = 1.5}) {
+      expect(actual.left, closeTo(measured.left, tolerance), reason: '$actual vs $measured');
+      expect(actual.top, closeTo(measured.top, tolerance), reason: '$actual vs $measured');
+      expect(actual.right, closeTo(measured.right, tolerance), reason: '$actual vs $measured');
+      expect(actual.bottom, closeTo(measured.bottom, tolerance), reason: '$actual vs $measured');
+    }
+
+    testWidgets('settled edit mode puts tiles where the emulator did', (tester) async {
+      await native(tester, start());
+      controller.enter(const ValueKey('phone'));
+      await tester.pump();
+      // Measured, inclusive pixels: lifted Phone x35..244 y80..289; receded
+      // Calendar x52..226 y498..672 (edit_entry_phone_r01-r03, settled).
+      expectRect(_rect(tester, 'phone'), const Rect.fromLTRB(35, 80, 245, 290));
+      expectRect(_rect(tester, 'calendar'), const Rect.fromLTRB(52, 498, 227, 673));
+      // Small receded tiles: 82 px (99 at rest).
+      expect(_rect(tester, 'music').width, closeTo(82.5, 0.5));
+    });
+
+    testWidgets('a lifted small tile sits where People did (resize trials)', (tester) async {
+      await native(tester, start(phone: WpTileSize.small));
+      controller.enter(const ValueKey('phone'));
+      await tester.pump();
+      // resize_people_medium_r03 and resize_phone_r01: lifted small People
+      // at x41..139 y85..183.
+      expectRect(_rect(tester, 'phone'), const Rect.fromLTRB(41, 85, 140, 184));
+    });
+
+    testWidgets('the lifted tile pops after entry', (tester) async {
+      await native(tester, start(), reduceMotion: false);
+      controller.enter(const ValueKey('phone'));
+      await tester.pump();
+      Future<double> heightAt(int ms) async {
+        await tester.pump(Duration(milliseconds: ms) - tester.binding.clock.now().difference(entered));
+        return _rect(tester, 'phone').height;
+      }
+      // editLiftPop: about 1.05 to +260 ms, 0.98 from +350 to +600 ms.
+      entered = tester.binding.clock.now();
+      expect(await heightAt(200), closeTo(210 * 1.05, 0.6));
+      expect(await heightAt(450), closeTo(210 * 0.98, 0.6));
+      expect(await heightAt(900), closeTo(210, 0.01));
+      controller.exit();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('receded tiles float along one line; not with reduced motion', (tester) async {
+      await native(tester, start(), reduceMotion: false);
+      controller.enter(const ValueKey('phone'));
+      await _settle(tester);
+      final rest = _plane(_restCentre('calendar'), viewport: const Size(480, 800));
+      final offsets = <Offset>[];
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 230));
+        offsets.add(_rect(tester, 'calendar').center - rest);
+      }
+      for (final offset in offsets) {
+        expect(offset.dx.abs(), lessThanOrEqualTo(3.9 + 0.01));
+        expect(offset.dy.abs(), lessThanOrEqualTo(4.6 + 0.01));
+        // On the line through rest with slope 4.6 / 3.9.
+        expect(offset.dy * 3.9 - offset.dx * 4.6, closeTo(0, 0.05));
+      }
+      final spread = offsets.map((o) => o.dy).reduce(math.max) - offsets.map((o) => o.dy).reduce(math.min);
+      expect(spread, greaterThan(5), reason: 'it moves');
+      controller.exit();
+      await tester.pumpAndSettle();
+      expect(_rect(tester, 'calendar').center, _restCentre('calendar'));
+
+      await native(tester, start());
+      controller.enter(const ValueKey('phone'));
+      await tester.pump();
+      final still = _rect(tester, 'calendar').center;
+      await tester.pump(const Duration(seconds: 1));
+      expect(_rect(tester, 'calendar').center, still);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('a resize is faster than a move (resize trials)', (tester) async {
+      await native(tester, [_p('a', 0, 0), _p('b', 0, 2)], reduceMotion: false);
+      await native(tester, [_p('a', 0, 0, size: WpTileSize.small), _p('b', 2, 2)], reduceMotion: false);
+      await tester.pump(const Duration(milliseconds: 78));
+      // Measured at the first frame after tap-up (+65-78 ms): 0.78-0.90 of
+      // the size change; the neighbour's move (row collapse) was at 0.60.
+      final size = (210 - _rect(tester, 'a').width) / 111;
+      expect(size, inInclusiveRange(0.78, 0.90));
+      final move = (_rect(tester, 'b').top - 56) / 222;
+      expect(move, closeTo(0.63, 0.05));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('unkeyed tiles recede too', (tester) async {
+      await native(tester, [_p('a', 0, 0), _p('u', 0, 2, keyed: false)]);
+      controller.enter(const ValueKey('a'));
+      await tester.pump();
+      expect(_rect(tester, 'u').width, closeTo(175, 0.5));
+      expect(_opacityOf(tester, 'u'), closeTo(0.6, 1e-9));
+    });
+  });
+
+  testWidgets('at rest the grid adds no layers; in edit mode only opacity layers', (tester) async {
     final controller = WpStartEditController();
     addTearDown(controller.dispose);
+    int containers() => tester.layers.whereType<ContainerLayer>().length;
+    int transforms() => tester.layers.whereType<TransformLayer>().length;
+    await tester.pumpWidget(_host(const SizedBox()));
+    final baseline = containers();
+    final baselineTransforms = transforms();
+    final placements = [_p('a', 0, 0), _p('u', 0, 2, keyed: false)];
     for (final widget in [
-      WpTileGrid(placements: [_p('a', 0, 0), _p('u', 0, 2, keyed: false)]),
-      WpStartEditScope(
-        controller: controller,
-        child: WpTileGrid(placements: [_p('a', 0, 0), _p('u', 0, 2, keyed: false)]),
-      ),
+      WpTileGrid(placements: placements),
+      WpStartEditScope(controller: controller, child: WpTileGrid(placements: placements)),
     ]) {
       await tester.pumpWidget(_host(widget));
-      final transforms = tester.renderObjectList<RenderTransform>(
-          find.descendant(of: find.byType(WpTileGrid), matching: find.byType(Transform)));
-      expect(transforms, isNotEmpty);
-      for (final transform in transforms) {
-        expect(transform.debugLayer, isNull);
-      }
+      expect(containers(), baseline);
     }
+    // Edit mode, settled (reduced motion: no float): the receded tile's 0.6
+    // opacity needs a layer, so the grid's scale becomes one transform layer
+    // above it; the tiles' own scales add none.
+    await tester.pumpWidget(_host(
+      WpStartEditScope(controller: controller, child: WpTileGrid(placements: placements)),
+      reduceMotion: true,
+    ));
+    controller.enter(const ValueKey('a'));
+    await tester.pump();
+    expect(_rect(tester, 'u').width, closeTo(175, 0.5));
+    expect(transforms(), baselineTransforms + 1);
+    expect(containers(), baseline + 2);
+    controller.exit();
+    await tester.pump();
+    expect(containers(), baseline);
   });
 }
