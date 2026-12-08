@@ -166,13 +166,25 @@ one question in a comment on its issue.
   - `WpLiveTileController` (`advance()`, `jumpTo()`; one tile per
     controller): deterministic;
   - `WpLiveTileScheduler`: pure policy, injected clock, seedable random,
-    maximum concurrency, pause rules (scrolling, editing, off-screen,
-    inactive), and reduced motion (crossfade);
+    maximum concurrency, pause rules (scrolling, off-screen, inactive),
+    and reduced motion (crossfade). Freeze B reshaped it (below);
   - `WpTilePlacement.key`, added so placement changes can animate.
-- **Freeze B (after the spikes):**
-  - People, Peek and Photos content;
-  - the transparent-surface mode for LT-BG;
-  - the edit scope API.
+- **Freeze B (#142, after the spikes, #126):**
+  - `WpPeopleTileContent`: per-cell turns over a mosaic of 1×1 and 2×2
+    cells (S1);
+  - no peek class: peek moves like a flip (S3), so it is `WpFlipTileContent`
+    with an image face and a text face. Photos and Me stay recipes;
+  - the scheduler: each tile waits its own interval by template and size
+    (`wpLiveTileInterval`, S0 and S4), with jitter; the concurrency cap is
+    opt-in; an opt-in idle stop (emulator only so far); pause reasons
+    `scrolling`, `idle`, `hidden` and `inactive`, where ending `hidden` or
+    `inactive` resets tiles to face 0 (S0). Editing is not a pause reason:
+    receded tiles keep animating (S5);
+  - `WpStartBackground` and `WpTile.showsStartBackground` for LT-BG;
+  - the edit scope: `WpStartEditController` and `WpStartEditScope`;
+  - `wpStartReflow` over `WpStartSlot` and `WpStartChange` (pin, unpin,
+    resize, move), with 4 or 6 columns (Show more tiles exists, S5;
+    folders don't); `wpStartNextSize`: medium, small, wide (S5).
 - **Package, not launcher:**
   - `wpStartReflow(placements, change)`, a pure tested function matching the
     native compaction rule (LT-REFLOW);

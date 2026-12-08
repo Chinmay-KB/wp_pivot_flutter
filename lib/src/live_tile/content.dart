@@ -30,7 +30,14 @@ typedef WpTileFaceBuilder = Widget Function(BuildContext context, WpTileSize siz
 /// - cycle: the frame index;
 /// - iconic: always 0 (a count change is a content update, not a face);
 /// - notification queue: the notification index, or 0 for [base] when the
-///   queue is empty.
+///   queue is empty;
+/// - People: the step count modulo [faceCount]; each step turns one cell
+///   (see [WpPeopleTileContent]).
+///
+/// Peek (WNS) is not a template here: spike S3 (#126) saw it move like a
+/// flip, so use [WpFlipTileContent] with an image face and a text face.
+/// Photos and Me are recipes over cycle and flip until capture shows motion
+/// of their own (plan, *Package design*).
 ///
 /// Hypotheses to confirm by capture (catalogue rows LT-SMALL and others):
 /// small tiles don't change faces, and each template's small presentation
@@ -48,8 +55,10 @@ sealed class WpLiveTileContent {
 
 /// The flip template (`FlipTileData`): a front face and an optional back.
 ///
-/// Hypothesis: medium and wide tiles alternate front and back, and a small
-/// tile shows [front] only. Without a [back], the tile never flips.
+/// Medium and wide tiles alternate front and back by a rotation about the
+/// horizontal axis, and the back is not mirrored; a small tile never flipped
+/// in 50 s and shows [front] only (spike S0, #126). Without a [back], the
+/// tile never flips. Showing Start again shows [front].
 final class WpFlipTileContent extends WpLiveTileContent {
   const WpFlipTileContent({required this.front, this.back});
 
@@ -165,9 +174,14 @@ class WpTileNotification {
 /// Windows Phone 8.1): up to five notifications shown in turn, with an
 /// optional badge count.
 ///
-/// Hypotheses pending spike S4: [base] shows only when the queue is empty,
-/// the display order is the order given, and a small tile shows [base] with
-/// the badge and doesn't rotate.
+/// Seen in spike S4 (#126), WNS build, medium only: all five notifications
+/// rotate, each change is the same edge-on rotation as a flip, and the badge
+/// is a circled number at the top right that stays on every notification.
+/// Five sent in order Q1..Q5 were seen as Q4, Q3, Q2, Q1, Q5, Q4: newest to
+/// oldest, wrapping. So pass [notifications] newest first.
+///
+/// Still hypotheses: [base] shows only when the queue is empty, and a small
+/// tile shows [base] with the badge and doesn't rotate. Wide is unseen.
 final class WpNotificationQueueContent extends WpLiveTileContent {
   WpNotificationQueueContent({
     required this.base,
@@ -201,4 +215,50 @@ final class WpNotificationQueueContent extends WpLiveTileContent {
   @override
   int get hashCode =>
       Object.hash(base, Object.hashAll(notifications), badgeCount);
+}
+
+/// The People tile: contact photos in a mosaic whose cells turn one at a
+/// time.
+///
+/// Seen in spike S1 (#126), emulator, medium only:
+/// - the mosaic mixes 1×1 cells (70 px, a third of the tile) and 2×2 cells
+///   (140 px);
+/// - one cell changes at a time, by a rotation about the horizontal axis
+///   with a black gap mid-turn, like a small flip;
+/// - the layout and which photo sits where change between turns;
+/// - cells without a photo show an accent-tinted placeholder, and those
+///   turn too.
+///
+/// Still unknown: the layout rule, the wide mosaic, the small tile (assumed
+/// still here), and the timing. The tile picks layouts and photos from
+/// [seed], so a given content always plays the same sequence.
+///
+/// Faces: each step turns one cell. `faceIndex` counts steps modulo
+/// [faceCount], which is the number of photos, and at least 2 so that a
+/// tile of placeholders still moves.
+final class WpPeopleTileContent extends WpLiveTileContent {
+  WpPeopleTileContent({
+    List<WidgetBuilder> photos = const <WidgetBuilder>[],
+    this.seed = 0,
+  }) : photos = List.unmodifiable(photos);
+
+  /// Square photos, each filling the cell it is given. The caller chooses
+  /// which contacts and in what priority; the package never reads contacts.
+  final List<WidgetBuilder> photos;
+
+  /// Picks the mosaic layouts and photo placement.
+  final int seed;
+
+  @override
+  int faceCount(WpTileSize size) =>
+      size == WpTileSize.small ? 1 : math.max(2, photos.length);
+
+  @override
+  bool operator ==(Object other) =>
+      other is WpPeopleTileContent &&
+      listEquals(other.photos, photos) &&
+      other.seed == seed;
+
+  @override
+  int get hashCode => Object.hash(Object.hashAll(photos), seed);
 }
