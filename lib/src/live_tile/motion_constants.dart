@@ -1,3 +1,5 @@
+import 'package:flutter/animation.dart';
+
 import 'motion_value.dart';
 
 /// Every live tile motion constant, with its provenance.
@@ -107,6 +109,52 @@ abstract final class WpLiveTileMotion {
   );
 
   // --- edit (#132) --------------------------------------------------------
+  // No capture measured edit mode, reflow or launch yet (asked on #127):
+  // every value here is an assumption.
+
+  /// How long a `WpTileGrid` tile takes to move to a new placement (reflow,
+  /// resize, unpin, or settling after a drop).
+  static const editPlacementDuration = WpMotionValue<Duration>(
+    Duration(milliseconds: 300),
+    name: 'edit.placement.duration',
+    provenance: WpMotionProvenance.provisional,
+    source: 'assumption pending LT-REFLOW capture (#127)',
+  );
+
+  /// The easing of that move.
+  static const editPlacementCurve = WpMotionValue<Curve>(
+    Curves.easeOutCubic,
+    name: 'edit.placement.curve',
+    provenance: WpMotionProvenance.provisional,
+    source: 'assumption pending LT-REFLOW capture (#127)',
+  );
+
+  /// How long tiles take to lift or recede when edit mode or the lifted tile
+  /// changes.
+  static const editLiftDuration = WpMotionValue<Duration>(
+    Duration(milliseconds: 200),
+    name: 'edit.lift.duration',
+    provenance: WpMotionProvenance.provisional,
+    source: 'assumption pending LT-EDIT capture (#127)',
+  );
+
+  /// Scale of the lifted tile in edit mode.
+  static const editLiftedScale = WpMotionValue<double>(
+    1.0,
+    name: 'edit.lifted.scale',
+    provenance: WpMotionProvenance.provisional,
+    source: 'assumption pending LT-EDIT capture (#127)',
+  );
+
+  /// Scale of every other tile in edit mode. S5 (#126) saw them recede; how
+  /// far is unmeasured.
+  static const editRecededScale = WpMotionValue<double>(
+    0.9,
+    name: 'edit.receded.scale',
+    provenance: WpMotionProvenance.provisional,
+    source: 'assumption; S5 (#126) saw tiles recede, size not measured',
+  );
+
 
   /// Every constant above. Add new entries here too.
   static const all = <WpMotionValue<Object>>[
@@ -120,5 +168,10 @@ abstract final class WpLiveTileMotion {
     schedulerJitter,
     idleStopAfter,
     startBackgroundParallax,
+    editPlacementDuration,
+    editPlacementCurve,
+    editLiftDuration,
+    editLiftedScale,
+    editRecededScale,
   ];
 }
