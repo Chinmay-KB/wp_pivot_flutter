@@ -5,24 +5,33 @@ import 'package:flutter/foundation.dart';
 /// Live tile motion happens inside the Windows Phone shell, where no probe can
 /// run, so every timing value starts as [provisional] and becomes [measured]
 /// only when a tracked reference pack supports it (plan section *Evidence
-/// rules*, #134). A test checks that every [measured] value names a pack that
-/// exists, so a provisional number can't pass as a measured one.
+/// rules*, #134). `test/live_tile/motion_constants_test.dart` checks that
+/// every [measured] value in `WpLiveTileMotion.all` names a pack that exists.
 enum WpMotionProvenance {
-  /// An assumption or a value taken from a non-shell source (for example the
-  /// Windows Phone Toolkit). Must say which in [WpMotionValue.source].
+  /// An assumption, or a value from a non-shell source such as the Windows
+  /// Phone Toolkit. [WpMotionValue.source] says which.
   provisional,
 
-  /// Fitted from a tracked native reference pack named in
-  /// [WpMotionValue.source] (for example `research/packs/live-tile-flip/...`).
+  /// Fitted from the tracked native reference pack named in
+  /// [WpMotionValue.source], a repository path such as
+  /// `research/packs/live-tile-flip/medium_r01`.
   measured,
 }
 
 /// A motion constant with its provenance.
 @immutable
 class WpMotionValue<T> {
-  const WpMotionValue(this.value, {required this.provenance, required this.source});
+  const WpMotionValue(
+    this.value, {
+    required this.name,
+    required this.provenance,
+    required this.source,
+  });
 
   final T value;
+
+  /// A stable identifier, for example `flip.duration`.
+  final String name;
   final WpMotionProvenance provenance;
 
   /// For [WpMotionProvenance.measured]: the reference pack path. For
@@ -30,5 +39,16 @@ class WpMotionValue<T> {
   final String source;
 
   @override
-  String toString() => 'WpMotionValue($value, ${provenance.name}: $source)';
+  bool operator ==(Object other) =>
+      other is WpMotionValue<T> &&
+      other.value == value &&
+      other.name == name &&
+      other.provenance == provenance &&
+      other.source == source;
+
+  @override
+  int get hashCode => Object.hash(value, name, provenance, source);
+
+  @override
+  String toString() => 'WpMotionValue($name = $value, ${provenance.name}: $source)';
 }

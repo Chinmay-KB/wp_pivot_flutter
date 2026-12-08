@@ -1,101 +1,206 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'tile_size.dart';
 
-/// Builds one face of a live tile at a given size.
+/// Builds one whole face of a live tile at a given size.
+///
+/// A face paints everything on its plane, including its background and any
+/// title or count. Windows Phone flip tiles carry a separate back title and
+/// back background, so these very likely move with the face; confirm in
+/// LT-FLIP. Use the tile inside a `WpTile` with no `label` and a transparent
+/// `color`.
 ///
 /// The builder receives the size the tile is shown at, so one content object
-/// can lay itself out for small, medium and wide. Callers supply all content:
-/// the package never fetches data (plan section *Package design*, #134).
+/// can lay out small, medium and wide. Callers supply all content: the
+/// package never fetches data (plan section *Package design*, #134).
 typedef WpTileFaceBuilder = Widget Function(BuildContext context, WpTileSize size);
 
-/// What a live tile shows and how it changes.
+/// What a live tile shows.
 ///
-/// The templates mirror the Windows Phone 8 app tile templates
-/// (`FlipTileData`, `CycleTileData`, `IconicTileData`) and the notification
-/// queue. The *motion* of each template is measured from the shell (#134);
-/// the descriptions here state data, not motion.
+/// Data only: the motion between faces is measured from the shell and
+/// implemented by the tile (#130). Every content class is immutable. To
+/// change what a tile shows, pass a new content object; the tile compares
+/// contents with `==`.
 ///
-/// Small tiles never animate their content (catalogue row LT-SMALL, to be
-/// confirmed by capture): each template states what its small tile shows.
+/// Face numbering, used by `WpLiveTileController`:
+/// - flip: 0 front, 1 back;
+/// - cycle: the frame index;
+/// - iconic: always 0 (a count change is a content update, not a face);
+/// - notification queue: the notification index, or 0 for [base] when the
+///   queue is empty.
+///
+/// Hypotheses to confirm by capture (catalogue rows LT-SMALL and others):
+/// small tiles don't change faces, and each template's small presentation
+/// is the one stated on its class.
+///
+/// The data classes stay together in this file because the type is sealed.
+/// "One file per template" in the plan means the render widgets.
 @immutable
 sealed class WpLiveTileContent {
   const WpLiveTileContent();
+
+  /// How many faces the tile can show at [size].
+  int faceCount(WpTileSize size);
 }
 
-/// The flip template: a front face and an optional back face.
+/// The flip template (`FlipTileData`): a front face and an optional back.
 ///
-/// Medium and wide tiles alternate between [front] and [back]. A small tile
-/// shows [front] only. Without a [back], the tile never flips.
+/// Hypothesis: medium and wide tiles alternate front and back, and a small
+/// tile shows [front] only. Without a [back], the tile never flips.
 final class WpFlipTileContent extends WpLiveTileContent {
   const WpFlipTileContent({required this.front, this.back});
 
   final WpTileFaceBuilder front;
   final WpTileFaceBuilder? back;
+
+  @override
+  int faceCount(WpTileSize size) =>
+      back == null || size == WpTileSize.small ? 1 : 2;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WpFlipTileContent && other.front == front && other.back == back;
+
+  @override
+  int get hashCode => Object.hash(front, back);
 }
 
-/// The cycle template: up to nine images shown in turn.
+/// The cycle template (`CycleTileData`): up to nine frames shown in turn.
 ///
-/// A small tile shows [smallImage], or the first image when that is null,
-/// without cycling. How the shell moves between images (a slide, a slow pan,
-/// or both) is classified from capture.
+/// Frames are builders rather than image providers, so a caller can decode
+/// images ahead of time and the wpfidelity scenes stay deterministic.
+/// Hypothesis: a small tile shows [small] (or the first frame) without
+/// cycling. How the shell moves between frames (a slide, a slow pan, or
+/// both) is classified from capture.
 final class WpCycleTileContent extends WpLiveTileContent {
-  const WpCycleTileContent({
-    required this.images,
-    this.smallImage,
-    this.overlay,
-  }) : assert(images.length >= 1 && images.length <= 9,
-            'A cycle tile shows 1 to 9 images.');
+  WpCycleTileContent({required List<WpTileFaceBuilder> frames, this.small})
+      : assert(frames.isNotEmpty && frames.length <= 9,
+            'CycleTileData shows up to 9 images; at least 1 is required here.'),
+        frames = List.unmodifiable(frames);
 
-  /// Images in display order. One to nine.
-  final List<ImageProvider> images;
+  /// Frames in display order. One to nine.
+  final List<WpTileFaceBuilder> frames;
 
-  /// What the small tile shows. Defaults to the first of [images].
-  final ImageProvider? smallImage;
+  /// The small tile's face. Defaults to the first frame.
+  final WpTileFaceBuilder? small;
 
-  /// Optional content drawn over the images, such as a title or count.
-  final WpTileFaceBuilder? overlay;
+  @override
+  int faceCount(WpTileSize size) =>
+      size == WpTileSize.small ? 1 : frames.length;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WpCycleTileContent &&
+      listEquals(other.frames, frames) &&
+      other.small == small;
+
+  @override
+  int get hashCode => Object.hash(Object.hashAll(frames), small);
 }
 
-/// The iconic template: an icon with a count; a wide tile adds message lines.
+/// The iconic template (`IconicTileData`): an icon with a count; a wide
+/// tile adds up to three message lines.
 final class WpIconicTileContent extends WpLiveTileContent {
-  const WpIconicTileContent({
+  WpIconicTileContent({
     required this.icon,
-    this.count = 0,
-    this.wideLines = const <String>[],
-  })  : assert(count >= 0 && count <= 99,
-            'Iconic tiles show counts from 0 to 99; 0 hides the count.'),
-        assert(wideLines.length <= 3, 'A wide iconic tile shows up to 3 lines.');
+    int count = 0,
+    List<String> wideLines = const <String>[],
+  })  : assert(count >= 0),
+        assert(wideLines.length <= 3,
+            'IconicTileData has WideContent1 to WideContent3.'),
+        count = count,
+        wideLines = List.unmodifiable(wideLines);
 
   final WpTileFaceBuilder icon;
 
-  /// The count beside the icon. Zero hides it. Changing it is a motion to
-  /// measure (catalogue row LT-ICON).
+  /// Any count from 0. Zero hides it. The tile shows at most
+  /// [maxDisplayedCount]; whether the phone shows "99" or "99+" beyond that
+  /// is unknown. A change is a content update the tile animates (LT-ICON),
+  /// not a face change.
   final int count;
 
-  /// Message lines shown by the wide tile. Up to three.
+  /// What the tile displays for [count].
+  int get displayedCount => math.min(count, maxDisplayedCount);
+
+  static const maxDisplayedCount = 99;
+
+  /// Message lines for the wide tile. Up to three.
   final List<String> wideLines;
+
+  @override
+  int faceCount(WpTileSize size) => 1;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WpIconicTileContent &&
+      other.icon == icon &&
+      other.count == count &&
+      listEquals(other.wideLines, wideLines);
+
+  @override
+  int get hashCode => Object.hash(icon, count, Object.hashAll(wideLines));
 }
 
-/// The notification queue: up to five notification faces shown in turn,
-/// with an optional badge count.
-///
-/// The small tile shows [base] (with the badge) and doesn't rotate.
-final class WpNotificationQueueContent extends WpLiveTileContent {
-  const WpNotificationQueueContent({
-    required this.base,
-    this.notifications = const <WpTileFaceBuilder>[],
-    this.badgeCount = 0,
-  })  : assert(notifications.length <= 5,
-            'The notification queue holds up to 5 notifications.'),
-        assert(badgeCount >= 0 && badgeCount <= 99);
+/// One notification in a [WpNotificationQueueContent].
+@immutable
+class WpTileNotification {
+  const WpTileNotification({required this.id, required this.builder});
 
-  /// The tile's own face, shown when the queue is empty and on small tiles.
+  /// Stable identity, so the tile can tell a new notification from a
+  /// rebuild. Equal ids mean the same notification.
+  final Object id;
+  final WpTileFaceBuilder builder;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WpTileNotification && other.id == id && other.builder == builder;
+
+  @override
+  int get hashCode => Object.hash(id, builder);
+}
+
+/// The notification queue (WinRT `TileUpdater.EnableNotificationQueue`,
+/// Windows Phone 8.1): up to five notifications shown in turn, with an
+/// optional badge count.
+///
+/// Hypotheses pending spike S4: [base] shows only when the queue is empty,
+/// the display order is the order given, and a small tile shows [base] with
+/// the badge and doesn't rotate.
+final class WpNotificationQueueContent extends WpLiveTileContent {
+  WpNotificationQueueContent({
+    required this.base,
+    List<WpTileNotification> notifications = const <WpTileNotification>[],
+    int badgeCount = 0,
+  })  : assert(notifications.length <= 5,
+            'EnableNotificationQueue holds up to 5 notifications.'),
+        assert(badgeCount >= 0),
+        notifications = List.unmodifiable(notifications),
+        badgeCount = badgeCount;
+
   final WpTileFaceBuilder base;
 
-  /// Newest first. Up to five.
-  final List<WpTileFaceBuilder> notifications;
+  /// In display order. Up to five.
+  final List<WpTileNotification> notifications;
 
-  /// Zero hides the badge.
+  /// Any count from 0. Zero hides the badge. Displayed up to
+  /// [WpIconicTileContent.maxDisplayedCount].
   final int badgeCount;
+
+  @override
+  int faceCount(WpTileSize size) =>
+      size == WpTileSize.small || notifications.isEmpty ? 1 : notifications.length;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WpNotificationQueueContent &&
+      other.base == base &&
+      listEquals(other.notifications, notifications) &&
+      other.badgeCount == badgeCount;
+
+  @override
+  int get hashCode =>
+      Object.hash(base, Object.hashAll(notifications), badgeCount);
 }

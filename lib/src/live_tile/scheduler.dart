@@ -2,118 +2,146 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'motion_value.dart';
-
-/// A monotonic clock the scheduler reads. Injected so tests and the
-/// wpfidelity scenes are deterministic.
-abstract interface class WpLiveTileClock {
-  /// Time since an arbitrary fixed origin.
-  Duration get now;
-}
+import 'motion_constants.dart';
 
 /// Why live tiles are not animating.
 ///
-/// The native shell stops tile motion while the user scrolls Start, edits
-/// it, or leaves it. Which reasons the shell honours, and how motion
-/// resumes, is measured in catalogue row LT-SCHED (#131).
-enum WpLiveTilePauseReason { scrolling, editing, offscreen, inactive }
+/// Hypothesis to check in LT-SCHED: the native shell stops tile motion while
+/// the user scrolls Start, edits it, or leaves it.
+///
+/// Who sets each reason:
+/// - [scrolling]: the `WpLiveTileScheduler` widget, from `ScrollNotification`s
+///   bubbling up from below it;
+/// - [inactive]: the widget, from the app lifecycle;
+/// - [editing]: the caller, through `WpLiveTileScheduler.pauseReasons`.
+///
+/// Whether one tile is on screen is per tile, not a global pause: see
+/// [WpLiveTileScheduleEntry.canAdvance].
+enum WpLiveTilePauseReason { scrolling, editing, inactive }
+
+/// A tile the scheduler can move. Implemented by the `WpLiveTile` State.
+abstract interface class WpLiveTileScheduleEntry {
+  /// False when the tile can't move now: small, a single face, off screen,
+  /// muted by `TickerMode`, or mid-motion.
+  bool get canAdvance;
+
+  /// Starts the tile's next face change. The future completes when the
+  /// motion ends, and also when the tile is disposed or muted, so the
+  /// scheduler's concurrency slot is always freed.
+  Future<void> advance();
+}
 
 /// How often and how many live tiles animate.
 ///
-/// Every default is provisional until the long passive capture (LT-SCHED)
-/// is fitted. The source strings say what each default rests on.
+/// The shape of this policy (an interval range and a concurrency cap) is a
+/// hypothesis until the LT-SCHED capture is analysed. Defaults come from
+/// `WpLiveTileMotion`, where they are marked provisional.
 @immutable
 class WpLiveTileSchedulerPolicy {
   const WpLiveTileSchedulerPolicy({
-    this.maxConcurrent = const WpMotionValue<int>(1,
-        provenance: WpMotionProvenance.provisional,
-        source: 'assumption pending LT-SCHED capture (#131)'),
-    this.minInterval = const WpMotionValue<Duration>(Duration(seconds: 3),
-        provenance: WpMotionProvenance.provisional,
-        source: 'assumption pending LT-SCHED capture (#131)'),
-    this.maxInterval = const WpMotionValue<Duration>(Duration(seconds: 9),
-        provenance: WpMotionProvenance.provisional,
-        source: 'assumption pending LT-SCHED capture (#131)'),
-  });
+    this.maxConcurrent = _maxConcurrent,
+    this.minInterval = _minInterval,
+    this.maxInterval = _maxInterval,
+  }) : assert(maxConcurrent > 0);
 
-  /// Most tiles animating at the same time.
-  final WpMotionValue<int> maxConcurrent;
+  static const int _maxConcurrent = 1;
+  static const Duration _minInterval = Duration(seconds: 3);
+  static const Duration _maxInterval = Duration(seconds: 9);
 
-  /// Shortest wait between one tile's motion starting and the next start.
-  final WpMotionValue<Duration> minInterval;
+  /// The defaults, as recorded with their provenance.
+  static final defaults = WpLiveTileSchedulerPolicy(
+    maxConcurrent: WpLiveTileMotion.schedulerMaxConcurrent.value,
+    minInterval: WpLiveTileMotion.schedulerMinInterval.value,
+    maxInterval: WpLiveTileMotion.schedulerMaxInterval.value,
+  );
 
-  /// Longest such wait.
-  final WpMotionValue<Duration> maxInterval;
+  /// Most tiles moving at the same time.
+  final int maxConcurrent;
+
+  /// Shortest wait between one motion starting and the next start.
+  final Duration minInterval;
+
+  /// Longest such wait. Must not be shorter than [minInterval]; the core
+  /// asserts this (a const constructor can't compare durations).
+  final Duration maxInterval;
 }
 
-/// The scheduler's pure decision core: no widgets, no tickers.
+/// The scheduler's pure decision core: no widgets, no tickers, no clock.
 ///
-/// Given registered tiles, pause reasons and the clock, it says which tiles
-/// start moving now. The `WpLiveTileScheduler` widget feeds it frames; tests
-/// drive it directly with a fake clock and a seeded random source.
+/// Time is always passed in, so the widget can feed it `Ticker` elapsed time
+/// (deterministic under `WidgetTester.pump`) and tests can feed it anything.
 ///
-/// Contract only (Freeze A, #123); implemented in #131.
+/// Contract (Freeze A, #123); implemented in #131.
 class WpLiveTileSchedulerCore {
-  WpLiveTileSchedulerCore({
-    required this.policy,
-    required this.clock,
-    math.Random? random,
-  }) : random = random ?? math.Random();
+  WpLiveTileSchedulerCore({required this.policy, int? seed})
+      : assert(policy.minInterval <= policy.maxInterval),
+        random = math.Random(seed);
 
   final WpLiveTileSchedulerPolicy policy;
-  final WpLiveTileClock clock;
   final math.Random random;
 
-  /// Adds a tile that can animate. [id] is any stable, equatable value.
-  void register(Object id) => throw UnimplementedError('#131');
+  void register(WpLiveTileScheduleEntry entry) => throw UnimplementedError('#131');
 
-  /// Removes a tile; a motion in progress is left to finish.
-  void unregister(Object id) => throw UnimplementedError('#131');
+  /// Removes a tile. A motion in progress is left to finish.
+  void unregister(WpLiveTileScheduleEntry entry) => throw UnimplementedError('#131');
 
-  /// Reports that a tile's motion finished, freeing a concurrency slot.
-  void completed(Object id) => throw UnimplementedError('#131');
+  /// Reports that [entry]'s motion finished, freeing its concurrency slot.
+  void completed(WpLiveTileScheduleEntry entry) => throw UnimplementedError('#131');
 
-  /// Pauses for [reason] until [resume] with the same reason. Reasons stack.
+  /// Pauses until [resume] with the same reason. Reasons stack.
   void pause(WpLiveTilePauseReason reason) => throw UnimplementedError('#131');
 
   void resume(WpLiveTilePauseReason reason) => throw UnimplementedError('#131');
 
-  /// Current pause reasons.
   Set<WpLiveTilePauseReason> get pauseReasons => throw UnimplementedError('#131');
 
-  /// The tiles that should start moving at [clock.now]. Empty while paused.
-  List<Object> due() => throw UnimplementedError('#131');
+  /// The entries to start at [now], marked as started. Mutates: a second
+  /// call at the same [now] returns nothing new. Empty while paused.
+  List<WpLiveTileScheduleEntry> takeDue(Duration now) =>
+      throw UnimplementedError('#131');
 
-  /// When [due] can next return a tile, or null when nothing is registered
-  /// or the scheduler is paused. Lets the widget sleep instead of polling.
-  Duration? get nextDueAt => throw UnimplementedError('#131');
+  /// When [takeDue] can next return an entry, or null when nothing can move
+  /// (nothing registered, or paused). Lets the widget sleep, not poll.
+  Duration? nextDueAt(Duration now) => throw UnimplementedError('#131');
 }
 
-/// Schedules every unattended `WpLiveTile` below it.
+/// What a `WpLiveTile` finds above it to register with.
+abstract interface class WpLiveTileSchedulerHandle {
+  void register(WpLiveTileScheduleEntry entry);
+  void unregister(WpLiveTileScheduleEntry entry);
+}
+
+/// Schedules every `WpLiveTile` below it whose `scheduled` is true.
 ///
-/// Contract only (Freeze A, #123); implemented in #131.
+/// Runs on a `Ticker`, so it stops under `TickerMode(enabled: false)` and is
+/// deterministic in widget tests. It calls [WpLiveTileScheduleEntry.advance]
+/// on due tiles and frees each slot when the returned future completes.
+///
+/// Contract (Freeze A, #123); implemented in #131.
 class WpLiveTileScheduler extends StatefulWidget {
   const WpLiveTileScheduler({
     super.key,
     required this.child,
-    this.policy = const WpLiveTileSchedulerPolicy(),
-    this.clock,
-    this.random,
+    this.policy,
+    this.seed,
     this.pauseReasons = const <WpLiveTilePauseReason>{},
   });
 
   final Widget child;
-  final WpLiveTileSchedulerPolicy policy;
 
-  /// Defaults to a monotonic system clock.
-  final WpLiveTileClock? clock;
+  /// Defaults to [WpLiveTileSchedulerPolicy.defaults].
+  final WpLiveTileSchedulerPolicy? policy;
 
-  /// Defaults to an unseeded random source.
-  final math.Random? random;
+  /// Seeds the random source; unseeded when null.
+  final int? seed;
 
-  /// Caller-controlled pause reasons, for example
+  /// Caller-controlled pause reasons, normally
   /// [WpLiveTilePauseReason.editing] while Start is in edit mode.
   final Set<WpLiveTilePauseReason> pauseReasons;
+
+  /// The nearest scheduler above [context], or null.
+  static WpLiveTileSchedulerHandle? maybeOf(BuildContext context) =>
+      throw UnimplementedError('#131');
 
   @override
   State<WpLiveTileScheduler> createState() => _WpLiveTileSchedulerState();

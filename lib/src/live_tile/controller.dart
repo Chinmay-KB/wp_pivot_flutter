@@ -1,47 +1,95 @@
 import 'package:flutter/foundation.dart';
 
-/// Drives one live tile's content changes.
+/// What a mounted `WpLiveTile` exposes to its controller.
 ///
-/// A tile created without a controller is driven by the nearest
-/// `WpLiveTileScheduler`. A controller lets the caller (or a test, or the
-/// wpfidelity scene) step the tile deterministically instead.
+/// Implemented by the tile's State, which owns the animation (its own
+/// `AnimationController` and vsync). Not for callers.
+abstract interface class WpLiveTileControllerBinding {
+  int get faceIndex;
+  int get faceCount;
+  bool get isAnimating;
+  Future<void> advance();
+  void jumpTo(int index);
+}
+
+/// Steps one live tile directly: for callers, tests and the wpfidelity scenes.
 ///
-/// Faces are numbered per template:
-/// - flip: 0 front, 1 back;
-/// - cycle: the image index;
-/// - iconic: always 0 (a count change is a content update, not a face);
-/// - notification queue: 0 base, then notifications in order.
+/// One controller drives one tile at a time: attaching a second tile asserts.
+/// The controller never animates by itself; it forwards to the tile it is
+/// attached to.
 ///
-/// Contract only (Freeze A, #123); implemented in #130.
+/// Faces are numbered as described on `WpLiveTileContent`.
+///
+/// Behaviour summary (provisional where it concerns native motion, #134):
+/// - detached: [faceCount] is 0, [advance] completes at once, and [jumpTo]
+///   only records the index for when a tile attaches;
+/// - [faceIndex] changes when a motion *starts*, to the face being moved to;
+/// - [advance] while a motion runs returns the running motion's future
+///   rather than queueing a second one (provisional);
+/// - a tile disposed or muted (`TickerMode`) mid-motion completes the
+///   future; it never hangs.
+///
+/// Contract (Freeze A, #123); implemented in #130.
 class WpLiveTileController extends ChangeNotifier {
   WpLiveTileController({int initialFace = 0})
       : assert(initialFace >= 0),
-        _faceIndex = initialFace;
+        _pendingFace = initialFace;
 
-  int _faceIndex;
+  WpLiveTileControllerBinding? _binding;
+  int _pendingFace;
 
-  /// The face currently shown, or the face being moved to while
-  /// [isAnimating].
-  int get faceIndex => _faceIndex;
+  /// Whether a tile is attached.
+  bool get isAttached => _binding != null;
+
+  /// The face shown, or the face being moved to while [isAnimating].
+  int get faceIndex => _binding?.faceIndex ?? _pendingFace;
+
+  /// How many faces the attached tile can show at its size; 0 when detached.
+  int get faceCount => _binding?.faceCount ?? 0;
 
   /// Whether a content motion is running.
-  bool get isAnimating => throw UnimplementedError('#130');
+  bool get isAnimating => _binding?.isAnimating ?? false;
 
-  /// Moves to the next face with the template's measured motion, and
-  /// completes when the motion ends.
-  ///
-  /// Completes immediately without moving when the tile has no next face
-  /// (a flip tile without a back, one image, an empty queue) or is small.
-  /// With reduced motion (`MediaQuery.disableAnimationsOf`), changes face
-  /// with a crossfade instead.
-  Future<void> advance() => throw UnimplementedError('#130');
+  /// Moves to the next face (wrapping to 0) with the template's motion and
+  /// completes when the motion ends. Completes at once when detached or when
+  /// the tile has a single face at its size. Reduced motion is decided by
+  /// the tile, not the controller.
+  Future<void> advance() => _binding?.advance() ?? Future<void>.value();
 
-  /// Shows face [index] at once, without motion. For restoring state and
-  /// for tests.
+  /// Shows face [index] at once, without motion.
   void jumpTo(int index) {
     assert(index >= 0);
-    if (index == _faceIndex) return;
-    _faceIndex = index;
-    notifyListeners();
+    final binding = _binding;
+    if (binding == null) {
+      if (index == _pendingFace) return;
+      _pendingFace = index;
+      notifyListeners();
+      return;
+    }
+    assert(index < binding.faceCount, 'Face $index of ${binding.faceCount}.');
+    binding.jumpTo(index);
   }
+
+  /// Called by `WpLiveTile` when it mounts. Not for callers.
+  void attach(WpLiveTileControllerBinding binding) {
+    assert(_binding == null,
+        'A WpLiveTileController can drive only one WpLiveTile at a time.');
+    _binding = binding;
+  }
+
+  /// Called by `WpLiveTile` when it unmounts or changes controller.
+  /// Not for callers.
+  void detach(WpLiveTileControllerBinding binding) {
+    if (identical(_binding, binding)) {
+      _pendingFace = binding.faceIndex;
+      _binding = null;
+    }
+  }
+
+  /// The face a newly attached tile starts on. Not for callers.
+  int get initialFace => _pendingFace;
+
+  /// Called by the attached tile whenever its face or animation state
+  /// changes, so listeners hear about it. Not for callers.
+  void notifyFromTile() => notifyListeners();
 }

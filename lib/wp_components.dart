@@ -4,6 +4,7 @@
 /// are being developed. Existing Pivot exports remain unchanged.
 library;
 
+export 'src/live_tile/tile_size.dart';
 export 'src/wp_application_bar.dart';
 export 'src/wp_alphabet_grid.dart';
 export 'src/wp_app_list.dart';
