@@ -1,5 +1,6 @@
 import 'package:flutter/animation.dart';
 
+import '../silverlight_easing.dart';
 import 'motion_value.dart';
 
 /// Every live tile motion constant, with its provenance.
@@ -165,6 +166,78 @@ abstract final class WpLiveTileMotion {
   );
 
   // --- edit (#132) --------------------------------------------------------
+  // Values marked "fitted from" come from WP8.1 emulator frames (480x800,
+  // study start-screen-interactions-02, trial ids named in each source). They
+  // stay `provisional` only because those frames are not a tracked reference
+  // pack, which `measured` requires (test/live_tile/motion_constants_test.dart).
+  // Everything else is an assumption.
+
+  /// How long a `WpTileGrid` tile takes to move to a new placement. Fitted
+  /// from one row collapse (`resize_people_medium_r03`): the tiles below
+  /// moved 0.60, 0.88, 0.97, 0.99 of one row at frames sampled +72, +152,
+  /// +223, +296 ms after tap-up, about 1 - e^(-t / 79 ms). Frames are about
+  /// 75 ms apart and their exact instant within the capture interval is
+  /// unknown. Used for every placement move (swap, push, drop settle), which
+  /// is an assumption for all but the collapse.
+  static const editPlacementDuration = WpMotionValue<Duration>(
+    Duration(milliseconds: 470),
+    name: 'edit.placement.duration',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 resize_people_medium_r03 '
+        '(one trial; not a tracked pack)',
+  );
+
+  /// The easing of that move: Silverlight ExponentialEase, EaseOut, exponent
+  /// 6 (time constant 470 / 6 = 78 ms). Same fit as [editPlacementDuration].
+  static const editPlacementCurve = WpMotionValue<Curve>(
+    SilverlightEasing.exponential(exponent: 6),
+    name: 'edit.placement.curve',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 resize_people_medium_r03 '
+        '(one trial; not a tracked pack)',
+  );
+
+  /// How long tiles take to lift or recede when edit mode or the lifted tile
+  /// changes.
+  static const editLiftDuration = WpMotionValue<Duration>(
+    Duration(milliseconds: 200),
+    name: 'edit.lift.duration',
+    provenance: WpMotionProvenance.provisional,
+    source: 'assumption; edit_entry_phone_r01-r03 sample entry too sparsely '
+        'to fit (about 75 ms frames)',
+  );
+
+  /// Scale of the lifted tile in edit mode: it settles at 210 px wide, as at
+  /// rest, in all three trials. Mid-entry it briefly reached about 218 px
+  /// (1.04); that overshoot is not reproduced.
+  static const editLiftedScale = WpMotionValue<double>(
+    1.0,
+    name: 'edit.lifted.scale',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 edit_entry_phone_r01-r03 '
+        '(not a tracked pack)',
+  );
+
+  /// Scale of every other tile in edit mode: medium 210 -> 175 px, small
+  /// 99 -> 82 px, in all three trials.
+  static const editRecededScale = WpMotionValue<double>(
+    0.833,
+    name: 'edit.receded.scale',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 edit_entry_phone_r01-r03 '
+        '(not a tracked pack)',
+  );
+
+  /// Opacity of every other tile in edit mode, over black: accent
+  /// (62, 101, 255) renders (37, 61, 153) and green (16, 124, 16) renders
+  /// (10, 74, 10), exactly 0.6, in all three trials.
+  static const editRecededOpacity = WpMotionValue<double>(
+    0.6,
+    name: 'edit.receded.opacity',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 edit_entry_phone_r01-r03 '
+        '(not a tracked pack)',
+  );
 
   /// Every constant above. Add new entries here too.
   static const all = <WpMotionValue<Object>>[
@@ -184,5 +257,11 @@ abstract final class WpLiveTileMotion {
     schedulerJitter,
     idleStopAfter,
     startBackgroundParallax,
+    editPlacementDuration,
+    editPlacementCurve,
+    editLiftDuration,
+    editLiftedScale,
+    editRecededScale,
+    editRecededOpacity,
   ];
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import '../live_tile/tile_size.dart';
@@ -60,8 +62,8 @@ final class WpStartUnpin extends WpStartChange {
   final LocalKey key;
 }
 
-/// Resizes a tile in place. How the other tiles reflow is a hypothesis
-/// until LT-REFLOW is captured.
+/// Resizes a tile in place. How the other tiles reflow is documented on
+/// [wpStartReflow], from WP8.1 emulator trials.
 final class WpStartResize extends WpStartChange {
   const WpStartResize(this.key, this.size);
   final LocalKey key;
@@ -70,7 +72,8 @@ final class WpStartResize extends WpStartChange {
 
 /// Drops a dragged tile with its top-left at [row], [column]. In spike S5
 /// (#126), in one attempt, a tile held over another one for about 1.6 s
-/// swapped with it.
+/// swapped with it; `live_reorder_phone_to_people_r01`-`r03` show the same
+/// swap for two medium tiles (see [wpStartReflow]).
 final class WpStartMove extends WpStartChange {
   const WpStartMove(this.key, {required this.row, required this.column});
   final LocalKey key;
@@ -95,16 +98,355 @@ final class WpStartSetColumns extends WpStartChange {
 ///
 /// Throws an [ArgumentError] when [slots] has duplicate keys, overlapping
 /// tiles or a tile beyond [columns], or when [change] names a key that isn't
-/// in [slots] (or, for [WpStartPin], one that is).
+/// in [slots] (or, for [WpStartPin], one that is). It also throws for a
+/// [WpStartMove] outside the grid (a negative row or column, or a tile that
+/// would cross the right edge) and for a [WpStartResize] whose new size
+/// would cross the right edge (Freeze B, decided on #132). Callers clamp a
+/// drop to a valid cell first; `WpTileGrid` does.
 ///
 /// The rule must come from emulator evidence (LT-REFLOW); until then it is
 /// provisional. Contract (Freeze B, #142); implemented in #132.
+///
+/// **The rule.** Parts marked *evidence* reproduce WP8.1 emulator trials
+/// (480x800, study `start-screen-interactions-02`); the trial ids are named.
+/// Everything else is provisional (asked on #127). It changes as little as
+/// it can, and a change that moves nothing returns slots equal to [slots].
+/// The result keeps the order of [slots]; a pin is appended.
+/// - [WpStartResize] keeps the top-left corner. A size equal to the current
+///   one changes nothing.
+///   - *Evidence, shrink:* no other tile moves, so holes within a row stay
+///     (`edit_interactions_reflow-01/resize_phone_r01` medium to small,
+///     `resize_people_wide_r02` wide to medium).
+///   - *Evidence, empty rows collapse:* a row that the change leaves
+///     completely empty is removed, and every tile below moves up one row
+///     per removed row (`resize_people_medium_r03`: medium to small emptied
+///     row 1; one trial). Rows that were empty before the change stay. Only
+///     a shrink collapses rows; a grow never does.
+///   - *Evidence, grow:* if the grown tile overlaps others, those tiles and
+///     every tile after it in reading order move down together by the rows
+///     that clear the overlap, leaving holes (`resize_people_r01`: People
+///     small to wide at row 0 moved the smalls in columns 2-3 of rows 0-3
+///     to rows 2-5, and Phone, Calendar and Kid's Corner down two rows; one
+///     trial, and `resize_people_wide_r02` starts from the same layout).
+///     Which tiles move when the grown tile is not at the top left, and the
+///     check that nothing still overlaps afterwards, are assumptions.
+/// - [WpStartMove]: rows are unbounded, so a row below the other tiles is
+///   inside the grid; it is pulled up to the bottom of the other tiles
+///   before the change (provisional).
+///   - *Evidence, swap:* landing exactly on one other tile of the same size
+///     swaps the two (`live_reorder_phone_to_people_r01`-`r03`: medium Phone
+///     at row 0 dropped on medium People at row 2; People ends at row 0,
+///     Phone at row 2, Calendar at row 4 unmoved, in all three trials. Push
+///     down and close up would have moved Calendar, so it doesn't fit). A
+///     swap with a different-size tile is unobserved.
+///   - Otherwise (provisional): tiles the moved tile overlaps move down their
+///     own columns to the first free row, and tiles they then overlap
+///     follow; tiles below space the move vacated, in the same columns,
+///     slide up while they fit, but not above the top of that space.
+/// - [WpStartPin] (provisional): at the first place it fits at or after the
+///   last tile in reading order (S0 saw it land at the end), or at the top
+///   left of an empty Start.
+/// - [WpStartUnpin] (provisional): removes the tile, then tiles below the
+///   hole slide up as for a move. The shrink evidence suggests unpin may
+///   instead leave the hole and only collapse empty rows; unobserved.
+/// - [WpStartSetColumns] (provisional): unchanged when [columns] already
+///   matches; otherwise every tile, in reading order, goes to the first
+///   place it fits at or after the previous tile, which keeps reading order.
 List<WpStartSlot> wpStartReflow(
   List<WpStartSlot> slots,
   WpStartChange change, {
   int columns = 4,
-}) =>
-    throw UnimplementedError('#132');
+}) {
+  assert(columns >= WpTileSize.wide.columnSpan, 'Start has 4 or 6 columns.');
+  _validate(slots, columns);
+  final boxes = [for (final slot in slots) _Box.of(slot)];
+  switch (change) {
+    case WpStartPin(:final key, :final size):
+      if (boxes.any((box) => box.key == key)) {
+        throw ArgumentError.value(key, 'change', 'is already pinned');
+      }
+      final pinned = _Box(key, 0, 0, size);
+      var start = (row: 0, column: 0);
+      for (final box in boxes) {
+        if (_before((row: start.row, column: start.column), box)) {
+          start = (row: box.row, column: box.column);
+        }
+      }
+      _placeFrom(pinned, boxes, start, columns);
+      return [for (final box in boxes) box.slot, pinned.slot];
+    case WpStartUnpin(:final key):
+      final removed = _find(boxes, key);
+      boxes.remove(removed);
+      _closeUp(boxes, [removed.rect], anchor: null);
+      return [for (final box in boxes) box.slot];
+    case WpStartResize(:final key, :final size):
+      final box = _find(boxes, key);
+      if (box.column + size.columnSpan > columns) {
+        throw ArgumentError.value(key, 'change',
+            'resized to ${size.name} at column ${box.column} would cross the '
+            'right edge of $columns columns');
+      }
+      if (size == box.size) return List.of(slots);
+      final old = box.rect;
+      final occupied = _occupiedRows(boxes);
+      box.size = size;
+      if (old.contains(box.rect)) {
+        // A shrink: nothing moves, except rows it emptied collapse.
+        _collapseRows(boxes, occupied);
+      } else {
+        _growPush(boxes, box);
+      }
+      return [for (final box in boxes) box.slot];
+    case WpStartMove(:final key, :final row, :final column):
+      final box = _find(boxes, key);
+      if (row < 0 || column < 0 || column + box.size.columnSpan > columns) {
+        throw ArgumentError.value(key, 'change',
+            'moved to r$row c$column is outside the grid of $columns columns');
+      }
+      final old = box.rect;
+      var bottom = 0;
+      for (final other in boxes) {
+        if (other != box) {
+          bottom = math.max(bottom, other.row + other.size.rowSpan);
+        }
+      }
+      box
+        ..row = math.min(row, bottom)
+        ..column = column;
+      final target = box.rect;
+      final occupants = [
+        for (final other in boxes)
+          if (other != box && other.rect.overlaps(target)) other,
+      ];
+      if (occupants.length == 1 &&
+          occupants.single.size == box.size &&
+          occupants.single.rect == target) {
+        occupants.single
+          ..row = old.top
+          ..column = old.left;
+        return [for (final box in boxes) box.slot];
+      }
+      _settle(boxes, box, old);
+      return [for (final box in boxes) box.slot];
+    case WpStartSetColumns(columns: final next):
+      if (next == columns) return List.of(slots);
+      final ordered = List.of(boxes)..sort(_readingOrder);
+      final placed = <_Box>[];
+      var start = (row: 0, column: 0);
+      for (final box in ordered) {
+        _placeFrom(box, placed, start, next);
+        placed.add(box);
+        start = (row: box.row, column: box.column);
+      }
+      return [for (final box in boxes) box.slot];
+  }
+}
+
+/// Places [anchor] (already at its new place, which was [old]) among
+/// [boxes]: pushes the tiles it overlaps down, then closes the space that
+/// was vacated.
+void _settle(List<_Box> boxes, _Box anchor, _Cells old) {
+  final placed = <_Box>[anchor];
+  final vacated = <_Cells>[old];
+  final others = [
+    for (final box in boxes)
+      if (box != anchor) box,
+  ]..sort(_readingOrder);
+  for (final box in others) {
+    final from = box.rect;
+    while (placed.any((other) => other.rect.overlaps(box.rect))) {
+      box.row++;
+    }
+    if (box.row != from.top) vacated.add(from);
+    placed.add(box);
+  }
+  _closeUp(boxes, vacated, anchor: anchor);
+}
+
+/// Moves the tiles [anchor] now overlaps, and every tile after it in reading
+/// order, down together by the rows that clear the overlap. Then, as a
+/// safeguard the evidence doesn't cover, pushes any tile that still overlaps
+/// down its own columns.
+void _growPush(List<_Box> boxes, _Box anchor) {
+  final hit = [
+    for (final box in boxes)
+      if (box != anchor && box.rect.overlaps(anchor.rect)) box,
+  ];
+  if (hit.isEmpty) return;
+  var rows = 0;
+  for (final box in hit) {
+    rows = math.max(rows, anchor.rect.bottom - box.row);
+  }
+  for (final box in boxes) {
+    if (box != anchor &&
+        (hit.contains(box) || _readingOrder(box, anchor) > 0)) {
+      box.row += rows;
+    }
+  }
+  final placed = <_Box>[anchor];
+  final others = [
+    for (final box in boxes)
+      if (box != anchor) box,
+  ]..sort(_readingOrder);
+  for (final box in others) {
+    while (placed.any((other) => other.rect.overlaps(box.rect))) {
+      box.row++;
+    }
+    placed.add(box);
+  }
+}
+
+/// The rows any tile in [boxes] covers.
+Set<int> _occupiedRows(List<_Box> boxes) => {
+      for (final box in boxes)
+        for (var row = box.row; row < box.rect.bottom; row++) row,
+    };
+
+/// Removes rows that were in [before] but no tile covers now: every tile
+/// below moves up one row per removed row above it.
+void _collapseRows(List<_Box> boxes, Set<int> before) {
+  final now = _occupiedRows(boxes);
+  final emptied = [
+    for (final row in before)
+      if (!now.contains(row)) row,
+  ];
+  if (emptied.isEmpty) return;
+  for (final box in boxes) {
+    box.row -= emptied.where((row) => row < box.row).length;
+  }
+}
+
+/// Slides tiles under [vacated] space up while they fit, never above the top
+/// of the space they are under. Space a sliding tile leaves is vacated too.
+void _closeUp(List<_Box> boxes, List<_Cells> vacated, {required _Box? anchor}) {
+  var moved = true;
+  while (moved) {
+    moved = false;
+    final ordered = List.of(boxes)..sort(_readingOrder);
+    for (final box in ordered) {
+      if (box == anchor) continue;
+      int? floor;
+      for (final space in vacated) {
+        if (space.top < box.row && space.sharesColumns(box.rect)) {
+          floor = floor == null ? space.top : math.min(floor, space.top);
+        }
+      }
+      if (floor == null) continue;
+      final from = box.rect;
+      while (box.row > floor &&
+          !boxes.any((other) =>
+              other != box && other.rect.overlaps(from.shifted(box.row - 1)))) {
+        box.row--;
+      }
+      if (box.row != from.top) {
+        vacated.add(from);
+        moved = true;
+      }
+    }
+  }
+}
+
+/// Puts [box] at the first place in reading order, at or after [start],
+/// where it fits beside [others] within [columns].
+void _placeFrom(
+  _Box box,
+  List<_Box> others,
+  ({int row, int column}) start,
+  int columns,
+) {
+  for (var row = start.row;; row++) {
+    for (var column = row == start.row ? start.column : 0;
+        column + box.size.columnSpan <= columns;
+        column++) {
+      box
+        ..row = row
+        ..column = column;
+      if (!others.any((other) => other.rect.overlaps(box.rect))) return;
+    }
+  }
+}
+
+void _validate(List<WpStartSlot> slots, int columns) {
+  final keys = <LocalKey>{};
+  for (final slot in slots) {
+    if (!keys.add(slot.key)) {
+      throw ArgumentError.value(slot.key, 'slots', 'has a duplicate key');
+    }
+    if (slot.column + slot.size.columnSpan > columns) {
+      throw ArgumentError.value(
+          slot, 'slots', 'extends beyond $columns columns');
+    }
+  }
+  for (var i = 0; i < slots.length; i++) {
+    for (var j = i + 1; j < slots.length; j++) {
+      if (_Box.of(slots[i]).rect.overlaps(_Box.of(slots[j]).rect)) {
+        throw ArgumentError.value(slots[j], 'slots', 'overlaps ${slots[i]}');
+      }
+    }
+  }
+}
+
+_Box _find(List<_Box> boxes, LocalKey key) {
+  for (final box in boxes) {
+    if (box.key == key) return box;
+  }
+  throw ArgumentError.value(key, 'change', 'is not in slots');
+}
+
+bool _before(({int row, int column}) a, _Box b) =>
+    a.row < b.row || (a.row == b.row && a.column < b.column);
+
+int _readingOrder(_Box a, _Box b) =>
+    a.row != b.row ? a.row.compareTo(b.row) : a.column.compareTo(b.column);
+
+/// A tile being reflowed: [WpStartSlot] made mutable.
+class _Box {
+  _Box(this.key, this.row, this.column, this.size);
+  _Box.of(WpStartSlot slot) : this(slot.key, slot.row, slot.column, slot.size);
+
+  final LocalKey key;
+  int row;
+  int column;
+  WpTileSize size;
+
+  _Cells get rect => _Cells(row, column, size.rowSpan, size.columnSpan);
+  WpStartSlot get slot =>
+      WpStartSlot(key: key, row: row, column: column, size: size);
+}
+
+/// A rectangle of grid cells.
+@immutable
+class _Cells {
+  const _Cells(this.top, this.left, this.height, this.width);
+  final int top;
+  final int left;
+  final int height;
+  final int width;
+
+  int get bottom => top + height;
+  int get right => left + width;
+
+  bool sharesColumns(_Cells other) => left < other.right && other.left < right;
+  bool overlaps(_Cells other) =>
+      sharesColumns(other) && top < other.bottom && other.top < bottom;
+  _Cells shifted(int row) => _Cells(row, left, height, width);
+  bool contains(_Cells other) =>
+      left <= other.left &&
+      top <= other.top &&
+      other.right <= right &&
+      other.bottom <= bottom;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Cells &&
+      other.top == top &&
+      other.left == left &&
+      other.height == height &&
+      other.width == width;
+
+  @override
+  int get hashCode => Object.hash(top, left, height, width);
+}
 
 /// The size after one tap on the resize glyph: medium, small, wide, then
 /// medium again (spike S5, #126, emulator, a tile supporting all three).
