@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'live_tile/start_background.dart';
@@ -128,8 +130,8 @@ class _WpTileState extends State<WpTile> {
             children: <Widget>[
               if (widget.onUnpin != null)
                 _editFollower(
-                  center: Offset(referenceWidth + 16, -22) * referenceScale,
-                  visualSize: 45 * referenceScale,
+                  center: Offset(referenceWidth, 0) * referenceScale,
+                  visualSize: _editButtonDiameter * referenceScale,
                   semanticLabel: _editLabel('Unpin', effectiveLabel),
                   foregroundColor: theme.foregroundColor,
                   glyphColor: theme.backgroundColor,
@@ -138,14 +140,14 @@ class _WpTileState extends State<WpTile> {
                 ),
               if (widget.onResize != null)
                 _editFollower(
-                  center: Offset(referenceWidth + 16, referenceHeight + 4) *
-                      referenceScale,
-                  visualSize: 46 * referenceScale,
+                  center:
+                      Offset(referenceWidth, referenceHeight) * referenceScale,
+                  visualSize: _editButtonDiameter * referenceScale,
                   semanticLabel: _editLabel('Resize', effectiveLabel),
                   foregroundColor: theme.foregroundColor,
                   glyphColor: theme.backgroundColor,
                   onPressed: widget.onResize!,
-                  glyph: _TileEditGlyph.resize,
+                  glyph: _resizeGlyph(widget.size),
                 ),
             ],
           ),
@@ -242,10 +244,26 @@ class _WpTileState extends State<WpTile> {
   }
 }
 
+/// The arrow names the size the next tap produces (WP8.1 cycle medium →
+/// small → wide → medium; see `wpStartNextSize`).
+_TileEditGlyph _resizeGlyph(WpTileSize size) => switch (size) {
+      WpTileSize.medium => _TileEditGlyph.shrinkToSmall,
+      WpTileSize.small => _TileEditGlyph.growToWide,
+      WpTileSize.wide => _TileEditGlyph.shrinkToMedium,
+    };
+
+/// Edit buttons at rest are centred on the tile's top-right (unpin) and
+/// bottom-right (resize) corners, 42 reference units across. Measured on the
+/// WP8.1 emulator at 480 × 800 with the selected tile settled at full size
+/// (start-screen-interactions-02: resize_people_wide_r02,
+/// resize_people_medium_r03, resize_phone_r01). The earlier +16/−22 offsets
+/// were read against a tile still lifted under the finger.
+const double _editButtonDiameter = 42;
+
 /// Reference extent of [cells] grid cells: 99-unit cells, 12-unit gutters.
 double _referenceExtent(int cells) => cells * 99.0 + (cells - 1) * 12.0;
 
-enum _TileEditGlyph { unpin, resize }
+enum _TileEditGlyph { unpin, shrinkToSmall, growToWide, shrinkToMedium }
 
 class _TileEditButton extends StatelessWidget {
   const _TileEditButton({
@@ -288,10 +306,16 @@ class _TileEditButton extends StatelessWidget {
               customBorder: const CircleBorder(),
               splashFactory: NoSplash.splashFactory,
               child: SizedBox.square(
-                key: ValueKey('wp-tile-edit-visual-${glyph.name}'),
+                key: ValueKey(
+                  'wp-tile-edit-visual-${glyph == _TileEditGlyph.unpin ? 'unpin' : 'resize'}',
+                ),
                 dimension: visualSize,
                 child: CustomPaint(
-                  painter: _TileEditGlyphPainter(glyph, foregroundColor),
+                  painter: _TileEditGlyphPainter(
+                    glyph,
+                    foregroundColor,
+                    glyphColor,
+                  ),
                 ),
               ),
             ),
@@ -303,37 +327,118 @@ class _TileEditButton extends StatelessWidget {
 }
 
 class _TileEditGlyphPainter extends CustomPainter {
-  const _TileEditGlyphPainter(this.glyph, this.color);
+  const _TileEditGlyphPainter(this.glyph, this.color, this.background);
 
   final _TileEditGlyph glyph;
   final Color color;
 
+  /// Fill behind the glyph; carves the gap where the pin crosses the slash.
+  final Color background;
+
+  // Geometry in units of a 42-unit button centred on the origin, traced from
+  // the WP8.1 emulator frames listed on [_editButtonDiameter].
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
+    final unit = size.shortestSide / _editButtonDiameter;
+    canvas
+      ..save()
+      ..translate(size.width / 2, size.height / 2)
+      ..scale(unit);
+    final stroke = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.square;
-    final center = Offset(size.width / 2, size.height / 2);
-    if (glyph == _TileEditGlyph.unpin) {
-      canvas
-        ..drawLine(center.translate(-6, -7), center.translate(6, 5), paint)
-        ..drawLine(center.translate(-7, 6), center.translate(7, -8), paint)
-        ..drawLine(center.translate(-3, -10), center.translate(9, 2), paint)
-        ..drawLine(center.translate(2, 4), center.translate(-6, 12), paint);
-      return;
+      ..strokeWidth = 4.5
+      ..strokeCap = StrokeCap.butt
+      ..strokeJoin = StrokeJoin.miter;
+    switch (glyph) {
+      case _TileEditGlyph.unpin:
+        _paintUnpin(canvas, stroke);
+      case _TileEditGlyph.shrinkToMedium:
+        canvas
+          ..drawLine(const Offset(-9, 0), const Offset(11.5, 0), stroke)
+          ..drawPath(
+            Path()
+              ..moveTo(1.5, -8)
+              ..lineTo(-9.5, 0)
+              ..lineTo(1.5, 8),
+            stroke,
+          );
+      case _TileEditGlyph.shrinkToSmall:
+        _paintCornerArrow(canvas, stroke);
+      case _TileEditGlyph.growToWide:
+        canvas.rotate(math.pi);
+        _paintCornerArrow(canvas, stroke);
     }
+    canvas.restore();
+  }
+
+  /// ↖: a right-angle head at the top-left corner and a diagonal shaft.
+  static void _paintCornerArrow(Canvas canvas, Paint stroke) {
     canvas
-      ..drawLine(center.translate(-7, 7), center.translate(7, -7), paint)
-      ..drawLine(center.translate(1, -7), center.translate(7, -7), paint)
-      ..drawLine(center.translate(7, -7), center.translate(7, -1), paint)
-      ..drawLine(center.translate(-1, 7), center.translate(-7, 7), paint)
-      ..drawLine(center.translate(-7, 7), center.translate(-7, 1), paint);
+      ..drawPath(
+        Path()
+          ..moveTo(7, -6.5)
+          ..lineTo(-6.5, -6.5)
+          ..lineTo(-6.5, 7),
+        stroke,
+      )
+      ..drawLine(const Offset(-5, -5), const Offset(8.5, 8.5), stroke);
+  }
+
+  /// A pushpin, needle down-left, across a slash from top-left to
+  /// bottom-right that breaks around the pin.
+  void _paintUnpin(Canvas canvas, Paint stroke) {
+    canvas.drawLine(
+      const Offset(-14, -14),
+      const Offset(13.5, 13.5),
+      stroke..strokeWidth = 4.5,
+    );
+    canvas
+      ..save()
+      ..translate(-1.5, -0.5)
+      ..rotate(34 * math.pi / 180)
+      ..scale(1.25);
+    final pin = Path()
+      ..moveTo(-3, -11)
+      ..lineTo(3, -11)
+      ..lineTo(3, -4)
+      ..lineTo(7, 0)
+      ..lineTo(7, 2)
+      ..lineTo(-7, 2)
+      ..lineTo(-7, 0)
+      ..lineTo(-3, -4)
+      ..close();
+    canvas
+      ..drawPath(
+        pin,
+        Paint()
+          ..color = background
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4
+          ..strokeJoin = StrokeJoin.round,
+      )
+      ..drawLine(
+        const Offset(0, 2),
+        const Offset(0, 12),
+        Paint()
+          ..color = background
+          ..strokeWidth = 4,
+      )
+      ..drawPath(pin, Paint()..color = color)
+      ..drawLine(
+        const Offset(0, 2),
+        const Offset(0, 12),
+        Paint()
+          ..color = color
+          ..strokeWidth = 2,
+      )
+      ..restore();
   }
 
   @override
   bool shouldRepaint(covariant _TileEditGlyphPainter oldDelegate) {
-    return glyph != oldDelegate.glyph || color != oldDelegate.color;
+    return glyph != oldDelegate.glyph ||
+        color != oldDelegate.color ||
+        background != oldDelegate.background;
   }
 }

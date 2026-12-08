@@ -134,17 +134,17 @@ void main() {
 
     final unpin = find.bySemanticsLabel('Unpin Calendar');
     final resize = find.bySemanticsLabel('Resize Calendar');
-    expect(tester.getSize(unpin), const Size.square(45));
-    expect(tester.getSize(resize), const Size.square(46));
-    expect(tester.getCenter(unpin), const Offset(250, 478));
-    expect(tester.getCenter(resize), const Offset(250, 714));
+    // Centred on the settled tile's top-right and bottom-right corners,
+    // 42 across (start-screen-interactions-02 resize trials).
+    expect(tester.getSize(unpin), const Size.square(44));
+    expect(tester.getSize(resize), const Size.square(44));
+    expect(tester.getCenter(unpin), const Offset(234, 500));
+    expect(tester.getCenter(resize), const Offset(234, 710));
     expect(
-      tester.getRect(unpin),
-      const Rect.fromLTWH(227.5, 455.5, 45, 45),
-    );
-    expect(
-      tester.getRect(resize),
-      const Rect.fromLTWH(227, 691, 46, 46),
+      tester.getSize(
+        find.byKey(const ValueKey('wp-tile-edit-visual-unpin')),
+      ),
+      const Size.square(42),
     );
     final unpinMaterial = tester.widget<Material>(
       find
@@ -218,7 +218,7 @@ void main() {
       tester.getSize(
         find.byKey(const ValueKey('wp-tile-edit-visual-unpin')),
       ),
-      const Size.square(30),
+      const Size.square(28),
     );
     expect(
       tester
@@ -226,19 +226,20 @@ void main() {
             find.byKey(const ValueKey('wp-tile-edit-visual-resize')),
           )
           .width,
-      closeTo(46 * 2 / 3, .001),
+      closeTo(42 * 2 / 3, .001),
     );
-    expect(tester.getCenter(unpin).dx, closeTo(20 + 226 * 2 / 3, .001));
-    expect(tester.getCenter(unpin).dy, closeTo(200 - 22 * 2 / 3, .001));
-    expect(tester.getCenter(resize).dx, closeTo(20 + 226 * 2 / 3, .001));
-    expect(tester.getCenter(resize).dy, closeTo(200 + 214 * 2 / 3, .001));
+    expect(tester.getCenter(unpin).dx, closeTo(20 + 210 * 2 / 3, .001));
+    expect(tester.getCenter(unpin).dy, closeTo(200, .001));
+    expect(tester.getCenter(resize).dx, closeTo(20 + 210 * 2 / 3, .001));
+    expect(tester.getCenter(resize).dy, closeTo(200 + 210 * 2 / 3, .001));
   });
 
-  testWidgets('edit affordances keep their corner offsets on small and wide tiles',
+  testWidgets('edit affordances sit on the corners of small and wide tiles',
       (tester) async {
-    // Offsets from the top-right and bottom-right corners were measured on a
-    // medium tile; small and wide reuse them (provisional, #132).
-    Future<(Offset, Offset)> centers(WpTileSize size, double width, double height) async {
+    // Measured on settled small, medium and wide tiles
+    // (start-screen-interactions-02).
+    Future<(Offset, Offset)> centers(
+        WpTileSize size, double width, double height) async {
       await tester.pumpWidget(
         _scene(
           SizedBox(
@@ -273,11 +274,14 @@ void main() {
     }
 
     final small = await centers(WpTileSize.small, 99, 99);
-    expect(small, (const Offset(24 + 99 + 16, 300 - 22.0), const Offset(24 + 99 + 16, 300 + 99 + 4.0)));
+    expect(
+        small, (const Offset(24 + 99, 300), const Offset(24 + 99, 300 + 99)));
     final wide = await centers(WpTileSize.wide, 432, 210);
-    expect(wide, (const Offset(24 + 432 + 16, 300 - 22.0), const Offset(24 + 432 + 16, 300 + 210 + 4.0)));
-    expect(tester.getSize(find.byKey(const ValueKey('wp-tile-edit-visual-unpin'))),
-        const Size.square(45));
+    expect(
+        wide, (const Offset(24 + 432, 300), const Offset(24 + 432, 300 + 210)));
+    expect(
+        tester.getSize(find.byKey(const ValueKey('wp-tile-edit-visual-unpin'))),
+        const Size.square(42));
   });
 
   testWidgets('system reduced motion leaves the tilt transform at rest',

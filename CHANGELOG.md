@@ -7,6 +7,12 @@
   leave first and the tapped tile last. Fitted from emulator recordings and
   the Windows Phone Toolkit (`research/start-screen/turnstile-01`). Timing
   values are provisional until a faster capture.
+* `WpTile` edit buttons match WP8.1 Start: centred on the settled tile's
+  top-right (unpin) and bottom-right (resize) corners, 42 units across; the
+  unpin glyph is a slashed pushpin and the resize glyph is a single arrow
+  naming the next size (medium ↖, small ↘, wide ←). Measured from emulator
+  edit-mode recordings (`start-screen-interactions-02`); the earlier offsets
+  were read from a tile still lifted under the finger.
 * `WpTileSize` (small, medium, wide) is exported, with its Start grid spans.
 * `WpTile.size` places the edit affordances at the tile's corners for small
   and wide tiles. The default, medium, is unchanged.
