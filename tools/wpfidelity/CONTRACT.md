@@ -237,8 +237,9 @@ components*):
 - `pack.json` `producer.method` is `"tracked"` (absent means `"probe"`), and
   `clock.origin` is `injection` (host input injection time) or `pixel_onset`
   (first captured frame with motion).
-- Motion rows have `source: "tracked"` and carry `uncertainty_ms` and
-  `uncertainty` (± bounds, the latter in the property's unit).
+- Motion rows have `source: "tracked"` and carry `uncertainty_ms` (the
+  capture interval at that sample) and `uncertainty` (in the property's
+  unit), both ± bounds on the row's `t_ms` and `value`.
 - The uncertainty is reference uncertainty, kept for a later diff. It never
   widens a tolerance, and `tolerance_weakened` still applies. `diff` does not
   read it yet.

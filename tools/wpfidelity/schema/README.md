@@ -116,7 +116,7 @@ and rejected on every other source (even with value 0):
 
 | field | meaning |
 |---|---|
-| `uncertainty_ms` | the true sample time lies within `t_ms` ± this; at most the capture interval at that sample |
+| `uncertainty_ms` | the capture interval at that sample; the true sample time lies within `t_ms` ± this |
 | `uncertainty` | the true value lies within `value` ± this, in the row property's own unit (px for `x`, `y`, `width`, `height`, `translate_*`; degrees for `rotate`; plain numbers for `scale_*` and `opacity`) |
 
 `color` cannot be a tracked property: it has no scalar uncertainty.

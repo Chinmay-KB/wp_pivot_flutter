@@ -118,8 +118,8 @@ SCHEMAS = {
                        'description': 'measured: native per-frame read; seeked: native paused storyboard; '
                                       'analytic: reconstructed from spec; sampled: Flutter value at this t_ms; '
                                       'tracked: measured from captured frames'},
-            'uncertainty_ms': {**NONNEG, 'description': 'tracked rows only (required there): the sample time is '
-                                                        't_ms +/- this, at most the capture interval at the sample'},
+            'uncertainty_ms': {**NONNEG, 'description': 'tracked rows only (required there): the capture interval '
+                                                        'at this sample; the true time lies within t_ms +/- this'},
             'uncertainty': {**NONNEG, 'description': 'tracked rows only (required there): the value is value +/- this, '
                                                      'in the unit of the row property (px, degrees, scale or opacity)'},
         })),
