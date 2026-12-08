@@ -389,8 +389,16 @@ def trajectory_error(kind: str, fit: track.FamilyFit, truth: dict, spec: track.T
     taus = [i * step_ms for i in range(-20, int((T + 60) / step_ms))]
     truth_e = [true_edges(t) for t in taus]
 
+    def diff(a, b):
+        if len(a) == 4:
+            # Widths as an unordered pair: at 90 degrees the edges coincide and the screen-order labels swap,
+            # so a sub-millisecond timing difference would otherwise read as a full width difference.
+            return max(abs(a[0] - b[0]), abs(a[1] - b[1]),
+                       min(max(abs(a[2] - b[2]), abs(a[3] - b[3])), max(abs(a[2] - b[3]), abs(a[3] - b[2]))))
+        return abs(a[0] - b[0])
+
     def worst(shift):
-        return max(max(abs(a - b) for a, b in zip(fit_edges(t - shift), te)) for t, te in zip(taus, truth_e))
+        return max(diff(fit_edges(t - shift), te) for t, te in zip(taus, truth_e))
 
     best = min(((worst(sft), sft) for sft in [x * 5.0 for x in range(-60, 61)]), key=lambda v: v[0])
     lo = best[1]
