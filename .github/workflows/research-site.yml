@@ -61,8 +61,8 @@ jobs:
   # Push docs changes to the mysite repo (vendored under wp_pivot_flutter/).
   # mysite is connected to Cloudflare Workers Builds, so landing the sync
   # commit there auto-deploys chinmaykabi.com/wp_pivot_flutter/.
-  # Requires repo secret MYSITE_SYNC_TOKEN: a PAT with contents:write on
-  # Chinmay-KB/mysite (fine-grained, repo-scoped).
+  # Requires repo secret MYSITE_DEPLOY_KEY: the private half of an SSH deploy
+  # key registered on Chinmay-KB/mysite with write access (that repo only).
   sync-to-mysite:
     if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: build
@@ -83,7 +83,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: Chinmay-KB/mysite
-          token: ${{ secrets.MYSITE_SYNC_TOKEN }}
+          ssh-key: ${{ secrets.MYSITE_DEPLOY_KEY }}
           path: mysite
       - name: Sync built site into mysite/wp_pivot_flutter
         run: |
