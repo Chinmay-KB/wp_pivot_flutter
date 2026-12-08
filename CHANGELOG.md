@@ -1,5 +1,9 @@
 ## Unreleased
 
+* `WpCycleTileContent.frameAspectRatio`: a cycle tile whose images are
+  wider or taller than the tile pans each image slowly across the tile, as
+  the WP8.1 Photos and Music tiles do (#130). Overscan, inset and pan speed
+  are fitted from one emulator sample and stay provisional.
 * Live tiles are exported from `wp_components.dart`: `WpLiveTile`,
   `WpLiveTileController`, `WpLiveTileScheduler` (one tile animates at a
   time), the flip, cycle, iconic, notification-queue and People templates,
