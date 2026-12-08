@@ -77,14 +77,27 @@ TOOLS = {
     'fidelity_score': ('score', 'Deterministic fidelity score per category, component and package.',
                        {'component': COMPONENT, 'all': {'type': 'boolean'}, 'target': TARGET,
                         'baseline': {'type': 'string'}}, []),
+    'fidelity_track': ('track', 'Shell motion tracker (#128): action fit (fit duration, easing and perspective to tile '
+                       'edges in captured frames; frames_dir with frames.json and spec.json; ok=true when the pixel '
+                       'residual passes acceptance), synth (write synthetic gate-1 captures to out) or gate1 (run '
+                       'validation gate 1 on synthetic captures; slow). No emulator needed.',
+                       {'action': {'type': 'string', 'enum': ['fit', 'synth', 'gate1']},
+                        'frames_dir': {'type': 'string', 'description': 'fit: directory with frames.json'},
+                        'spec': {'type': 'string', 'description': 'fit: track spec JSON (default frames_dir/spec.json)'},
+                        'out': {'type': 'string', 'description': 'synth: output directory (must not exist)'},
+                        'kind': {'type': 'string', 'enum': ['flip', 'slide', 'all']},
+                        'profile': {'type': 'string', 'description': 'emulator, lumia, lumia-box or all'},
+                        'seeds': {'type': 'string', 'description': 'gate1: e.g. 1-10'}},
+                       ['action']),
 }
 FLAGS = {'all': '--all', 'scenario': '--scenario', 'target': '--target', 'max_findings': '--max-findings',
          'baseline': '--baseline', 'candidate': '--candidate', 'pixels': '--pixels', 'repeat': '--repeat',
-         'replace': '--replace', 'glance_app': '--glance-app', 'python': '--python', 'probe_emulator': '--probe-emulator', 'reason': '--reason'}
+         'replace': '--replace', 'glance_app': '--glance-app', 'python': '--python', 'probe_emulator': '--probe-emulator', 'reason': '--reason',
+         'spec': '--spec', 'out': '--out', 'kind': '--kind', 'profile': '--profile', 'seeds': '--seeds'}
 POSITIONAL = {'doctor': [], 'list': ['component'], 'check': ['component'], 'explain': ['finding_id'],
               'diff': ['component'], 'render': ['component'], 'capture': ['component'], 'spec': ['component'],
               'validate': ['pack'], 'golden': ['action', 'component'], 'score': ['component'],
-              'study': ['action', 'study', 'script']}
+              'study': ['action', 'study', 'script'], 'track': ['action', 'frames_dir']}
 
 
 def argv_for(tool: str, arguments: dict) -> list[str]:

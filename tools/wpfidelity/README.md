@@ -33,6 +33,7 @@ For the fix loop agents and people follow, see [AGENTS.md](../../AGENTS.md).
 | `spec` | expected values from Toolkit and SDK XAML | Python (+ local WP SDK) |
 | `capture` | native reference packs from the emulator | Windows, WP SDK, Glance, emulator |
 | `study list\|run\|test` | the evidence-study tools behind the published research ([`studies/`](studies)) | study dependencies |
+| `track fit\|synth\|gate1` | shell motion (live tiles) from captures: one parametric curve fitted to tracked edges; validation gate 1 | Pillow |
 
 Source layout. This directory holds every fidelity tool in the repository;
 `tools/` has nothing else.
