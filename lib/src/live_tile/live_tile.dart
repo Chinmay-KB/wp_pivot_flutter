@@ -18,7 +18,11 @@ import 'tile_size.dart';
 /// - a [controller] can step it too. A scheduled tile with a controller is
 ///   moved by both, which lets a launcher observe scheduled tiles.
 ///
-/// Updates (provisional until spike S0 and capture say otherwise):
+/// Spike S0 (#126, emulator): content updated while the app was in front
+/// was already showing when Start came back, with no extra flip. Whether an
+/// update made while Start is visible triggers motion is unknown.
+///
+/// Updates (provisional until capture says otherwise):
 /// - a new [content] during a motion: the motion finishes, and the new
 ///   content applies from the next face;
 /// - an iconic count change: animated by the tile, not as a face change;

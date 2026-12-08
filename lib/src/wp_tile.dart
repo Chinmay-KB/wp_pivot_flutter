@@ -22,6 +22,7 @@ class WpTile extends StatefulWidget {
     this.onUnpin,
     this.onResize,
     this.size = WpTileSize.medium,
+    this.showsStartBackground = false,
   });
 
   final Widget child;
@@ -52,6 +53,15 @@ class WpTile extends StatefulWidget {
   /// were measured on a medium tile, and are assumed to hold for small and
   /// wide (#132).
   final WpTileSize size;
+
+  /// Whether the tile's surface shows the `WpStartBackground` above it
+  /// instead of [color] (Windows Phone 8.1 transparent tiles, LT-BG, a
+  /// hypothesis until captured). The caller sets it for tiles that would show
+  /// the accent colour. Without a `WpStartBackground` above, [color] is
+  /// used.
+  ///
+  /// Contract (Freeze B, #142): ignored until #130 implements it.
+  final bool showsStartBackground;
 
   @override
   State<WpTile> createState() => _WpTileState();

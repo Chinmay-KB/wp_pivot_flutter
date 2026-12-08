@@ -112,8 +112,29 @@ void main() {
     test('policy defaults equal the provisional constants', () {
       const literal = WpLiveTileSchedulerPolicy();
       final recorded = WpLiveTileSchedulerPolicy.defaults;
-      expect((literal.maxConcurrent, literal.minInterval, literal.maxInterval),
-          (recorded.maxConcurrent, recorded.minInterval, recorded.maxInterval));
+      expect((literal.jitter, literal.maxConcurrent, literal.idleStopAfter),
+          (recorded.jitter, recorded.maxConcurrent, recorded.idleStopAfter));
+      expect(literal.jitter, WpLiveTileMotion.schedulerJitter.value);
+      expect(literal.idleStopAfter, isNull, reason: 'the Lumia is unchecked');
+    });
+
+    test('each template waits its own interval', () {
+      const flip = WpFlipTileContent(front: _face, back: _other);
+      expect(wpLiveTileInterval(flip, WpTileSize.medium), WpLiveTileMotion.flipIntervalMedium.value);
+      expect(wpLiveTileInterval(flip, WpTileSize.wide), WpLiveTileMotion.flipIntervalWide.value);
+      expect(wpLiveTileInterval(flip, WpTileSize.small), isNull);
+      expect(wpLiveTileInterval(WpIconicTileContent(icon: _face), WpTileSize.medium), isNull);
+      expect(wpLiveTileInterval(WpCycleTileContent(frames: [_face]), WpTileSize.medium),
+          WpLiveTileMotion.cycleInterval.value);
+      expect(wpLiveTileInterval(WpNotificationQueueContent(base: _face), WpTileSize.wide),
+          WpLiveTileMotion.queueInterval.value);
+      expect(wpLiveTileInterval(WpPeopleTileContent(), WpTileSize.medium),
+          WpLiveTileMotion.peopleCellInterval.value);
+    });
+
+    test('only showing Start again resets tiles', () {
+      expect([for (final r in WpLiveTilePauseReason.values) if (r.resetsOnResume) r],
+          [WpLiveTilePauseReason.offStart, WpLiveTilePauseReason.inactive]);
     });
 
     test('every constant is named uniquely and says what it rests on', () {

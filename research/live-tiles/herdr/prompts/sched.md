@@ -11,7 +11,8 @@ Implement `WpLiveTileSchedulerCore` and the `WpLiveTileScheduler` widget:
 
 Defaults stay provisional until the LT-SCHED capture.
 
-Don't start until Freeze B merges. Spike S0 (#126) found a cadence per
-template and size (medium flip 7–9 s, wide flip 11–12 s, Cycle 12.5–13 s,
-queue about 6 s), and that all motion stops 34–40 s after the last input.
-Freeze B reshapes the policy for both.
+The contract is Freeze B (#142): read the rules on `WpLiveTileSchedulerCore`
+(start-to-start arming, draw and due order, skipped tiles, reset on
+`offStart` and `inactive`, the idle stop through `noteInput`) and implement
+them exactly. Spike S0 (#126) found a cadence per template and size, and
+that the emulator stops all motion 34â€“40 s after the last input.

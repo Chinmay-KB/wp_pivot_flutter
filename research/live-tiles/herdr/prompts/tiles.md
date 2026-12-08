@@ -13,4 +13,12 @@ Spike answers that bear on you (#126, emulator; timings not qualified):
 - a Cycle change slides the next image up, then pans slowly, and Cycle images are drawn about 20% darker;
 - peek (S3) renders as a flip-like rotation, so it is a flip: no peek class.
 
-Order: templates, controller and press first. Transparent mode (LT-BG) waits for Freeze B.
+Order: templates, controller and press first. Then transparent mode (LT-BG).
+
+Freeze B (#142) changed the contract you implement. Rebase on master:
+- `WpLiveTileScheduleEntry` gained `Duration? interval` (use
+  `wpLiveTileInterval`) and `reset()`;
+- `WpPeopleTileContent` (face *i* is a pure function of the content and *i*),
+  `WpCycleTileContent.frameAspectRatio`;
+- `WpStartBackground` (`live_tile/start_background.dart`) and
+  `WpTile.showsStartBackground` are yours to implement.

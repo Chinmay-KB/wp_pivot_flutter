@@ -166,13 +166,30 @@ one question in a comment on its issue.
   - `WpLiveTileController` (`advance()`, `jumpTo()`; one tile per
     controller): deterministic;
   - `WpLiveTileScheduler`: pure policy, injected clock, seedable random,
-    maximum concurrency, pause rules (scrolling, editing, off-screen,
-    inactive), and reduced motion (crossfade);
+    maximum concurrency, pause rules (scrolling, off-screen, inactive),
+    and reduced motion (crossfade). Freeze B reshaped it (below);
   - `WpTilePlacement.key`, added so placement changes can animate.
-- **Freeze B (after the spikes):**
-  - People, Peek and Photos content;
-  - the transparent-surface mode for LT-BG;
-  - the edit scope API.
+- **Freeze B (#142, after the spikes, #126):**
+  - `WpPeopleTileContent`: per-cell turns over a mosaic of 1×1 and 2×2
+    cells (S1); face *i* is a pure function of the content and *i*;
+  - no peek class for now: S3 saw peek turn like a flip (medium only), so
+    it is `WpFlipTileContent` with an image face and a text face until a
+    tracked fit says otherwise. Photos and Me stay recipes;
+  - `WpCycleTileContent.frameAspectRatio`, so frames can pan (S0);
+  - the scheduler: each tile runs on its own start-to-start interval by
+    template and size (`wpLiveTileInterval`, S0, S3, S4); jitter and the
+    concurrency cap are opt-in; an opt-in idle stop in the core
+    (`noteInput`; emulator only so far); pause reasons `scrolling`,
+    `idle`, `offStart`, `inactive` and `caller`, where ending `offStart`
+    or `inactive` resets tiles to face 0 (S0, flip tiles). Editing is not
+    a pause reason: receded cycle and People tiles kept animating (S5);
+  - `WpStartBackground` and `WpTile.showsStartBackground` for LT-BG (a
+    hypothesis until captured);
+  - the edit scope: `WpStartEditController` (lift, drag) and
+    `WpStartEditScope` (drop callback);
+  - `wpStartReflow` over `WpStartSlot` and `WpStartChange` (pin, unpin,
+    resize, move, set columns); `wpStartNextSize`: medium, small, wide
+    (S5).
 - **Package, not launcher:**
   - `wpStartReflow(placements, change)`, a pure tested function matching the
     native compaction rule (LT-REFLOW);
