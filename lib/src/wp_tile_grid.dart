@@ -9,6 +9,7 @@ class WpTilePlacement {
     required this.column,
     this.rowSpan = 1,
     this.columnSpan = 1,
+    this.key,
   })  : assert(row >= 0),
         assert(column >= 0),
         assert(rowSpan > 0),
@@ -19,6 +20,11 @@ class WpTilePlacement {
   final int column;
   final int rowSpan;
   final int columnSpan;
+
+  /// Identifies this placement across rebuilds, so the tile keeps its state
+  /// when placements are reordered, and a future animated grid can move it
+  /// rather than rebuild it (live tiles, #132).
+  final Key? key;
 }
 
 /// Lays out explicitly placed children on the measured WVGA tile grid.
@@ -91,6 +97,7 @@ class WpTileGrid extends StatelessWidget {
             children: <Widget>[
               for (final placement in placements)
                 Positioned(
+                  key: placement.key,
                   left: (referenceHorizontalMargin +
                           placement.column *
                               (referenceCellSize + referenceGutter)) *
