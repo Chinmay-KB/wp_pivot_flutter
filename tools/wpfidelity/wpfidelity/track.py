@@ -52,9 +52,15 @@ Projection (`flip_edges`), with assumptions marked:
 
 Clock models (spec `clock`):
 - `continuous`: the frame at host timestamp t shows local time t - t0_k.
-  Timestamp jitter is then noise in the regressor, which biases the fit
-  toward a longer, flatter curve (errors in variables: +16 ms on a 420 ms
-  flip with 1.5 ms jitter at 47 fps in tests).
+  Observed in tests: on vsync-quantised captures with 1.5 ms timestamp
+  jitter this model left up to 2.6 px residuals, flagged the fastest
+  frames as outliers and returned T 16 ms long on a 420 ms flip; prefer
+  `vsync` unless gate 2 shows the clock is continuous.
+- In `vsync` mode timestamps only choose ticks, so the fitted time scale is
+  the assumed period: a 1% period error is a 1% duration error with no
+  pixel signature. `clock_check` regresses host time on the assigned tick
+  index (motion frames, pooled within repeats) and fails acceptance when
+  the implied period disagrees with `frame_period_ms`.
 - `vsync` (default): the shell renders on ticks of period P (16.67 ms), so the
   content captured at t shows local time phase_k + n_i * P for some integer
   n_i, up to one frame older than t. The fitter assigns n_i (non-decreasing,
@@ -1117,6 +1123,12 @@ def fit_track(observations: list[Observation], spec: TrackSpec, *, info: dict | 
         reasons.append(f'{len(flagged)} flagged frame(s) > {spec.max_flagged_frames}')
     if face_mismatch:
         reasons.append(f'{face_mismatch} frame(s) show the wrong face for the fitted angle')
+    if not holdout_report:
+        reasons.append('no held-out repeat confirmed (evidence rule: fit on the others, confirm on r03)')
+    clock_check = _clock_check(best, repeats, spec) if best.clock == 'vsync' else None
+    if clock_check and not clock_check['consistent']:
+        reasons.append(f"tick period implied by the timestamps ({clock_check['period_implied_ms']} ms) disagrees with "
+                       f"frame_period_ms ({clock_check['period_assumed_ms']} ms)")
     used = len(repeats)
     if used < spec.min_repeats:
         reasons.append(f'{used} usable repeat(s) < {spec.min_repeats}')
@@ -1130,7 +1142,7 @@ def fit_track(observations: list[Observation], spec: TrackSpec, *, info: dict | 
                                            if kind == 'flip' and o.upper is not None and o.w_upper is None),
                    'flagged': flagged, 'face_mismatches': face_mismatch},
         'features': info or {},
-        'repeats': report_repeats, 'holdout': holdout_report,
+        'repeats': report_repeats, 'holdout': holdout_report, 'clock_check': clock_check,
         'best': best_json,
         'families': [{'family': f.family.name, 'rms_px': _r(f.rms), 'max_px': _r(f.max_abs), 'bic': _r(f.bic, 2),
                       'duration_ms': _r(f.shared['T'], 3), 'easing': f.family.describe([f.shared[n] for n in f.family.params]),
@@ -1143,6 +1155,37 @@ def fit_track(observations: list[Observation], spec: TrackSpec, *, info: dict | 
         'notes': notes,
         '_fit': best,     # stripped before JSON output; used by gate checks
     }
+
+
+def _clock_check(fit: FamilyFit, repeats: dict, spec: TrackSpec) -> dict | None:
+    """Tick period implied by host timestamps: slope of t_ms on the assigned tick index, pooled within repeats.
+
+    Only frames in motion count (their tick is fixed by pixels; rest frames
+    take the nominal tick, which already assumes the period). Consistent when
+    within 3 sigma plus 0.2% of the assumed period.
+    """
+    P = spec.frame_period_ms
+    T = fit.shared['T']
+    sxy = sxx = 0.0
+    pts = []
+    for rid, fs in repeats.items():
+        ph = fit.locals[rid]
+        xs = [(n, o.t_ms) for o, n in zip(fs, fit.assign[rid]) if 0.0 < ph + n * P < T]
+        if len(xs) < 3:
+            continue
+        mn = statistics.fmean(n for n, _ in xs)
+        mt = statistics.fmean(t for _, t in xs)
+        pts += [(n - mn, t - mt) for n, t in xs]
+    sxx = sum(dn * dn for dn, _ in pts)
+    if len(pts) < 4 or sxx <= 0:
+        return None
+    sxy = sum(dn * dt for dn, dt in pts)
+    slope = sxy / sxx
+    res = [dt - slope * dn for dn, dt in pts]
+    dof = max(1, len(pts) - len(repeats) - 1)
+    se = math.sqrt(sum(r * r for r in res) / dof / sxx)
+    return {'period_assumed_ms': _r(P, 4), 'period_implied_ms': _r(slope, 4), 'period_uncertainty_ms': _r(se, 4),
+            'consistent': abs(slope - P) <= 3 * se + 0.002 * P, 'frames': len(pts)}
 
 
 def _index_before(fs, t):
@@ -1188,7 +1231,9 @@ def family_json(fit: FamilyFit, spec: TrackSpec, P: float) -> dict:
            'duration_ms': _r(sh['T'], 3), 'duration_uncertainty_ms': _r(se.get('T'), 3),
            'easing': fit.family.describe([sh[n] for n in fit.family.params]),
            'easing_uncertainty': {n: _r(se.get(n), 5) for n in fit.family.params},
-           't50_ms': _r(progress_time(fit, 0.5), 3), 't90_ms': _r(progress_time(fit, 0.9), 3),
+           't10_ms': _r(progress_time(fit, 0.1), 3), 't50_ms': _r(progress_time(fit, 0.5), 3),
+           't90_ms': _r(progress_time(fit, 0.9), 3),
+           'span_10_90_ms': _r(progress_time(fit, 0.9) - progress_time(fit, 0.1), 3),
            'rms_px': _r(fit.rms), 'max_px': _r(fit.max_abs), 'bic': _r(fit.bic, 2),
            'residual_rms_by_component': {k: _r(_rms(v)) for k, v in comps.items()},
            'correlation': {k: _r(v, 4) for k, v in fit.correlation.items() if k.startswith('T~')},

@@ -266,6 +266,31 @@ class FitterTests(unittest.TestCase):
         self.assertFalse(hints['latency_claimed'])
         self.assertAlmostEqual(hints['uncertainty_ms'], rep['capture']['median_interval_ms'])
 
+    def test_clock_check_agrees_with_the_tick_period(self):
+        rep, _, _ = _fit_model('flip', **BASE)
+        cc = rep['clock_check']
+        self.assertTrue(cc['consistent'], cc)
+        self.assertAlmostEqual(cc['period_implied_ms'], ts.P, delta=3 * cc['period_uncertainty_ms'] + 0.05)
+
+    def test_wrong_tick_period_is_caught(self):
+        # Timestamps only pick ticks, so a wrong period rescales T silently; the clock check must catch it.
+        # Measured 1-sigma of the implied period: ~0.6% at 47 fps, ~0.9% at 20 fps (4 repeats), so a 1% error
+        # is below detection from one capture; 5% is caught.
+        rep, truth, _ = _fit_model('flip', frame_period_ms=ts.P * 1.05)
+        self.assertFalse(rep['clock_check']['consistent'], rep['clock_check'])
+        self.assertFalse(rep['acceptance']['passed'])
+
+    def test_continuous_content_fitted_as_vsync_fails(self):
+        obs, truth, spec = ts.model_capture('flip', 'lumia', 3, repeats=4, clock='continuous')
+        rep = track.fit_track(obs, track.TrackSpec.from_json(dict(spec, families=[truth['family']])))
+        self.assertFalse(rep['acceptance']['passed'], rep['best'])
+
+    def test_missing_holdout_fails_acceptance(self):
+        rep, _, _ = _fit_model('flip', holdout=())
+        self.assertEqual(rep['holdout'], [])
+        self.assertFalse(rep['acceptance']['passed'])
+        self.assertTrue(any('held-out' in r for r in rep['acceptance']['reasons']))
+
     def test_spec_validation(self):
         for bad in ({'kind': 'spin', 'region': [0, 0, 1, 1]}, {'kind': 'flip'},
                     {'kind': 'flip', 'region': [0, 0, 1, 1], 'bogus': 1},
@@ -319,6 +344,8 @@ class Gate1EndToEndTests(unittest.TestCase):
         c = ts.gate1_case('flip', 'lumia', 1, families=FLIP_FAMILIES, repeats=4)
         self.assertTrue(c['family_recovered'])
         self.assertLessEqual(abs(c['duration_error_ms']), ts.GATE1['duration_ms']['lumia'])
+        self.assertLessEqual(abs(c['span_10_90_error_ms']), ts.GATE1['span_10_90_ms']['lumia'])
+        self.assertTrue(c['clock_check']['consistent'], c['clock_check'])
         self.assertLessEqual(c['trajectory_max_px'], ts.GATE1['trajectory_max_px'])
         self.assertLessEqual(c['rms_px'], ts.GATE1['rms_px'])
         self.assertTrue(c['acceptance_passed'], c['acceptance_reasons'])
@@ -329,8 +356,39 @@ class Gate1EndToEndTests(unittest.TestCase):
         c = ts.gate1_case('slide', 'emulator', 1, families=SLIDE_FAMILIES, repeats=4)
         self.assertTrue(c['family_recovered'])
         self.assertLessEqual(abs(c['duration_error_ms']), ts.GATE1['duration_ms']['emulator'])
+        self.assertLessEqual(abs(c['span_10_90_error_ms']), ts.GATE1['span_10_90_ms']['emulator'])
         self.assertLessEqual(c['trajectory_max_px'], ts.GATE1['trajectory_max_px'])
         self.assertTrue(c['acceptance_passed'], c['acceptance_reasons'])
+
+
+@unittest.skipIf(Image is None, "Pillow not installed")
+class Gate1SummaryTests(unittest.TestCase):
+    def _case(self, **over):
+        c = {'kind': 'flip', 'profile': 'lumia', 'seed': 1, 'fps': 47.0, 'family_recovered': True,
+             'duration_error_ms': 1.0, 't50_error_ms': 0.5, 't90_error_ms': 0.5, 'span_10_90_error_ms': 0.2,
+             'trajectory_max_px': 0.2, 'rms_px': 0.05, 'max_px': 0.2, 't0_error_ms': [1.0, -2.0],
+             'acceptance_passed': True, 'acceptance_reasons': []}
+        c.update(over)
+        return c
+
+    def test_signed_table_and_failures(self):
+        out = ts.summarise_gate1([self._case(), self._case(seed=2, duration_error_ms=-3.0),
+                                  self._case(seed=3, span_10_90_error_ms=7.5)], ['flip'], ['lumia'])
+        row = out['table'][0]
+        self.assertAlmostEqual(row['duration_error_ms']['mean'], -1.0 / 3, places=3)
+        self.assertEqual(row['duration_error_ms']['worst_abs'], 3.0)
+        self.assertFalse(out['passed'])
+        self.assertEqual([f['seed'] for f in out['failures']], [3])
+
+    def test_ungated_profile_is_reported_only(self):
+        out = ts.summarise_gate1([self._case(profile='lumia-box', duration_error_ms=20.0)], ['flip'], ['lumia-box'])
+        self.assertTrue(out['passed'])
+
+    def test_seed_ranges(self):
+        from wpfidelity.commands.track import _seeds
+        self.assertEqual(_seeds('1-3,7'), [1, 2, 3, 7])
+        with self.assertRaises(ToolError):
+            _seeds('x')
 
 
 @unittest.skipIf(Image is None, 'Pillow not installed')

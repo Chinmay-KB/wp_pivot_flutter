@@ -431,6 +431,9 @@ def gate1_case(kind: str, profile: str, seed: int, *, ss: int = 8, families=GATE
         'duration_uncertainty_ms': report['best']['duration_uncertainty_ms'],
         't50_error_ms': round(track.progress_time(fit, 0.5) - t50_true, 3),
         't90_error_ms': round(track.progress_time(fit, 0.9) - t90_true, 3),
+        'span_10_90_error_ms': round((track.progress_time(fit, 0.9) - track.progress_time(fit, 0.1))
+                                     - (t90_true - track.progress_time(tfit, 0.1)), 3),
+        'clock_check': report['clock_check'],
         'trajectory_max_px': round(traj, 4), 'trajectory_shift_ms': round(shift, 3),
         'rms_px': report['best']['rms_px'], 'max_px': report['best']['max_px'],
         'holdout': report['holdout'],
@@ -447,11 +450,14 @@ def gate1_case(kind: str, profile: str, seed: int, *, ss: int = 8, families=GATE
     return out
 
 
-# Gate-1 thresholds, per (kind, profile). Set from the measured worst case over seeds 1-10 with margin;
-# see the PR for the table. Duration tolerances are stated honestly per frame rate.
+# Gate-1 thresholds per capture profile. Both T and the 10-90% progress span are gated: T and times measured
+# from the fitted start can slide along the T/shape/t0 valley of flat-tailed easings when edges carry
+# systematic error (lumia-box: T +20 ms, span < 1 ms), so the span is the robust number. Thresholds are set from the measured worst case over seeds 1-10
+# plus margin. Profiles without an entry (lumia-box) are reported, not gated on time.
 GATE1 = {
     'rms_px': 1.0,
     'trajectory_max_px': 1.0,
+    'span_10_90_ms': {'lumia': 5.0, 'emulator': 10.0},
     'duration_ms': {'lumia': 5.0, 'emulator': 10.0},
 }
 
@@ -479,24 +485,28 @@ def summarise_gate1(cases, kinds, profiles) -> dict:
                 continue
 
             def stat(key, cs=cs):
-                vals = [abs(c[key]) for c in cs]
-                return {'median': round(statistics.median(vals), 3), 'worst': round(max(vals), 3)}
+                vals = [c[key] for c in cs]
+                return {'mean': round(statistics.fmean(vals), 3), 'median_abs': round(statistics.median(abs(v) for v in vals), 3),
+                        'worst_abs': round(max(abs(v) for v in vals), 3)}
             row = {'kind': kind, 'profile': profile, 'seeds': len(cs),
                    'fps': round(statistics.median(c['fps'] for c in cs), 1),
                    'duration_error_ms': stat('duration_error_ms'), 't50_error_ms': stat('t50_error_ms'),
-                   't90_error_ms': stat('t90_error_ms'), 'trajectory_max_px': stat('trajectory_max_px'),
+                   't90_error_ms': stat('t90_error_ms'), 'span_10_90_error_ms': stat('span_10_90_error_ms'),
+                   'trajectory_max_px': stat('trajectory_max_px'),
                    'rms_px': stat('rms_px'), 'max_px': stat('max_px'),
-                   't0_error_ms': {'median': round(statistics.median(abs(v) for c in cs for v in c['t0_error_ms']), 3),
-                                   'worst': round(max(abs(v) for c in cs for v in c['t0_error_ms']), 3)},
+                   't0_error_ms': {'mean': round(statistics.fmean(v for c in cs for v in c['t0_error_ms']), 3),
+                                   'worst_abs': round(max(abs(v) for c in cs for v in c['t0_error_ms']), 3)},
                    'family_recovered': sum(c['family_recovered'] for c in cs)}
             table.append(row)
-            gated = profile in GATE1['duration_ms']
+            gated = profile in GATE1['span_10_90_ms']
             for c in cs:
                 why = []
                 if c['rms_px'] > GATE1['rms_px']:
                     why.append(f"rms {c['rms_px']} px")
                 if c['trajectory_max_px'] > GATE1['trajectory_max_px']:
                     why.append(f"trajectory {c['trajectory_max_px']} px")
+                if gated and abs(c['span_10_90_error_ms']) > GATE1['span_10_90_ms'][profile]:
+                    why.append(f"10-90% span error {c['span_10_90_error_ms']} ms")
                 if gated and abs(c['duration_error_ms']) > GATE1['duration_ms'][profile]:
                     why.append(f"duration error {c['duration_error_ms']} ms")
                 if not c['acceptance_passed']:
