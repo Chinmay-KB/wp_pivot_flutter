@@ -22,6 +22,27 @@ logical width. Selawik remains the distributable fallback for Segoe WP.
 | P1 | `WpStaggeredSceneTransition` | Caller-driven per-item perspective entry/exit with tunable pose and reduced-motion fallback | Scene-specific ordering and transform origin, route changes, app launching and exact unqualified native timing |
 | P1 | `WpTile` controlled edit presentation | 45/46-unit unpin/resize affordances above later siblings | Mutating or repacking tiles |
 
+## Amendment: live tiles (M8, #134)
+
+The live-tiles plan ([`../live-tiles/PLAN.md`](../live-tiles/PLAN.md)) moves
+three responsibilities from the caller into the package. They are native
+behaviour to match, not app policy:
+
+- **Live tile scheduling:** `WpLiveTileScheduler` decides which tile animates
+  when. It is pure policy, with an injected clock and a seedable random
+  source. Callers still supply all content and data.
+- **Packing and reflow:** `wpStartReflow` is a pure function implementing the
+  native compaction rule after a resize, unpin or move. Callers still own
+  ordering choices and persistence.
+- **Drag reordering:** the edit-mode drag interaction and its animated
+  placement. Callers still own the stored layout.
+
+Still outside the package: Android home role, app discovery, intents,
+pinned-state persistence, live data (contacts, notifications, photos,
+accounts), Microsoft artwork and proprietary fonts. The table above is
+unchanged for the components it lists. Rows for the new live tile components
+are added as each one is measured.
+
 `WpBoundaryScrollPhysics` and live-tile content-plane motion remain later slices.
 The emulator proves their behavior or phase ordering, but the current evidence
 does not recover exact curves, durations, or physical latency. The implemented
