@@ -13,11 +13,14 @@ import 'tile_size.dart';
 /// - frames are drawn about 20 % darker: implemented as
 ///   `WpLiveTileMotion.cycleFrameBrightness` on every frame;
 /// - each image then pans slowly downward for about 4 s: **not
-///   implemented**. A frame builder is laid out at the tile's size, so the
-///   tile can't tell how much taller the image is (question on #134).
+///   implemented yet**. Freeze B's [WpCycleTileContent.frameAspectRatio]
+///   makes it possible, but the scale and crop rule and the pan's timing
+///   are unknown beyond one medium sample (S0); this tile ignores the ratio
+///   and fills the tile.
 ///
 /// Unknown: whether the small face ([WpCycleTileContent.small]) is dimmed.
-/// S0 didn't measure it, so it is drawn as built.
+/// S0 didn't measure it, so it is drawn as built. Frames are dimmed at
+/// every size, though S0 measured medium only.
 class CycleTileTemplate extends LiveTileTemplate {
   const CycleTileTemplate(this.content);
 

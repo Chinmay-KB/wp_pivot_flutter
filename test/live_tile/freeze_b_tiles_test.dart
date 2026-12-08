@@ -1,5 +1,6 @@
 // Freeze B work in #130: People faces, schedule entry interval and reset,
 // and the Start background through WpTile.showsStartBackground.
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -52,10 +53,27 @@ void main() {
           for (var i = 0; i < n; i++) {
             final a = face(i), b = face(i + 1);
             final changed = [for (var c = 0; c < a.length; c++) if (a[c] != b[c]) c];
-            if (photos >= 1) {
-              expect(changed, [m.turningCell(i)], reason: 'step $i changes exactly one cell');
-            } else {
-              expect(changed, isEmpty, reason: 'placeholders only');
+            expect(changed.length, lessThanOrEqualTo(1), reason: 'step $i');
+            if (changed.isNotEmpty) expect(changed.single, m.turningCell(i));
+            final shown = a.whereType<int>().toList();
+            expect(shown.toSet(), hasLength(shown.length), reason: 'face $i shows a photo twice');
+          }
+          final seen = {for (var i = 0; i < n; i++) ...face(i).whereType<int>()};
+          // Every face shows min(photos, cells) photos; each pair of steps
+          // brings in a spare when there is one (the last of an odd period, two).
+          final cells = m.cells.length;
+          final spares = photos - cells;
+          expect(seen.length,
+              spares <= 0 ? photos : cells + math.min(spares, (n + 1) ~/ 2),
+              reason: 'photos seen over a period');
+          if (photos > 0) {
+            final visible = [for (var i = 0; i < n; i++) !listEquals(face(i), face(i + 1))];
+            // An odd period ends with three turns of one cell; with fewer
+            // than two spare photos its middle turn can't change the picture
+            // without showing a photo twice.
+            for (var i = 0; i < n; i++) {
+              if (n.isOdd && i == n - 2 && photos - m.cells.length < 2) continue;
+              expect(visible[i], isTrue, reason: 'step $i changes what shows');
             }
           }
           final area = m.cells.fold<double>(0, (s, r) => s + r.width * r.height);
@@ -150,6 +168,7 @@ void main() {
       // top-aligned; the tile sits 100 px down.
       expect(surface.imageRect, const Rect.fromLTWH(0, -100, 480, 960));
       scroll.jumpTo(200);
+      expect(surface.debugNeedsPaint, isTrue, reason: 'a scroll repaints the surface');
       await tester.pump();
       // The tile moved up 200 px, the image 100 px (parallax 0.5).
       expect(surface.imageRect, const Rect.fromLTWH(0, 0, 480, 960));
@@ -157,6 +176,50 @@ void main() {
           reason: 'only the tile that asks shows the background');
       final colours = tester.widgetList<Material>(find.descendant(of: find.byType(WpTile), matching: find.byType(Material)));
       expect(colours.map((m) => m.color).toList(), [const Color(0x00000000), const Color(0xff112233)]);
+    });
+
+    testWidgets('a new controller or parallax is followed', (tester) async {
+      final image = await tester.runAsync(() => createTestImage(width: 48, height: 96));
+      final provider = _ImageProvider(image!);
+      Widget start(ScrollController scroll, double parallax) => MaterialApp(
+            home: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 480,
+                height: 800,
+                child: WpStartBackground(
+                  image: provider,
+                  controller: scroll,
+                  parallax: parallax,
+                  child: ListView(controller: scroll, children: [
+                    SizedBox(
+                        height: 210,
+                        child: WpTile(showsStartBackground: true, child: WpLiveTile(
+                            size: WpTileSize.medium,
+                            scheduled: false,
+                            content: WpIconicTileContent(icon: (_, __) => const SizedBox())))),
+                    const SizedBox(height: 2000),
+                  ]),
+                ),
+              ),
+            ),
+          );
+      final first = ScrollController(), second = ScrollController();
+      await tester.pumpWidget(start(first, 0.5));
+      await tester.pump();
+      final surface =
+          tester.renderObject<RenderStartBackgroundSurface>(find.byType(WpStartBackgroundSurface));
+      final iconic = find.descendant(of: find.byType(WpLiveTile), matching: find.byType(ColoredBox)).first;
+      expect(tester.widget<ColoredBox>(iconic).color, const Color(0x00000000),
+          reason: 'the iconic face leaves the image clear');
+
+      await tester.pumpWidget(start(second, 0.25));
+      await tester.pump();
+      second.jumpTo(400);
+      expect(surface.debugNeedsPaint, isTrue, reason: 'listens to the new controller');
+      await tester.pump();
+      expect(surface.imageRect, const Rect.fromLTWH(0, 300, 480, 960),
+          reason: 'tile at -400, image at -100');
     });
 
     testWidgets('without a background above, the tile keeps its colour', (tester) async {

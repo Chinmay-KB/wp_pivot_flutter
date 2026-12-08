@@ -177,7 +177,10 @@ class _WpTileState extends State<WpTile> {
                       fit: StackFit.expand,
                       children: <Widget>[
                         if (showsBackground) const WpStartBackgroundSurface(),
-                        widget.child,
+                        if (showsBackground)
+                          WpStartBackgroundTileMarker(child: widget.child)
+                        else
+                          widget.child,
                         if (widget.label != null)
                           Positioned(
                             left: 8,

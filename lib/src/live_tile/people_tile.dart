@@ -6,6 +6,7 @@ import '../wp_phone_theme.dart';
 import 'content.dart';
 import 'motion_constants.dart';
 import 'plane.dart';
+import 'start_background.dart';
 import 'tile_size.dart';
 
 /// Renders [WpPeopleTileContent]: a mosaic of photo cells, one cell turning
@@ -29,8 +30,8 @@ import 'tile_size.dart';
 /// The face rule meets the contract: face `i` depends only on the content,
 /// the size and `i`; faces `i` and `i + 1` differ in one cell
 /// ([PeopleMosaic.turningCell]); and face `faceCount` equals face 0. A cell
-/// turns to another photo and then back, so the mosaic visibly changes at
-/// every step whatever the photo count (an assumption, not native).
+/// turns to a photo not on the mosaic and then back, and no photo shows
+/// twice on a face (assumptions, not native; see [PeopleMosaic.photoAt]).
 class PeopleTileTemplate extends LiveTileTemplate {
   const PeopleTileTemplate(this.content);
 
@@ -56,7 +57,11 @@ class PeopleTileTemplate extends LiveTileTemplate {
 
   Widget _mosaic(BuildContext context, WpTileSize size, int face,
       (int, int, double)? turn) {
-    final accent = WpPhoneTheme.of(context).accentColor;
+    // Placeholders are accent-tinted; on a tile that shows the Start
+    // background they leave the image clear (an assumption).
+    final accent = WpStartBackgroundTileMarker.of(context)
+        ? const Color(0x00000000)
+        : WpPhoneTheme.of(context).accentColor;
     final mosaic = PeopleMosaic.of(content, size);
     return LayoutBuilder(builder: (context, constraints) {
       final cw = constraints.maxWidth / mosaic.columns;
@@ -148,30 +153,49 @@ class PeopleMosaic {
   final int faceCount;
 
   /// The cell that turns going from [face] to the next face.
-  int turningCell(int face) => _block(face % faceCount) % cells.length;
+  int turningCell(int face) => _turnOrder[_block(face % faceCount) % cells.length];
+
+  /// Cells in the order blocks turn them: photo cells first, so a tile with
+  /// any photo visibly changes at every step.
+  List<int> get _turnOrder => [
+        for (var c = 0; c < cells.length; c++)
+          if (_initial(c) != null) c,
+        for (var c = 0; c < cells.length; c++)
+          if (_initial(c) == null) c,
+      ];
 
   /// Steps are grouped in blocks of two turns of one cell (three for the
   /// last block when [faceCount] is odd): the cell turns to other photos
-  /// and back. Block `b` turns cell `b mod cells`. So every step changes one
+  /// and back. Block `b` turns the `b mod cells`-th cell of the turn order.
+  /// So every step changes one
   /// cell, and after [faceCount] steps the mosaic is the initial one.
   int _block(int step) => math.min(step ~/ 2, faceCount ~/ 2 - 1);
 
   /// The photo cell [cell] shows on [face], or null for a placeholder.
+  ///
+  /// No photo shows twice on a face. The initial mosaic puts photos in
+  /// cells from [seed]; with fewer photos than cells, the rest are
+  /// placeholders. A turn shows a photo that isn't on the mosaic (a spare);
+  /// without spares a photo cell turns to a placeholder, and a placeholder
+  /// cell turns to a placeholder (S1 saw placeholders turn). When
+  /// [faceCount] is odd and there are fewer than two spares, the middle of
+  /// the last block's three turns shows the same picture again.
   int? photoAt(int cell, int face) {
-    if (photoCount == 0) return null;
-    // Values are the photos, plus one placeholder value when there are
-    // fewer photos than cells.
-    final values = photoCount >= cells.length ? photoCount : photoCount + 1;
-    var value = (cell + seed) % values;
+    final initial = _initial(cell);
     final done = face % faceCount;
-    if (done > 0) {
-      final b = _block(done - 1);
-      final length = b == faceCount ~/ 2 - 1 ? faceCount - 2 * b : 2;
-      final inBlock = done - 2 * b;
-      if (b % cells.length == cell && inBlock < length) {
-        value = (value + inBlock) % values;
-      }
-    }
-    return value < photoCount ? value : null;
+    if (done == 0) return initial;
+    final b = _block(done - 1);
+    final length = b == faceCount ~/ 2 - 1 ? faceCount - 2 * b : 2;
+    final t = done - 2 * b;
+    if (_turnOrder[b % cells.length] != cell || t >= length) return initial;
+    final spares = photoCount - cells.length;
+    if (spares <= 0) return null;
+    return (seed + cells.length + (b + t - 1) % spares) % photoCount;
+  }
+
+  int? _initial(int cell) {
+    if (photoCount >= cells.length) return (seed + cell) % photoCount;
+    final p = (seed + cell) % cells.length;
+    return p < photoCount ? p : null;
   }
 }

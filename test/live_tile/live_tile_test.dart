@@ -186,6 +186,25 @@ void main() {
     expect((c.faceIndex, c.isAnimating, tester.hasRunningAnimations), (1, false, false));
   });
 
+  testWidgets('a parent rebuilding on the controller does not loop', (tester) async {
+    final c = WpLiveTileController();
+    var builds = 0, notified = 0;
+    c.addListener(() => notified++);
+    await tester.pumpWidget(_host(ListenableBuilder(
+      listenable: c,
+      builder: (context, _) {
+        builds++;
+        // A new closure each build: content that is never ==.
+        return WpLiveTile(
+            size: WpTileSize.medium,
+            controller: c,
+            content: WpFlipTileContent(front: (_, __) => const SizedBox(), back: _red));
+      },
+    )));
+    await tester.pumpAndSettle();
+    expect((builds, notified), (1, 0));
+  });
+
   testWidgets('reduced motion crossfades for the recorded duration', (tester) async {
     final c = WpLiveTileController();
     await tester.pumpWidget(_host(WpLiveTile(size: WpTileSize.medium, content: _flip, controller: c),

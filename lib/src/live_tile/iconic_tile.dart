@@ -4,6 +4,7 @@ import '../wp_phone_theme.dart';
 import 'content.dart';
 import 'motion_constants.dart';
 import 'plane.dart';
+import 'start_background.dart';
 import 'tile_size.dart';
 
 /// Renders [WpIconicTileContent]: one face at every size.
@@ -37,8 +38,12 @@ class IconicTileTemplate extends LiveTileTemplate {
       fontFamily: theme.fontFamily,
       height: 1,
     );
+    // On a tile that shows the Start background, the image replaces the
+    // accent colour.
     return ColoredBox(
-      color: theme.accentColor,
+      color: WpStartBackgroundTileMarker.of(context)
+          ? const Color(0x00000000)
+          : theme.accentColor,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final g = IconicTileGeometry.forSize(size);

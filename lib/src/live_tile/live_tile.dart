@@ -125,17 +125,20 @@ class _WpLiveTileState extends State<WpLiveTile>
       widget.controller?.attach(this);
     }
     if (oldWidget.scheduled != widget.scheduled) _syncScheduler();
+    // Listeners hear only about real changes: content that isn't == (an
+    // inline closure) is rebuilt on every parent build, and a parent that
+    // rebuilds on the controller would otherwise loop.
+    final before = (_face, faceCount, _done != null);
     if (oldWidget.size != widget.size) {
       // A size change snaps to rest; a small tile goes to face 0.
       _settle(duringBuild: true);
       _content = widget.content;
       _template = LiveTileTemplate.of(_content);
       _face = widget.size == WpTileSize.small ? 0 : _clamp(_face);
-      _notifyLater();
     } else if (_done == null && widget.content != _content) {
       _applyContent(notify: false);
-      _notifyLater();
     }
+    if ((_face, faceCount, _done != null) != before) _notifyLater();
   }
 
   @override
