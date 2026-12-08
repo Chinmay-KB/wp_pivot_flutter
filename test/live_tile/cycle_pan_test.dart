@@ -1,5 +1,6 @@
 // The cycle pan (#130): geometry against spike S0 (#126), behaviour, and a
-// numeric golden of the frame's rect at rest and mid-pan at every size.
+// numeric golden of the frame's rect (and its dimming) at rest and mid-pan
+// at every size.
 //
 //   flutter test test/live_tile/cycle_pan_test.dart --update-goldens
 import 'dart:convert';
@@ -208,6 +209,11 @@ void main() {
         actual['${size.name}.t$ms'] = _canonical({
           'tile': [_extent(size).width, _extent(size).height],
           'frame': [r.left, r.top, r.width, r.height],
+          // cycleFrameBrightness: the panning frame is still dimmed.
+          'color_filters': find
+              .descendant(of: find.byKey(WpLiveTile.faceKey(0)), matching: find.byType(ColorFiltered))
+              .evaluate()
+              .length,
         });
       }
     }
