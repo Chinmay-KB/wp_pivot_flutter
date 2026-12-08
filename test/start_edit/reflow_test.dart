@@ -185,6 +185,108 @@ void main() {
     });
   });
 
+  // WP8.1 emulator, 480x800, study start-screen-interactions-02. Each layout
+  // is the native Start of that trial, read from its frames; each expectation
+  // is the native end state. Rows are cells of 111 px (99 + 12 gutter).
+  group('evidence (WP8.1 emulator trials)', () {
+    // resize_people_r01 frame 0 (and resize_phone_r01 after its shrink).
+    final smallPeople = <WpStartSlot>[
+      _slot('people', 0, 0, _s),
+      _slot('messaging', 0, 2, _s),
+      _slot('ie', 0, 3, _s),
+      _slot('mail', 1, 2, _s),
+      _slot('store', 1, 3, _s),
+      _slot('phone', 2, 0, _m),
+      _slot('music', 2, 2, _s),
+      _slot('xbox', 2, 3, _s),
+      _slot('office', 3, 2, _s),
+      _slot('onenote', 3, 3, _s),
+      _slot('calendar', 4, 0, _m),
+      _slot('kids', 4, 2, _m),
+      _slot('photos', 6, 0, _w),
+    ];
+    // resize_people_r01 end state, which is resize_people_wide_r02 frame 0.
+    final widePeople = [
+      _slot('people', 0, 0, _w),
+      for (final slot in smallPeople.skip(1))
+        _slot((slot.key as ValueKey<String>).value, slot.row + 2, slot.column, slot.size),
+    ];
+
+    test('resize_phone_r01: medium to small, no other tile moves', () {
+      final mediumPeople = [_slot('people', 0, 0, _m), ...smallPeople.skip(1)];
+      expect(wpStartReflow(mediumPeople, const WpStartResize(ValueKey('people'), _s)),
+          smallPeople);
+    });
+
+    test('resize_people_r01: small to wide pushes every later tile down two rows', () {
+      final after = _at(wpStartReflow(smallPeople, const WpStartResize(ValueKey('people'), _w)));
+      expect(after['people'], (0, 0, _w));
+      // The smalls of columns 2-3 go from rows 0-3 to rows 2-5.
+      expect(after['messaging'], (2, 2, _s));
+      expect(after['store'], (3, 3, _s));
+      expect(after['music'], (4, 2, _s));
+      expect(after['onenote'], (5, 3, _s));
+      // Phone moves down too, though its cells were free: rows 2-3 of
+      // columns 0-1 are left empty.
+      expect(after['phone'], (4, 0, _m));
+      expect(after['calendar'], (6, 0, _m));
+      expect(after['kids'], (6, 2, _m));
+      // Photos was below the frame; it follows the same rule (assumed).
+      expect(after['photos'], (8, 0, _w));
+      expect(_at(widePeople), after);
+    });
+
+    test('resize_people_wide_r02: wide to medium, the hole in rows 0-1 stays', () {
+      final after = wpStartReflow(widePeople, const WpStartResize(ValueKey('people'), _m));
+      expect(after, [_slot('people', 0, 0, _m), ...widePeople.skip(1)]);
+    });
+
+    test('resize_people_medium_r03: medium to small empties row 1, which collapses', () {
+      final mediumPeople = [_slot('people', 0, 0, _m), ...widePeople.skip(1)];
+      final after = _at(wpStartReflow(mediumPeople, const WpStartResize(ValueKey('people'), _s)));
+      expect(after['people'], (0, 0, _s));
+      // Measured: the smalls rows 2-5 -> 1-4, Phone 4 -> 3, Calendar 6 -> 5.
+      expect(after['messaging'], (1, 2, _s));
+      expect(after['onenote'], (4, 3, _s));
+      expect(after['phone'], (3, 0, _m));
+      expect(after['calendar'], (5, 0, _m));
+      expect(after['kids'], (5, 2, _m));
+    });
+
+    test('live_reorder_phone_to_people_r01-r03: medium onto medium swaps', () {
+      final start = [
+        _slot('phone', 0, 0, _m),
+        _slot('messaging', 0, 2, _s),
+        _slot('ie', 0, 3, _s),
+        _slot('mail', 1, 2, _s),
+        _slot('store', 1, 3, _s),
+        _slot('people', 2, 0, _m),
+        _slot('music', 2, 2, _s),
+        _slot('xbox', 2, 3, _s),
+        _slot('office', 3, 2, _s),
+        _slot('onenote', 3, 3, _s),
+        _slot('calendar', 4, 0, _m),
+        _slot('kids', 4, 2, _m),
+        _slot('photos', 6, 0, _w),
+      ];
+      final after = _at(wpStartReflow(start, const WpStartMove(ValueKey('phone'), row: 2, column: 0)));
+      expect(after['people'], (0, 0, _m));
+      expect(after['phone'], (2, 0, _m));
+      // Calendar unmoved, and so is everything else.
+      expect(after['calendar'], (4, 0, _m));
+      for (final slot in start.where((s) => s.column >= 2 || s.row >= 4)) {
+        expect(after[(slot.key as ValueKey<String>).value], (slot.row, slot.column, slot.size));
+      }
+    });
+
+    // resize_phone_r01, resize_people_r01, resize_people_wide_r02: one tap each.
+    test('resize cycle: medium, small, wide, medium', () {
+      expect(wpStartNextSize(_m), _s);
+      expect(wpStartNextSize(_s), _w);
+      expect(wpStartNextSize(_w), _m);
+    });
+  });
+
   // Everything below pins the PROVISIONAL rule documented on wpStartReflow.
   // None of it is native evidence yet (LT-REFLOW, capture asked on #127),
   // except where a spike is named.
@@ -222,20 +324,17 @@ void main() {
           (2, 0, _m));
     });
 
-    test('resize: top-left kept; growth pushes down, shrink closes up', () {
-      // a: medium -> wide at column 0 pushes b and the tiles under b down.
-      final grown = _at(wpStartReflow(_start, const WpStartResize(ValueKey('a'), _w)));
-      expect(grown['a'], (2, 0, _w));
-      expect(grown['b'], (4, 2, _m));
-      expect(grown['c'], (6, 2, _m));
-      expect(grown['s1'], (4, 0, _s));
-      // c: medium -> small; d is in other columns, nothing is under c.
-      final shrunk = _at(wpStartReflow(_start, const WpStartResize(ValueKey('c'), _s)));
-      expect(shrunk['c'], (4, 2, _s));
-      expect(shrunk['d'], (6, 0, _m));
+    test('resize: a size equal to the current one changes nothing', () {
+      expect(wpStartReflow(_start, const WpStartResize(ValueKey('a'), _m)), _start);
     });
 
-    test('move: same-size occupant swaps (S5, one attempt)', () {
+    test('resize: growth into empty cells moves nothing', () {
+      final after = wpStartReflow(
+          [_slot('x', 0, 0, _s), _slot('y', 2, 0, _m)], const WpStartResize(ValueKey('x'), _m));
+      expect(after, [_slot('x', 0, 0, _m), _slot('y', 2, 0, _m)]);
+    });
+
+    test('move: same-size occupant swaps (S5 and the evidence group)', () {
       final after = _at(wpStartReflow(
           _start, const WpStartMove(ValueKey('d'), row: 2, column: 2)));
       expect(after['d'], (2, 2, _m));

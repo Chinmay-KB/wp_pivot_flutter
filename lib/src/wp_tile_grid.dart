@@ -63,7 +63,11 @@ class WpTilePlacement {
 ///
 /// **Animated placement (#132).** When a keyed placement ([WpTilePlacement.key])
 /// changes row, column or span between builds, its tile moves there instead
-/// of jumping, over `WpLiveTileMotion.editPlacementDuration`. New keys appear
+/// of jumping, over `WpLiveTileMotion.editPlacementDuration` with
+/// `editPlacementCurve` (fitted from one native row collapse,
+/// `resize_people_medium_r03`). A span change tweens too, although natively
+/// the resized tile changed size faster than its neighbours moved (83 % of
+/// the way at the first frame after the tap; same trial). New keys appear
 /// in place (S0 reports no tile-specific arrival after a pin; not verified),
 /// removed keys
 /// disappear, and unkeyed placements never move. With reduced motion, tiles
@@ -73,8 +77,12 @@ class WpTilePlacement {
 /// editing:
 /// - the lifted tile ([WpStartEditController.selected]) is drawn above the
 ///   others (only when every placement is keyed, since reordering would
-///   lose unkeyed tiles' state) and scales to `editLiftedScale`; the others recede to
-///   `editRecededScale` (both provisional);
+///   lose unkeyed tiles' state) and stays at `editLiftedScale` (1.0); the
+///   other keyed tiles recede to `editRecededScale` (0.833) and
+///   `editRecededOpacity` (0.6), both fitted from WP8.1 emulator trials
+///   `edit_entry_phone_r01`-`r03`. The native float (receded tiles drift
+///   2-11 px over 1-1.5 s, and the lifted tile pops to about 1.04 during
+///   entry) is not reproduced;
 /// - tiles don't receive pointer events, so taps don't launch; the edit
 ///   affordances of `WpTile` (unpin and resize) still work;
 /// - a hold on a tile lifts it, and moving while still holding drags it;
@@ -88,9 +96,10 @@ class WpTilePlacement {
 ///   into its placement.
 ///
 /// Keyed tiles keep their state through edit mode and moves, so live tiles keep
-/// animating (S5). Which taps leave edit mode, the drag's auto-scroll at the
-/// edges, and other tiles making room during a drag are not implemented:
-/// they are unknown until LT-EDIT and LT-REORDER are captured (#127).
+/// animating (S5). Natively, other tiles make room during a drag, before
+/// release (`live_reorder_phone_to_people_r01`-`r03`); that is not
+/// implemented, and neither are leaving edit mode by tap or the drag's
+/// auto-scroll at the edges, which no capture shows yet (#127).
 class WpTileGrid extends StatefulWidget {
   const WpTileGrid({
     super.key,
@@ -476,6 +485,11 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
         : key == lifted
             ? WpLiveTileMotion.editLiftedScale.value
             : WpLiveTileMotion.editRecededScale.value;
+    final tileOpacity = editing && key != null && key != lifted
+        ? WpLiveTileMotion.editRecededOpacity.value
+        : 1.0;
+    final liftDuration =
+        reduceMotion ? Duration.zero : WpLiveTileMotion.editLiftDuration.value;
     final dragged = key != null && key == _pointerTile && _armed;
     final grabs = editing && key != null;
     // Every placement gets the same wrappers in and out of edit mode, so
@@ -512,10 +526,13 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
               offset: dragged ? _dragOffset : Offset.zero,
               child: AnimatedScale(
                 scale: tileScale,
-                duration: reduceMotion
-                    ? Duration.zero
-                    : WpLiveTileMotion.editLiftDuration.value,
-                child: placement.child,
+                duration: liftDuration,
+                // At 1.0 (always, outside edit mode) this adds no layer.
+                child: AnimatedOpacity(
+                  opacity: tileOpacity,
+                  duration: liftDuration,
+                  child: placement.child,
+                ),
               ),
             ),
           ),

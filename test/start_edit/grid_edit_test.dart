@@ -6,7 +6,7 @@ import 'package:wp_pivot_flutter/src/start_edit/edit_scope.dart';
 import 'package:wp_pivot_flutter/src/start_edit/reflow.dart';
 import 'package:wp_pivot_flutter/wp_components.dart';
 
-const _placementTime = Duration(milliseconds: 300);
+const _placementTime = Duration(milliseconds: 470);
 
 Widget _host(Widget child, {bool reduceMotion = false}) => MaterialApp(
       home: MediaQuery(
@@ -67,6 +67,17 @@ List<WpTilePlacement> _fromSlots(List<WpStartSlot> slots, Widget Function(LocalK
 void main() {
   test('placement constants match the test timing', () {
     expect(WpLiveTileMotion.editPlacementDuration.value, _placementTime);
+  });
+
+  test('placement curve reproduces the native row collapse (resize_people_medium_r03)', () {
+    // Progress of the tiles below, at frames sampled this long after tap-up
+    // (capture start); frames are about 75 ms apart.
+    const measured = {72: 0.60, 152: 0.88, 223: 0.97, 296: 0.99};
+    final curve = WpLiveTileMotion.editPlacementCurve.value;
+    for (final MapEntry(key: ms, value: progress) in measured.entries) {
+      expect(curve.transform(ms / _placementTime.inMilliseconds), closeTo(progress, 0.03),
+          reason: '+$ms ms');
+    }
   });
 
   group('animated placement', () {
@@ -148,6 +159,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(_rect(tester, 'a').width, closeTo(210 * WpLiveTileMotion.editLiftedScale.value, 0.01));
       expect(_rect(tester, 'b').width, closeTo(210 * WpLiveTileMotion.editRecededScale.value, 0.01));
+      // Measured (edit_entry_phone_r01-r03): 210 -> 175 px at 0.6 opacity.
+      expect(_rect(tester, 'b').width, closeTo(175, 0.5));
+      double opacityOf(String id) => tester
+          .widget<AnimatedOpacity>(find.ancestor(of: find.byKey(ValueKey('box-$id')), matching: find.byType(AnimatedOpacity)))
+          .opacity;
+      expect(opacityOf('a'), 1.0);
+      expect(opacityOf('b'), 0.6);
       // The lifted tile is painted last.
       final order = tester
           .widgetList<Positioned>(find.descendant(of: find.byType(Stack), matching: find.byType(Positioned)))
@@ -157,7 +175,7 @@ void main() {
       controller.exit();
       await tester.pumpAndSettle();
       expect(_rect(tester, 'a'), const Rect.fromLTWH(24, 0, 210, 210));
-      expect(_rect(tester, 'b'), const Rect.fromLTWH(246, 0, 210, 210));
+      expect(_rect(tester, 'b'), const Rect.fromLTWH(246, 0, 210, 210));      expect(opacityOf('b'), 1.0);
     });
 
     testWidgets('keeps tile state through edit mode; tolerates an unknown key', (tester) async {

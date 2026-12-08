@@ -62,8 +62,8 @@ final class WpStartUnpin extends WpStartChange {
   final LocalKey key;
 }
 
-/// Resizes a tile in place. How the other tiles reflow is a hypothesis
-/// until LT-REFLOW is captured.
+/// Resizes a tile in place. How the other tiles reflow is documented on
+/// [wpStartReflow], from WP8.1 emulator trials.
 final class WpStartResize extends WpStartChange {
   const WpStartResize(this.key, this.size);
   final LocalKey key;
@@ -72,7 +72,8 @@ final class WpStartResize extends WpStartChange {
 
 /// Drops a dragged tile with its top-left at [row], [column]. In spike S5
 /// (#126), in one attempt, a tile held over another one for about 1.6 s
-/// swapped with it.
+/// swapped with it; `live_reorder_phone_to_people_r01`-`r03` show the same
+/// swap for two medium tiles (see [wpStartReflow]).
 final class WpStartMove extends WpStartChange {
   const WpStartMove(this.key, {required this.row, required this.column});
   final LocalKey key;
@@ -106,32 +107,50 @@ final class WpStartSetColumns extends WpStartChange {
 /// The rule must come from emulator evidence (LT-REFLOW); until then it is
 /// provisional. Contract (Freeze B, #142); implemented in #132.
 ///
-/// **The provisional rule** (asked for on #127). It changes as little as it
-/// can: it resolves only the overlaps [change] creates and closes only the
-/// space [change] vacates. Holes elsewhere stay, and a change that moves
-/// nothing returns slots equal to [slots].
-/// - **Order:** the result keeps the order of [slots]; a pin is appended.
-/// - **Push down:** a tile that the changed tile now overlaps moves down its
-///   own columns to the first free row; tiles it then overlaps follow.
-/// - **Close up:** a tile below space that the change vacated, in the same
-///   columns, slides up while it fits, but not above the top of that space.
-///   The changed tile itself doesn't slide.
-/// - [WpStartPin]: at the first place it fits at or after the last tile in
-///   reading order (S0 saw it land at the end), or at the top left of an
-///   empty Start.
-/// - [WpStartUnpin]: removes the tile, then closes up.
-/// - [WpStartResize]: keeps the top-left corner, then pushes down and closes
-///   up.
+/// **The rule.** Parts marked *evidence* reproduce WP8.1 emulator trials
+/// (480x800, study `start-screen-interactions-02`); the trial ids are named.
+/// Everything else is provisional (asked on #127). It changes as little as
+/// it can, and a change that moves nothing returns slots equal to [slots].
+/// The result keeps the order of [slots]; a pin is appended.
+/// - [WpStartResize] keeps the top-left corner. A size equal to the current
+///   one changes nothing.
+///   - *Evidence, shrink:* no other tile moves, so holes within a row stay
+///     (`resize_phone_r01` medium to small, `resize_people_wide_r02` wide to
+///     medium).
+///   - *Evidence, empty rows collapse:* a row that the change leaves
+///     completely empty is removed, and every tile below moves up one row
+///     per removed row (`resize_people_medium_r03`: medium to small emptied
+///     row 1; one trial). Rows that were empty before the change stay.
+///   - *Evidence, grow:* if the grown tile overlaps others, those tiles and
+///     every tile after it in reading order move down together by the rows
+///     that clear the overlap, leaving holes (`resize_people_r01`: People
+///     small to wide at row 0 moved the smalls in columns 2-3 of rows 0-3
+///     to rows 2-5, and Phone, Calendar and Kid's Corner down two rows; one
+///     trial, and `resize_people_wide_r02` starts from the same layout).
+///     Which tiles move when the grown tile is not at the top left, and the
+///     check that nothing still overlaps afterwards, are assumptions.
 /// - [WpStartMove]: rows are unbounded, so a row below the other tiles is
 ///   inside the grid; it is pulled up to the bottom of the other tiles
-///   before the change (closing up afterwards can leave a gap above it).
-///   If the tile lands
-///   exactly on one other tile of the same size, the two swap: S5 saw one
-///   swap in one attempt but recorded no sizes, so the same-size condition
-///   is an assumption. Otherwise it pushes down and closes up.
-/// - [WpStartSetColumns]: unchanged when [columns] already matches;
-///   otherwise every tile, in reading order, goes to the first place it fits
-///   at or after the previous tile, which keeps reading order.
+///   before the change (provisional).
+///   - *Evidence, swap:* landing exactly on one other tile of the same size
+///     swaps the two (`live_reorder_phone_to_people_r01`-`r03`: medium Phone
+///     at row 0 dropped on medium People at row 2; People ends at row 0,
+///     Phone at row 2, Calendar at row 4 unmoved, in all three trials. Push
+///     down and close up would have moved Calendar, so it doesn't fit). A
+///     swap with a different-size tile is unobserved.
+///   - Otherwise (provisional): tiles the moved tile overlaps move down their
+///     own columns to the first free row, and tiles they then overlap
+///     follow; tiles below space the move vacated, in the same columns,
+///     slide up while they fit, but not above the top of that space.
+/// - [WpStartPin] (provisional): at the first place it fits at or after the
+///   last tile in reading order (S0 saw it land at the end), or at the top
+///   left of an empty Start.
+/// - [WpStartUnpin] (provisional): removes the tile, then tiles below the
+///   hole slide up as for a move. The shrink evidence suggests unpin may
+///   instead leave the hole and only collapse empty rows; unobserved.
+/// - [WpStartSetColumns] (provisional): unchanged when [columns] already
+///   matches; otherwise every tile, in reading order, goes to the first
+///   place it fits at or after the previous tile, which keeps reading order.
 List<WpStartSlot> wpStartReflow(
   List<WpStartSlot> slots,
   WpStartChange change, {
@@ -166,9 +185,11 @@ List<WpStartSlot> wpStartReflow(
             'resized to ${size.name} at column ${box.column} would cross the '
             'right edge of $columns columns');
       }
-      final old = box.rect;
+      if (size == box.size) return List.of(slots);
+      final occupied = _occupiedRows(boxes);
       box.size = size;
-      _settle(boxes, box, old);
+      _growPush(boxes, box);
+      _collapseRows(boxes, occupied);
       return [for (final box in boxes) box.slot];
     case WpStartMove(:final key, :final row, :final column):
       final box = _find(boxes, key);
@@ -234,6 +255,59 @@ void _settle(List<_Box> boxes, _Box anchor, _Cells old) {
     placed.add(box);
   }
   _closeUp(boxes, vacated, anchor: anchor);
+}
+
+/// Moves the tiles [anchor] now overlaps, and every tile after it in reading
+/// order, down together by the rows that clear the overlap. Then, as a
+/// safeguard the evidence doesn't cover, pushes any tile that still overlaps
+/// down its own columns.
+void _growPush(List<_Box> boxes, _Box anchor) {
+  final hit = [
+    for (final box in boxes)
+      if (box != anchor && box.rect.overlaps(anchor.rect)) box,
+  ];
+  if (hit.isEmpty) return;
+  var rows = 0;
+  for (final box in hit) {
+    rows = math.max(rows, anchor.rect.bottom - box.row);
+  }
+  for (final box in boxes) {
+    if (box != anchor &&
+        (hit.contains(box) || _readingOrder(box, anchor) > 0)) {
+      box.row += rows;
+    }
+  }
+  final placed = <_Box>[anchor];
+  final others = [
+    for (final box in boxes)
+      if (box != anchor) box,
+  ]..sort(_readingOrder);
+  for (final box in others) {
+    while (placed.any((other) => other.rect.overlaps(box.rect))) {
+      box.row++;
+    }
+    placed.add(box);
+  }
+}
+
+/// The rows any tile in [boxes] covers.
+Set<int> _occupiedRows(List<_Box> boxes) => {
+      for (final box in boxes)
+        for (var row = box.row; row < box.rect.bottom; row++) row,
+    };
+
+/// Removes rows that were in [before] but no tile covers now: every tile
+/// below moves up one row per removed row above it.
+void _collapseRows(List<_Box> boxes, Set<int> before) {
+  final now = _occupiedRows(boxes);
+  final emptied = [
+    for (final row in before)
+      if (!now.contains(row)) row,
+  ];
+  if (emptied.isEmpty) return;
+  for (final box in boxes) {
+    box.row -= emptied.where((row) => row < box.row).length;
+  }
 }
 
 /// Slides tiles under [vacated] space up while they fit, never above the top
