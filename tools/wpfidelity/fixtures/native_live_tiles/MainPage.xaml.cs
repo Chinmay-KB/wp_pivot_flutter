@@ -17,8 +17,7 @@ namespace LiveTilesReference
     public partial class MainPage : PhoneApplicationPage
     {
         const string Dir = "Shared/ShellContent/";
-        const string ArtVersion = "art-v1";
-        const int Small = 159, Medium = 336, WideW = 691, WideH = 336, IconM = 202, IconS = 110;
+        const string ArtVersion = "art-v3";
 
         readonly WpFidelity.FidelityProbe probe;
         readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
@@ -27,6 +26,7 @@ namespace LiveTilesReference
         public MainPage()
         {
             InitializeComponent();
+            SubscribeCalibration();   // before the probe's own Rendering subscription; see Calibration.cs
             probe = WpFidelity.FidelityProbe.Attach(this, "Root");
             App.SaveEvidence = () => probe.Save();
             Loaded += (sender, args) => OnFirstLoaded();
@@ -77,7 +77,9 @@ namespace LiveTilesReference
                 case "peek": Run(action, WinRT.Peek); break;
                 case "clear_winrt": Run(action, WinRT.Clear); break;
                 case "regen_art": Run(action, () => { var r = EnsureArt(true); ShowPreview(); return r; }); break;
-                default: Log("unknown_action", action); Status.Text = "unknown action " + action; break;
+                default:
+                    if (TryCalibration(action)) break;
+                    Log("unknown_action", action); Status.Text = "unknown action " + action; break;
             }
         }
 
@@ -137,24 +139,7 @@ namespace LiveTilesReference
                 if (!store.DirectoryExists("Shared")) store.CreateDirectory("Shared");
                 if (!store.DirectoryExists(Dir)) store.CreateDirectory(Dir);
                 var t = clock.Elapsed.TotalMilliseconds;
-                foreach (var v in new[] { "", "2" })
-                {
-                    var front = v == "" ? MarkerArt.Front : MarkerArt.Front2;
-                    var back = v == "" ? MarkerArt.Back : MarkerArt.Back2;
-                    Save(store, "flip_front" + v + "_s.png", MarkerArt.Face(Small, Small, front, "F" + v));
-                    Save(store, "flip_front" + v + "_m.png", MarkerArt.Face(Medium, Medium, front, "F" + v));
-                    Save(store, "flip_front" + v + "_w.png", MarkerArt.Face(WideW, WideH, front, "F" + v));
-                    Save(store, "flip_back" + v + "_m.png", MarkerArt.Face(Medium, Medium, back, "B" + v));
-                    Save(store, "flip_back" + v + "_w.png", MarkerArt.Face(WideW, WideH, back, "B" + v));
-                }
-                for (var i = 1; i <= 9; i++)
-                {
-                    Save(store, "cycle_" + i + ".png", MarkerArt.Face(WideW, WideH, MarkerArt.CycleColours[i - 1], "C" + i));
-                    Save(store, "people_" + i + ".png", MarkerArt.Face(Medium, Medium, MarkerArt.PeopleColours[i - 1], "P" + i));
-                }
-                Save(store, "cycle_s.png", MarkerArt.Face(Small, Small, MarkerArt.CycleColours[0], "CS"));
-                Save(store, "icon_m.png", MarkerArt.Icon(IconM, IconM, "I"));
-                Save(store, "icon_s.png", MarkerArt.Icon(IconS, IconS, "I"));
+                foreach (var entry in MarkerArt.All()) Save(store, entry.Key, entry.Value);
                 using (var s = store.CreateFile(Dir + ArtVersion)) { }
                 return string.Format(CultureInfo.InvariantCulture, "art generated in {0:F0} ms", clock.Elapsed.TotalMilliseconds - t);
             }

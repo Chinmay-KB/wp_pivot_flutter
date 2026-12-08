@@ -43,6 +43,7 @@
     <Reference Include="System.Xml" />
     <Compile Include="App.xaml.cs"><DependentUpon>App.xaml</DependentUpon></Compile>
     <Compile Include="MainPage.xaml.cs"><DependentUpon>MainPage.xaml</DependentUpon></Compile>
+    <Compile Include="Calibration.cs" />
     <Compile Include="MarkerArt.cs" />
     <Compile Include="Platform.cs" />
     <Compile Include="..\..\native\FidelityProbe.cs"><Link>FidelityProbe.cs</Link></Compile>
