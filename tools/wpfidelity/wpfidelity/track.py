@@ -447,6 +447,7 @@ class TrackSpec:
     families: tuple = DEFAULT_FAMILIES
     clock: str = 'vsync'
     frame_period_ms: float = FRAME_PERIOD_MS
+    timestamp_sigma_ms: float = 2.0   # host timestamp jitter (1-sigma); bounds the vsync tick window
     holdout: tuple | None = None  # None: ('r03',) when there are at least 3 repeats
     gap_factor: float = 1.5
     outlier_px: float = 3.0
@@ -738,20 +739,22 @@ class _Problem:
     def assign_repeat(self, sh: dict, rid: str, phase: float) -> list[int]:
         """Tick index per frame minimising the pixel residual, non-decreasing in capture order.
 
-        Candidates are the nominal tick +-2 plus the current assignment, so
-        a re-assignment can never be worse than keeping the current one (the
-        alternation with the continuous fit is monotone).
+        Candidates are the ticks within half a tick plus 3 sigma of timestamp
+        jitter of the nominal one; the current assignment is preferred on ties.
         """
         frames = self.repeats[rid]
         anchor = self.anchors[rid]
         current = self.assign.get(rid)
+        half = self.P / 2 + 3.0 * self.spec.timestamp_sigma_ms
         prev = None   # dict n -> (cost, path)
         for i, o in enumerate(frames):
-            base = round((o.t_ms - anchor - phase) / self.P)
-            cands = {base + d for d in (-2, -1, 0, 1, 2)}
-            keep = current[i] if current is not None else None
-            if keep is not None:
-                cands.add(keep)
+            # Staleness window: the shown tick is at most half a tick (plus timestamp jitter) from the nominal
+            # one. This pins the time scale to the period: without it, at 20 fps (3 ticks per frame) the
+            # assignment could stretch time and trade it against T.
+            x = (o.t_ms - anchor - phase) / self.P
+            base = round(x)
+            cands = {n for n in range(base - 2, base + 3) if abs(x - n) * self.P <= half} or {base}
+            keep = current[i] if current is not None and current[i] in cands else None
             cur = {}
             for n in sorted(cands):
                 c = sum(v * v for v in self.frame_residuals(sh, o, phase + n * self.P))
@@ -826,7 +829,7 @@ def _geometry_init(kind, repeats: dict, spec: TrackSpec) -> dict:
             'tile_height': statistics.median(o.height for o in rest)}
 
 
-def _vsync_refine(vp: '_Problem', shared: list, scan: int = 8, rounds: int = 12, span: int = 6):
+def _vsync_refine_once(vp: '_Problem', shared: list, scan: int = 8, rounds: int = 12, span: int = 6):
     """Tick assignment and phase per repeat (scan), then alternate LM and re-assignment; returns the best LsqResult.
 
     The scan covers +-`span` ticks of anchor shift (half-tick steps) times
@@ -861,7 +864,7 @@ def _vsync_refine(vp: '_Problem', shared: list, scan: int = 8, rounds: int = 12,
                 cells.append((rss, ph, anchor))
         cells.sort(key=lambda c: c[0])
         best_trial = None
-        for _, ph, anchor in cells[:3]:                      # Viterbi only on the best cells
+        for _, ph, anchor in cells[:6]:                      # Viterbi only on the best cells
             vp.anchors[rid] = anchor
             vp.assign.pop(rid, None)
             a = vp.assign_repeat(sh, rid, ph)
@@ -908,6 +911,25 @@ def _vsync_refine(vp: '_Problem', shared: list, scan: int = 8, rounds: int = 12,
     return res
 
 
+def _vsync_refine(vp: '_Problem', shared: list, passes: int = 2):
+    """`_vsync_refine_once`, then again from its result: the second alignment scan uses the refined shape, which
+    rescues a repeat whose first scan (with the continuous fit's rough shape) locked onto a wrong alignment."""
+    res = _vsync_refine_once(vp, shared)
+    state = (res, {r: list(v) for r, v in vp.assign.items()}, dict(vp.anchors))
+    for _ in range(passes - 1):
+        sh, _ = vp.split(res.x)
+        anchors0 = dict(vp.anchors)
+        again = _vsync_refine_once(vp, list(sh) if vp.fixed_shared is None else vp.fixed_shared)
+        if again.rss < state[0].rss - 1e-9:
+            state = (again, {r: list(v) for r, v in vp.assign.items()}, dict(vp.anchors))
+            res = again
+        else:
+            vp.anchors = anchors0
+            break
+    res, vp.assign, vp.anchors = state
+    return res
+
+
 def _fit_family(kind, fam: Family, repeats: dict, spec: TrackSpec, onsets: dict, duration0: float,
                 geo0: dict) -> FamilyFit:
     """Continuous multi-start fit, then (clock 'vsync') tick assignment and refinement."""
@@ -924,26 +946,41 @@ def _fit_family(kind, fam: Family, repeats: dict, spec: TrackSpec, onsets: dict,
                 grid.append((sum(v * v for b in prob.fun(x0, None) for v in b), x0))
     grid.sort(key=lambda g: g[0])
     short = sorted((prob.solve(x0, max_iter=8) for _, x0 in grid[:6]), key=lambda r: r.rss)
-    best = None
-    seen = []
+    fines = []
     for res in short:
-        if any(abs(res.x[0] - t) < 1.0 for t in seen):
+        if any(abs(res.x[0] - f.x[0]) < 0.05 * f.x[0] for f in fines):
             continue
-        if best is not None and res.rss > 3.0 * best.rss:
+        if fines and res.rss > 3.0 * min(f.rss for f in fines):
             break
-        seen.append(res.x[0])
-        fine = prob.solve(res.x, max_iter=100)
-        if best is None or fine.rss < best.rss:
-            best = fine
-        if len(seen) >= 3:
+        fines.append(prob.solve(res.x, max_iter=100))
+        if len(fines) >= 3:
             break
+    fines.sort(key=lambda r: r.rss)
+    best = fines[0]
     shared, locs = prob.split(best.x)
     anchors = dict(zip(prob.ids, locs))
     result_x, result, clock, assign = best.x, best, 'continuous', {}
     if spec.clock == 'vsync':
-        vp = _Problem(kind, fam, repeats, spec, 'vsync', anchors=dict(anchors))
-        vp._height_guess = prob._height_guess
-        res = _vsync_refine(vp, shared)
+        # The continuous fit carries up to a tick of staleness noise per frame, so at 20 fps it cannot tell
+        # points along a T/shape valley apart; the vsync fit can. Refine from each distinct-T candidate.
+        starts = [best.x] + [r.x for r in short]
+        x_raw = next(x0 for _, x0 in grid if abs(x0[0] - duration0) < 1e-9)   # onset-settle duration, first start
+        starts.append(x_raw)
+        distinct = []
+        for x in starts:
+            if all(abs(x[0] - d[0]) > 0.15 * d[0] for d in distinct):
+                distinct.append(x)
+            if len(distinct) >= 4:
+                break
+        chosen = None
+        for cx in distinct:
+            c_shared, c_locs = prob.split(cx)
+            vp = _Problem(kind, fam, repeats, spec, 'vsync', anchors=dict(zip(prob.ids, c_locs)))
+            vp._height_guess = prob._height_guess
+            res = _vsync_refine(vp, c_shared)
+            if chosen is None or res.rss < chosen[0].rss:
+                chosen = (res, vp, dict(zip(prob.ids, c_locs)))
+        res, vp, anchors = chosen
         result_x, result, clock, assign, prob = res.x, res, 'vsync', dict(vp.assign), vp
     shared, locs = prob.split(result_x)
     names = prob.shared_names + [f'{prob.local_name}:{rid}' for rid in prob.ids]

@@ -283,7 +283,7 @@ def model_capture(kind: str, profile_name: str, seed: int, *, repeats: int = 5, 
         truth_out['d_capture_px'] = truth['d']
     else:
         truth_out['geometry_capture_px'] = {'tile_height': th}
-    spec = {'kind': kind, 'region': [0, 0, 1, 1], 'clock': 'vsync'}
+    spec = {'kind': kind, 'region': [0, 0, 1, 1], 'clock': 'vsync', 'timestamp_sigma_ms': prof['timestamp_sigma_ms']}
     if kind == 'flip':
         spec.update(start_deg=truth['start'], end_deg=truth['end'])
     return obs, truth_out, spec
@@ -334,6 +334,7 @@ def synth_capture(kind: str, profile_name: str, seed: int, *, repeats: int = 5, 
     else:
         truth_out['geometry_capture_px'] = {'tile_height': TILE[3] * s}
     spec = {'kind': kind, 'region': region, 'clock': 'vsync', 'px_per_logical': s,
+            'timestamp_sigma_ms': prof['timestamp_sigma_ms'],
             't0_kind': 'injection' if profile_name == 'emulator' else 'pixel_onset'}
     if kind == 'flip':
         spec.update(start_deg=truth['start'], end_deg=truth['end'])
@@ -364,7 +365,8 @@ def trajectory_error(kind: str, fit: track.FamilyFit, truth: dict, spec: track.T
     """Max |edge(fitted curve, fitted geometry) - edge(true curve, true geometry)| over local time, capture px.
 
     Fitted local time 0 is aligned with true local time 0 by the best shift
-    (a pure time offset is the t0 estimate's job, scored separately).
+    within +-300 ms (a pure time offset is the t0 estimate's job, scored
+    separately as t0_error_ms).
     """
     T = truth['duration_ms']
     g = truth['geometry_capture_px']
@@ -390,9 +392,9 @@ def trajectory_error(kind: str, fit: track.FamilyFit, truth: dict, spec: track.T
     def worst(shift):
         return max(max(abs(a - b) for a, b in zip(fit_edges(t - shift), te)) for t, te in zip(taus, truth_e))
 
-    best = min(((worst(sft), sft) for sft in [x * 1.0 for x in range(-30, 31)]), key=lambda v: v[0])
+    best = min(((worst(sft), sft) for sft in [x * 5.0 for x in range(-60, 61)]), key=lambda v: v[0])
     lo = best[1]
-    for d in (0.5, 0.25, 0.1, 0.05):
+    for d in (2.0, 1.0, 0.5, 0.25, 0.1, 0.05):
         best = min(((worst(lo + j * d), lo + j * d) for j in (-2, -1, 0, 1, 2)), key=lambda v: v[0])
         lo = best[1]
     return best[0], best[1]

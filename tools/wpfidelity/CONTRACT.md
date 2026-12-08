@@ -637,6 +637,15 @@ Exit 0 when the best family passes acceptance, else 1 (exit 2 for usage,
     `max_flagged_frames`.
 - **`t0_ms`** is the host time of the animation start plus the capture
   latency. Only gate 2 separates the latency.
+- **`clock_check`** (`vsync` only): in this mode timestamps only choose
+  ticks, so `frame_period_ms` sets the time scale. The check regresses host
+  time on the assigned tick and fails acceptance when the implied period
+  disagrees. Its resolution is about 0.6% (1-sigma) at 47 fps with 4
+  repeats, so a 1% period error (+1% on T) can pass unnoticed.
+- **Times:** `best` has `t10_ms`, `t50_ms`, `t90_ms` and `span_10_90_ms`.
+  For flat-tailed easings, T and times measured from the fitted start trade
+  against the easing parameter; the 10-90% span is the robust duration.
+- **Hold-out:** acceptance fails when no held-out repeat was confirmed.
 - **`row_hints`** maps the result onto tracked motion rows (#124).
 - **Uncertainties** are formal 1-sigma values from the fit covariance, and
   optimistic. Gate 1 gives the empirical error.
