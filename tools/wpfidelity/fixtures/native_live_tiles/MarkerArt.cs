@@ -1,11 +1,20 @@
-// Generated marker art for live tile spikes (#125, #126). Never Microsoft art.
+// Generated marker art for the live tile fixture (#125, #126, #136). Never Microsoft art.
 //
-// Every face: a solid background colour, four corner fiducials with distinct
-// colours (TL white, TR yellow, BL cyan, BR black), white lines dividing a 3x3
-// grid, and the digits 1..9 in the cells. The centre cell shows the face label
-// instead of 5 (F, B, F2, B2, C1..C9, P1..P9, Q). Channel values are 0x00, 0x80
-// or 0xF8 only, so every colour stays distinct after RGB565 quantisation.
+// Medium and wide faces: a solid background colour, corner fiducials with
+// distinct colours (cycle and People faces: TL white, TR yellow, BL cyan, BR
+// black; flip faces: three G levels, see FlipStyle, no BR), white lines dividing
+// a 3x3 grid, and the digits 1..9 in the cells. The centre cell shows the face
+// label instead of 5 (F, B, F2, B2, C1..C9, P1..P9).
+// Small faces (159 px source) and People photos (336 px source, drawn in 70 px
+// and 140 px cells, spike S1) have no grid or digits: their strokes would fall
+// under 2 px on screen. They carry larger fiducials and one big centre label.
+// Channel values are 0x00, 0x80 or 0xF8 only, so every colour stays distinct
+// after RGB565 quantisation; art_check.py verifies that, and that no stroke is
+// thinner than 2 px at the 0.625 on-screen scale (336 px source -> 210 px).
 // Iconic faces are white on transparent (the shell treats them as masks).
+//
+// All() is the single list of files: MainPage writes them to isolated storage
+// and art_check/ArtDump.cs writes the same files on the host for art_check.py.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -14,15 +23,40 @@ namespace LiveTilesReference
 {
     public static class MarkerArt
     {
+        // WP8 tile image sizes; iconic icons are 202 (medium) and 110 (small).
+        public const int Small = 159, Medium = 336, WideW = 691, WideH = 336, IconM = 202, IconS = 110;
+
         public const uint White = 0xFFFFFFFF, Yellow = 0xFFF8F800, Cyan = 0xFF00F8F8, Black = 0xFF000000, Clear = 0x00000000;
-        public const uint Front = 0xFFF80000, Back = 0xFF0000F8, Front2 = 0xFFF800F8, Back2 = 0xFF008000;
+        // Flip faces follow the tracker's input rules (track.py: coverage from R, front/back from B): every opaque
+// pixel has R = 0xF8, B = 0 on a front and 0xF8 on a back, and all content is in G, which takes four levels.
+public const uint Front = 0xFFF80000, Front2 = 0xFFF8F800, Back = 0xFFF800F8, Back2 = 0xFFF8F8F8;
+        static readonly int[] GLevels = { 0x00, 0x52, 0xA4, 0xF8 };
+
+        /// The colours of one face: ink, three corner fiducials (TL, TR, BL) and the bottom right one (0 = none).
+        public struct Style { public uint Ink, Tl, Tr, Bl, Br; }
+
+        public static readonly Style Standard = new Style { Ink = White, Tl = White, Tr = Yellow, Bl = Cyan, Br = Black };
+
+        /// Style of a flip face with background `bg` (see above): the other three G levels, farthest from the
+        /// background first, are the ink (which is also the TL fiducial), TR and BL; BR is left out, so the
+        /// orientation is the three distinct corners.
+        static Style FlipStyle(uint bg)
+        {
+            var g = (int)((bg >> 8) & 0xFF);
+            var b = bg & 0xFF;
+            var others = new List<int>(GLevels);
+            others.Remove(g);
+            others.Sort((x, y) => Math.Abs(y - g).CompareTo(Math.Abs(x - g)));
+            Func<int, uint> colour = level => 0xFF000000u | (0xF8u << 16) | ((uint)level << 8) | b;
+            return new Style { Ink = colour(others[0]), Tl = colour(others[0]), Tr = colour(others[1]), Bl = colour(others[2]), Br = 0 };
+        }
         public static readonly uint[] CycleColours =
         {
             0xFF800000, 0xFF00F800, 0xFF8000F8, 0xFFF88000, 0xFF008080, 0xFF0080F8, 0xFF808000, 0xFF800080, 0xFFF80080
         };
         public static readonly uint[] PeopleColours =
         {
-            0xFFF8F880, 0xFF80F8F8, 0xFFF880F8, 0xFF80F880, 0xFFF88080, 0xFF8080F8, 0xFFF8F800, 0xFF00F880, 0xFF80F800
+            0xFFF8F880, 0xFF80F8F8, 0xFFF880F8, 0xFF80F880, 0xFFF88080, 0xFF8080F8, 0xFF808080, 0xFF00F880, 0xFF80F800
         };
 
         // 3x5 glyphs, rows top to bottom.
@@ -63,24 +97,74 @@ namespace LiveTilesReference
             }
         }
 
-        /// A coloured marker face: fiducials, 3x3 grid, digits, centre label.
-        public static Canvas Face(int w, int h, uint background, string label)
+        /// Every file the fixture needs, by name. Small faces use FaceSmall; everything else Face or Icon.
+        public static IEnumerable<KeyValuePair<string, Canvas>> All()
         {
-            var c = new Canvas(w, h, background);
-            Decorate(c, label, White, true);
+            foreach (var v in new[] { "", "2" })
+            {
+                var front = v == "" ? Front : Front2;
+                var back = v == "" ? Back : Back2;
+                yield return Entry("flip_front" + v + "_s.png", FaceSmall(Small, front, "F" + v, FlipStyle(front)));
+                yield return Entry("flip_front" + v + "_m.png", Face(Medium, Medium, front, "F" + v, FlipStyle(front)));
+                yield return Entry("flip_front" + v + "_w.png", Face(WideW, WideH, front, "F" + v, FlipStyle(front)));
+                yield return Entry("flip_back" + v + "_m.png", Face(Medium, Medium, back, "B" + v, FlipStyle(back)));
+                yield return Entry("flip_back" + v + "_w.png", Face(WideW, WideH, back, "B" + v, FlipStyle(back)));
+            }
+            for (var i = 1; i <= 9; i++)
+            {
+                yield return Entry("cycle_" + i + ".png", Face(WideW, WideH, CycleColours[i - 1], "C" + i, Standard));
+                yield return Entry("people_" + i + ".png", FaceSmall(Medium, PeopleColours[i - 1], "P" + i, Standard));
+            }
+            yield return Entry("cycle_s.png", FaceSmall(Small, CycleColours[0], "CS", Standard));
+            yield return Entry("icon_m.png", Icon(IconM, IconM, "I"));
+            yield return Entry("icon_s.png", Icon(IconS, IconS, "I"));
+        }
+
+        static KeyValuePair<string, Canvas> Entry(string name, Canvas c) { return new KeyValuePair<string, Canvas>(name, c); }
+
+        /// A small face, also used for People photos: fiducials a quarter of the width, inset by a quarter of
+        /// that (so the outer corner does not touch the tile edge), no grid, one large centre label.
+        public static Canvas FaceSmall(int size, uint background, string label, Style style)
+        {
+            var c = new Canvas(size, size, background);
+            var f = size / 4;
+            var inset = Math.Max(2, f / 4);
+            c.Fill(inset, inset, f, f, style.Tl);
+            c.Fill(size - inset - f, inset, f, f, style.Tr);
+            c.Fill(inset, size - inset - f, f, f, style.Bl);
+            if (style.Br != 0) c.Fill(size - inset - f, size - inset - f, f, f, style.Br);
+            var scale = size / 16;                       // glyph height 5 * scale, about a third of the face
+            if (label.Length > 1) scale = size / (4 * label.Length + 8);
+            c.Text(label, size / 2, size / 2, scale, style.Ink);
             return c;
         }
 
-        /// An iconic face: white marks on transparent.
+        /// A coloured marker face: fiducials, 3x3 grid, digits, centre label.
+        public static Canvas Face(int w, int h, uint background, string label, Style style)
+        {
+            var c = new Canvas(w, h, background);
+            Decorate(c, label, style);
+            return c;
+        }
+
+        /// An iconic face: white marks on transparent. Corner blocks (the bottom right one hollow, so
+        /// orientation is readable) and one big centre label; every stroke is at least size / 20.
         public static Canvas Icon(int w, int h, string label)
         {
             var c = new Canvas(w, h, Clear);
-            Decorate(c, label, White, false);
+            var f = h / 5;
+            c.Fill(0, 0, f, f, White);
+            c.Fill(w - f, 0, f, f, White);
+            c.Fill(0, h - f, f, f, White);
+            c.Fill(w - f, h - f, f, f, White);
+            c.Fill(w - f + f / 4, h - f + f / 4, f - 2 * (f / 4), f - 2 * (f / 4), Clear);
+            c.Text(label, w / 2, h / 2, Math.Max(2, h / 10), White);
             return c;
         }
 
-        static void Decorate(Canvas c, string label, uint ink, bool colourFiducials)
+        static void Decorate(Canvas c, string label, Style style)
         {
+            var ink = style.Ink;
             int w = c.W, h = c.H;
             var t = Math.Max(2, h / 84);                 // grid line thickness
             for (var k = 1; k < 3; k++)
@@ -88,6 +172,8 @@ namespace LiveTilesReference
                 c.Fill(w * k / 3 - t / 2, 0, t, h, ink);
                 c.Fill(0, h * k / 3 - t / 2, w, t, ink);
             }
+            var f = Math.Max(8, h / 8);                  // fiducial size
+            var inset = Math.Max(2, f / 4);
             var scale = Math.Max(2, h / 56);
             for (var r = 0; r < 3; r++)
                 for (var q = 0; q < 3; q++)
@@ -95,15 +181,24 @@ namespace LiveTilesReference
                     var n = r * 3 + q + 1;
                     var text = n == 5 ? label : n.ToString();
                     var s = n == 5 && label.Length > 1 ? Math.Max(2, scale * 2 / label.Length) : scale;
-                    c.Text(text, w * (2 * q + 1) / 6, h * (2 * r + 1) / 6, s, ink);
+                    var cx = w * (2 * q + 1) / 6;
+                    var cy = h * (2 * r + 1) / 6;
+                    // A digit in a corner cell can overlap the corner fiducial when the face is square:
+                    // move it sideways, towards the cell centre, until it clears the fiducial by two strokes.
+                    var half = (text.Length * 4 * s - s) / 2;
+                    if ((q == 0 || q == 2) && (r == 0 || r == 2))
+                    {
+                        var fiducialY = r == 0 ? inset : h - inset - f;
+                        var overlapsY = cy + 5 * s / 2 > fiducialY && cy - 5 * s / 2 < fiducialY + f;
+                        if (overlapsY && q == 0) cx = Math.Max(cx, inset + f + 2 * s + half);
+                        if (overlapsY && q == 2) cx = Math.Min(cx, w - inset - f - 2 * s - half);
+                    }
+                    c.Text(text, cx, cy, s, ink);
                 }
-            var f = Math.Max(8, h / 8);                  // fiducial size
-            var inset = Math.Max(2, f / 4);
-            c.Fill(inset, inset, f, f, colourFiducials ? White : ink);
-            c.Fill(w - inset - f, inset, f, f, colourFiducials ? Yellow : ink);
-            c.Fill(inset, h - inset - f, f, f, colourFiducials ? Cyan : ink);
-            if (colourFiducials) c.Fill(w - inset - f, h - inset - f, f, f, Black);
-            else { c.Fill(w - inset - f, h - inset - f, f, f, ink); c.Fill(w - inset - f + f / 4, h - inset - f + f / 4, f / 2, f / 2, Clear); }
+            c.Fill(inset, inset, f, f, style.Tl);
+            c.Fill(w - inset - f, inset, f, f, style.Tr);
+            c.Fill(inset, h - inset - f, f, f, style.Bl);
+            if (style.Br != 0) c.Fill(w - inset - f, h - inset - f, f, f, style.Br);
         }
 
         // ---- PNG (RGBA, fixed-Huffman deflate with run matches) -------------------------

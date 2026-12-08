@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "product_id": "6765cc08-b89b-4c0f-8263-bc942cf4ca37",
+  "control": "Windows.UI.Notifications.TileUpdater",
+  "reference_viewport": [480, 800],
+  "pre_roll_seconds": 0.75,
+  "post_roll_seconds": 1.0,
+  "notes": [
+    "WNS build (`build.ps1 -Wns`), same page and button positions as the MPN build. Peek, queue and badge only exist here (#126 S3, S4) and only on the PRIMARY tile.",
+    "Precondition, by hand and unverified as automatable: pin the app's primary tile from the app list (the WinRT calls target it). ShellTile.Update on the primary tile throws ArgumentException in this build, so the page's update_* buttons do not apply.",
+    "Not tested in the spikes: wide peek, wide queue, wide badge, queue over 5 items, queue expiry, badge glyphs other than numbers. Sizes would be set like c1 start_steps on the primary tile; unconfirmed.",
+    "The queue rotated about every 6 s (S4) and peek about every 7.5 s (S3). Windows below stay under 30 s of the 34-40 s idle stop; the queue needs two windows or a harmless keep-alive input, which is unknown."
+  ],
+  "scenarios": [
+    {"id": "c1_wns_peek_m", "runnable": true, "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 120, "y": 521}, {"op": "wait", "seconds": 2}], "start_steps": [], "observe_seconds": 28},
+    {"id": "c1_wns_queue_m", "runnable": true, "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 120, "y": 441}, {"op": "wait", "seconds": 2}], "start_steps": [], "observe_seconds": 28},
+    {"id": "c1_wns_badge_m", "runnable": true, "t0": "pixel_onset", "repeats": 3, "actions": [{"op": "tap", "x": 360, "y": 441}, {"op": "wait", "seconds": 2}], "start_steps": [], "observe_seconds": 10},
+    {"id": "c1_wns_clear", "runnable": true, "actions": [{"op": "tap", "x": 360, "y": 521}, {"op": "wait", "seconds": 1}]}
+  ]
+}
