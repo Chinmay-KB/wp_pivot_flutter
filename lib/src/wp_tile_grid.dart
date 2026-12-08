@@ -80,9 +80,12 @@ class WpTilePlacement {
 ///   lose unkeyed tiles' state) and stays at `editLiftedScale` (1.0); the
 ///   other keyed tiles recede to `editRecededScale` (0.833) and
 ///   `editRecededOpacity` (0.6), both fitted from WP8.1 emulator trials
-///   `edit_entry_phone_r01`-`r03`. The native float (receded tiles drift
-///   2-11 px over 1-1.5 s, and the lifted tile pops to about 1.04 during
-///   entry) is not reproduced;
+///   `edit_entry_phone_r01`-`r03`. Not reproduced, though observed in those
+///   trials: tile positions (the lifted tile's too) scale by about 0.9
+///   around roughly (220, 415) of the 480x800 screen, so the lifted Phone
+///   settles about 11 px right and 24 px down; receded tiles then float,
+///   drifting 2-11 px over 1-1.5 s; and the lifted tile pops to about 1.04
+///   during entry;
 /// - tiles don't receive pointer events, so taps don't launch; the edit
 ///   affordances of `WpTile` (unpin and resize) still work;
 /// - a hold on a tile lifts it, and moving while still holding drags it;

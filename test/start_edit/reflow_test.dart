@@ -212,6 +212,8 @@ void main() {
         _slot((slot.key as ValueKey<String>).value, slot.row + 2, slot.column, slot.size),
     ];
 
+    // edit_interactions_reflow-01/resize_phone_r01 (the trial of the same id in
+    // edit_interactions_resize-confirmation-02 shows no resize).
     test('resize_phone_r01: medium to small, no other tile moves', () {
       final mediumPeople = [_slot('people', 0, 0, _m), ...smallPeople.skip(1)];
       expect(wpStartReflow(mediumPeople, const WpStartResize(ValueKey('people'), _s)),
@@ -326,6 +328,20 @@ void main() {
 
     test('resize: a size equal to the current one changes nothing', () {
       expect(wpStartReflow(_start, const WpStartResize(ValueKey('a'), _m)), _start);
+    });
+
+    test('resize: a grow never collapses rows, even past an empty row', () {
+      // Rows 1-2 are empty before the change. Growing x pushes y to row 2
+      // and z from row 3 to row 5, which empties row 3: it must not collapse.
+      final start = [
+        _slot('x', 0, 0, _s),
+        _slot('y', 0, 1, _s),
+        _slot('z', 3, 0, _s),
+      ];
+      final after = _at(wpStartReflow(start, const WpStartResize(ValueKey('x'), _m)));
+      expect(after['x'], (0, 0, _m));
+      expect(after['y'], (2, 1, _s));
+      expect(after['z'], (5, 0, _s));
     });
 
     test('resize: growth into empty cells moves nothing', () {

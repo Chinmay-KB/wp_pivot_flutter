@@ -115,12 +115,13 @@ final class WpStartSetColumns extends WpStartChange {
 /// - [WpStartResize] keeps the top-left corner. A size equal to the current
 ///   one changes nothing.
 ///   - *Evidence, shrink:* no other tile moves, so holes within a row stay
-///     (`resize_phone_r01` medium to small, `resize_people_wide_r02` wide to
-///     medium).
+///     (`edit_interactions_reflow-01/resize_phone_r01` medium to small,
+///     `resize_people_wide_r02` wide to medium).
 ///   - *Evidence, empty rows collapse:* a row that the change leaves
 ///     completely empty is removed, and every tile below moves up one row
 ///     per removed row (`resize_people_medium_r03`: medium to small emptied
-///     row 1; one trial). Rows that were empty before the change stay.
+///     row 1; one trial). Rows that were empty before the change stay. Only
+///     a shrink collapses rows; a grow never does.
 ///   - *Evidence, grow:* if the grown tile overlaps others, those tiles and
 ///     every tile after it in reading order move down together by the rows
 ///     that clear the overlap, leaving holes (`resize_people_r01`: People
@@ -186,10 +187,15 @@ List<WpStartSlot> wpStartReflow(
             'right edge of $columns columns');
       }
       if (size == box.size) return List.of(slots);
+      final old = box.rect;
       final occupied = _occupiedRows(boxes);
       box.size = size;
-      _growPush(boxes, box);
-      _collapseRows(boxes, occupied);
+      if (old.contains(box.rect)) {
+        // A shrink: nothing moves, except rows it emptied collapse.
+        _collapseRows(boxes, occupied);
+      } else {
+        _growPush(boxes, box);
+      }
       return [for (final box in boxes) box.slot];
     case WpStartMove(:final key, :final row, :final column):
       final box = _find(boxes, key);
@@ -424,6 +430,11 @@ class _Cells {
   bool overlaps(_Cells other) =>
       sharesColumns(other) && top < other.bottom && other.top < bottom;
   _Cells shifted(int row) => _Cells(row, left, height, width);
+  bool contains(_Cells other) =>
+      left <= other.left &&
+      top <= other.top &&
+      other.right <= right &&
+      other.bottom <= bottom;
 
   @override
   bool operator ==(Object other) =>
