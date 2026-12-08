@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wp_pivot_flutter/src/live_tile/motion_constants.dart';
-import 'package:wp_pivot_flutter/src/live_tile/tile_size.dart';
 import 'package:wp_pivot_flutter/src/start_edit/edit_scope.dart';
 import 'package:wp_pivot_flutter/src/start_edit/launch_order.dart';
 import 'package:wp_pivot_flutter/src/start_edit/reflow.dart';
