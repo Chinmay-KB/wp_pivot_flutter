@@ -12,9 +12,6 @@
 // Test-only tooling: imports the live tile API from src/ because the package
 // does not export it yet (the orchestrator owns lib/wp_components.dart).
 import 'package:flutter/material.dart';
-import 'package:wp_pivot_flutter/src/live_tile/content.dart';
-import 'package:wp_pivot_flutter/src/live_tile/controller.dart';
-import 'package:wp_pivot_flutter/src/live_tile/live_tile.dart';
 import 'package:wp_pivot_flutter/wp_components.dart';
 
 import '../../flutter/probe_core.dart';
