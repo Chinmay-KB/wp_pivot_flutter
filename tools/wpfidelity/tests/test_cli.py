@@ -28,6 +28,7 @@ ARGV = {
     'golden': ['golden', 'check', 'no-such-component'],
     'score': ['score', 'no-such-component'],
     'study': ['study', 'list'],
+    'track': ['track', 'fit', 'no-such-frames-dir'],
 }
 
 

@@ -107,6 +107,7 @@ def run(args):
         'explain': {'available': has_flutter},
         'capture': {'available': bool(capture_ok),
                     **({} if capture_ok else {'reason': 'needs Windows, MSBuild, ISETool, Glance, a running emulator and a free bridge'})},
+        'track': {'available': has_pillow, **({} if has_pillow else {'reason': 'Pillow not installed'})},
     }
     packs = []
     for cid in components.all_ids(cfg):

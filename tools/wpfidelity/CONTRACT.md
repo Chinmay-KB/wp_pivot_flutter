@@ -580,6 +580,87 @@ non-zero exit is exit 2, `study_failed`, with the same fields in
 `error.details`. A study's own output formats are unchanged; this command
 only wraps them in the envelope.
 
+### `track` (#128)
+
+```text
+wpfidelity track fit FRAMES_DIR [--spec SPEC] [--family NAME ...]
+wpfidelity track synth --out DIR [--kind flip|slide|all] [--profile P] [--seed N] [--repeats N]
+wpfidelity track gate1 [--seeds 1-10] [--kind ...] [--profile emulator,lumia] [--jobs N]
+```
+
+Measures shell motion (live tile flips and cycles) from screen captures by
+fitting **one parametric curve** to tracked **edge positions** across repeats.
+It never estimates a per-frame angle. Needs Pillow. The model, the projection
+conventions and their assumptions are in the `wpfidelity/track.py` docstring.
+
+**`fit`** reads `FRAMES_DIR/frames.json` (`{"frames": [{"file", "t_ms", "repeat"}]}`,
+with host timestamps) and a spec (default `FRAMES_DIR/spec.json`):
+- `kind`: `flip` or `slide`.
+- `region`: `[x, y, w, h]` in capture px. It must hold only the tile, on the
+  dark-theme background.
+- `start_deg`, `end_deg`: flip angles (default 0 and 180).
+- `families`: candidate easings (`linear`, `cubic-bezier`, `<Kind>/<Mode>`).
+- `clock`: `vsync` (default) or `continuous`.
+- `t0_kind`: `injection` or `pixel_onset`.
+- `acceptance`: `{rms_px, max_px, max_flagged_frames}`.
+- `holdout`: default `["r03"]`.
+- `px_per_logical`, `levels`.
+
+Exit 0 when the best family passes acceptance, else 1 (exit 2 for usage,
+`config_invalid`, `environment`).
+
+```json
+{"command": "track", "ok": true, "action": "fit", "kind": "flip", "clock": "vsync",
+ "capture": {"median_interval_ms": 21.6, "fps": 46.4, "p10_interval_ms": 16.3, "p90_interval_ms": 26.1, "timing_qualified": true},
+ "frames": {"total": 172, "used": 138, "thin": 4, "width_unmeasured": 6, "flagged": [], "face_mismatches": 0},
+ "repeats": [{"id": "r01", "rejected": false, "holdout": false, "t0_ms": 9776.0, "t0_uncertainty_ms": 1.1, "phase_ms": 2.4, "rms_px": 0.04, "max_px": 0.12},
+             {"id": "r04", "rejected": true, "reason": "capture gap 32.4 ms inside the motion window exceeds 1.5x the median interval (21.6 ms)"}],
+ "holdout": [{"id": "r03", "rms_px": 0.04, "max_px": 0.11}],
+ "best": {"family": "ExponentialEase/EaseInOut", "duration_ms": 420.9, "duration_uncertainty_ms": 0.5,
+          "easing": {"type": "ExponentialEase", "mode": "EaseInOut", "Exponent": 3.01}, "t50_ms": 210.4, "t90_ms": 301.2,
+          "perspective": {"d_px": 524.9, "d_logical": 699.9}, "geometry": {"top": 18.0, "height": 129.75, "width": 129.75, "axis": 0.5},
+          "rms_px": 0.038, "max_px": 0.10, "residual_rms_by_component": {...}, "correlation": {"T~Exponent": 0.98}},
+ "families": [{"family": "...", "rms_px": 0.038, "bic": -2221.7, "duration_ms": 420.9, "easing": {...}}],
+ "acceptance": {"rms_px": 1.0, "max_px": 2.5, "passed": true, "reasons": []},
+ "row_hints": {"source": "tracked", "t0_kind": "pixel_onset", "uncertainty_ms": 21.6, "uncertainty_px": 0.05, "latency_claimed": false}}
+```
+
+- **Residuals:** all residuals are pixels (edge positions and widths, or the
+  slide's visible front height). Families are ranked by BIC.
+- **Evidence rules** (plan section "Evidence rules"):
+  - A repeat is rejected when a capture gap inside its motion window exceeds
+    1.5× the median interval, or when its first or last frame is not at rest.
+  - `r03` is held out and confirmed with the curve frozen.
+  - Below 40 fps a `timing_unqualified` note is added.
+  - Frames whose residual exceeds `outlier_px` (3) are excluded and listed
+    under `flagged`. Flagged frames fail acceptance unless allowed by
+    `max_flagged_frames`.
+- **`t0_ms`** is the host time of the animation start plus the capture
+  latency. Only gate 2 separates the latency.
+- **`row_hints`** maps the result onto tracked motion rows (#124).
+- **Uncertainties** are formal 1-sigma values from the fit covariance, and
+  optimistic. Gate 1 gives the empirical error.
+
+**`synth`** writes Pillow-rendered marker-art captures with exact truth
+(`<kind>-<profile>/` with `frames.json`, `spec.json`, `truth.json` and
+480×800 PNGs scaled by the profile). Profiles:
+- `emulator`: 20 fps.
+- `lumia`: 47 fps, 0.75× area-exact downscale, 0.6 px blur.
+- `lumia-box`: the same through Pillow's non-area-preserving BOX resize, as a
+  stress case.
+
+Every profile includes RGB565, vsync-quantised content, irregular intervals
+and timestamp noise. `synth` never overwrites `--out`.
+
+**`gate1`** runs validation gate 1 (synthesise, extract, fit, compare with
+truth) over seeds and returns `table` (median and worst per kind and
+profile: duration, t50, t90, trajectory px, rms, max, t0), `failures` and
+`cases`. Exit 1 when any case misses `track_synth.GATE1`. It is
+Pillow-synthetic and shares the projection code with the fitter, so it
+validates the extractor and the fitter, not the projection convention.
+**Gate 2** (the native calibration page against FidelityProbe,
+`track.compare_to_probe`) must pass before any shell number is accepted.
+
 ## Stability
 
 - Fields may be added in a minor version; existing fields keep their meaning.

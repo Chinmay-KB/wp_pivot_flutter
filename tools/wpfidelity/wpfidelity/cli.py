@@ -32,6 +32,7 @@ COMMANDS = {
     'golden': 'golden',
     'score': 'score',
     'study': 'study',
+    'track': 'track',
 }
 
 
