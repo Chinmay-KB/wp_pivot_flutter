@@ -3,7 +3,7 @@
   <PropertyGroup>
     <Configuration Condition="'$(Configuration)'==''">Release</Configuration>
     <Platform Condition="'$(Platform)'==''">AnyCPU</Platform>
-    <!-- Variant MPN (default) or WNS: build.ps1 -Wns selects the WNS manifest (spike S3). -->
+    <!-- Variant Mpn (default) or Wns. build.ps1 -Wns also passes PathOfWMAppManifestRelativeToProject as a global property: the SDK targets set it unconditionally. -->
     <Variant Condition="'$(Variant)'==''">Mpn</Variant>
     <ProjectGuid>{29D398ED-FC3B-4BD2-BA6E-74A69B2A1BD9}</ProjectGuid>
     <ProjectTypeGuids>{C089C8C0-30E0-4E22-80C0-CE093F111A43};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
@@ -31,9 +31,6 @@
     <NoConfig>true</NoConfig>
     <WarningLevel>4</WarningLevel>
     <DefaultLanguage>en-US</DefaultLanguage>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Variant)'=='Wns'">
-    <PathOfWMAppManifestRelativeToProject>Properties\WMAppManifest.Wns.xml</PathOfWMAppManifestRelativeToProject>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Microsoft.Phone" />

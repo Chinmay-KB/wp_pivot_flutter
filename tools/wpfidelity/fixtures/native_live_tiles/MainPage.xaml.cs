@@ -190,7 +190,17 @@ namespace LiveTilesReference
             return ShellTile.ActiveTiles.FirstOrDefault(t => t.NavigationUri.ToString() == uri);
         }
 
-        static int flipVersion, cycleVersion, iconicCount;
+        // Persisted, so consecutive launches alternate the content (a fresh process would repeat the same update).
+        static int Next(string key, int modulo)
+        {
+            var settings = IsolatedStorageSettings.ApplicationSettings;
+            int v;
+            if (!settings.TryGetValue(key, out v)) v = 0;
+            v = v % modulo + 1;
+            settings[key] = v;
+            settings.Save();
+            return v;
+        }
 
         static FlipTileData FlipData(bool v2)
         {
@@ -253,8 +263,7 @@ namespace LiveTilesReference
         {
             var t = Find("flip");
             if (t == null) return "flip not pinned";
-            flipVersion++;
-            var v2 = flipVersion % 2 == 1;
+            var v2 = Next("flip_version", 2) == 1;
             Log("update", "flip v" + (v2 ? "2" : "1"));
             t.Update(FlipData(v2));
             return "flip now v" + (v2 ? "2" : "1");
@@ -264,8 +273,7 @@ namespace LiveTilesReference
         {
             var t = Find("cycle");
             if (t == null) return "cycle not pinned";
-            cycleVersion++;
-            var reversed = cycleVersion % 2 == 1;
+            var reversed = Next("cycle_version", 2) == 1;
             Log("update", "cycle " + (reversed ? "reversed" : "forward"));
             t.Update(CycleData(reversed));
             return "cycle now " + (reversed ? "9..1" : "1..9");
@@ -275,17 +283,16 @@ namespace LiveTilesReference
         {
             var t = Find("iconic");
             if (t == null) return "iconic not pinned";
-            iconicCount = iconicCount % 99 + 1;
+            var iconicCount = Next("iconic_count", 99);
             Log("update", "iconic count " + iconicCount);
             t.Update(IconicData(iconicCount));
             return "iconic count " + iconicCount;
         }
 
-        static int primaryCount;
         string CountPrimary()
         {
             var t = ShellTile.ActiveTiles.First();
-            primaryCount = primaryCount % 99 + 1;
+            var primaryCount = Next("primary_count", 99);
             Log("update", "primary count " + primaryCount);
             t.Update(new FlipTileData { Count = primaryCount });
             return "primary count " + primaryCount + " (" + t.NavigationUri + ")";
