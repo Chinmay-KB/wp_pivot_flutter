@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'live_tile/start_background.dart';
 import 'live_tile/tile_size.dart';
 import 'wp_phone_theme.dart';
 import 'wp_tilt_effect.dart';
@@ -60,7 +61,10 @@ class WpTile extends StatefulWidget {
   /// the accent colour. Without a `WpStartBackground` above, [color] is
   /// used.
   ///
-  /// Contract (Freeze B, #142): ignored until #130 implements it.
+  /// The tile paints the part of the background image under its own
+  /// rectangle, so the image stays put as Start scrolls (by the
+  /// background's parallax) while tiles move over it. Press tilt applies
+  /// to the painted surface. Contract: Freeze B, #142.
   final bool showsStartBackground;
 
   @override
@@ -106,6 +110,8 @@ class _WpTileState extends State<WpTile> {
     final theme = WpPhoneTheme.of(context);
     final effectiveLabel = widget.semanticLabel ?? widget.label;
     final interactive = widget.onTap != null || widget.onLongPress != null;
+    final showsBackground = widget.showsStartBackground &&
+        WpStartBackground.maybeOf(context) != null;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -156,7 +162,9 @@ class _WpTileState extends State<WpTile> {
                 onTap: widget.onTap,
                 onLongPress: widget.onLongPress,
                 child: Material(
-                  color: widget.color ?? theme.accentColor,
+                  color: showsBackground
+                      ? const Color(0x00000000)
+                      : widget.color ?? theme.accentColor,
                   child: InkWell(
                     excludeFromSemantics: true,
                     onTap: widget.onTap,
@@ -168,6 +176,7 @@ class _WpTileState extends State<WpTile> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: <Widget>[
+                        if (showsBackground) const WpStartBackgroundSurface(),
                         widget.child,
                         if (widget.label != null)
                           Positioned(

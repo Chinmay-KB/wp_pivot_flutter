@@ -12,6 +12,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wp_pivot_flutter/src/live_tile/content.dart';
+import 'package:wp_pivot_flutter/src/live_tile/controller.dart';
 import 'package:wp_pivot_flutter/src/live_tile/live_tile.dart';
 import 'package:wp_pivot_flutter/src/live_tile/tile_size.dart';
 import 'package:wp_pivot_flutter/src/wp_phone_theme.dart';
@@ -32,7 +33,15 @@ final _contents = <String, WpLiveTileContent>{
     WpTileNotification(id: 'b', builder: _solid(0xff00ff00)),
   ]),
   'queue_empty': WpNotificationQueueContent(base: _solid(0xff0000ff)),
+  'people': WpPeopleTileContent(seed: 1, photos: [
+    for (final argb in [0xffff0000, 0xff00ff00, 0xff0000ff, 0xffffff00, 0xff00ffff])
+      (context) => ColoredBox(color: Color(argb)),
+  ]),
+  'people_empty': WpPeopleTileContent(),
 };
+
+/// Contents also recorded on face 1, where they have one.
+const _secondFace = {'flip', 'queue', 'people'};
 
 Size _extent(WpTileSize size) => Size(
     size.columnSpan * 99.0 + (size.columnSpan - 1) * 12,
@@ -49,7 +58,7 @@ Object? _canonical(Object? v) {
 List<double> _rect(Rect r) => [r.left, r.top, r.width, r.height];
 
 Future<Map<String, Object?>> _describe(
-    WidgetTester tester, WpLiveTileContent content, WpTileSize size) async {
+    WidgetTester tester, WpLiveTileContent content, WpTileSize size, int face) async {
   final extent = _extent(size);
   await tester.pumpWidget(Directionality(
     textDirection: TextDirection.ltr,
@@ -60,7 +69,11 @@ Future<Map<String, Object?>> _describe(
         child: SizedBox(
           width: extent.width,
           height: extent.height,
-          child: WpLiveTile(size: size, content: content, scheduled: false),
+          child: WpLiveTile(
+              key: UniqueKey(),
+              size: size,
+              content: content,
+              controller: WpLiveTileController(initialFace: face)),
         ),
       ),
     ),
@@ -105,7 +118,12 @@ void main() {
     final actual = <String, Object?>{};
     for (final entry in _contents.entries) {
       for (final size in WpTileSize.values) {
-        actual['${entry.key}.${size.name}'] = _canonical(await _describe(tester, entry.value, size));
+        actual['${entry.key}.${size.name}'] =
+            _canonical(await _describe(tester, entry.value, size, 0));
+        if (_secondFace.contains(entry.key) && entry.value.faceCount(size) > 1) {
+          actual['${entry.key}.${size.name}.face1'] =
+              _canonical(await _describe(tester, entry.value, size, 1));
+        }
       }
     }
     final file = File(_golden);

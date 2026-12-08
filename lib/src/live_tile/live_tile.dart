@@ -263,6 +263,18 @@ class _WpLiveTileState extends State<WpLiveTile>
   }
 
   @override
+  Duration? get interval => wpLiveTileInterval(_content, widget.size);
+
+  @override
+  void reset() {
+    final wasAnimating = _done != null;
+    _settle();
+    if (_face == 0 && !wasAnimating) return;
+    if (_face != 0) setState(() => _face = 0);
+    widget.controller?.notifyFromTile();
+  }
+
+  @override
   bool get canAdvance =>
       mounted &&
       _tickersEnabled &&
