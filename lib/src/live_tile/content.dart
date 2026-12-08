@@ -106,12 +106,11 @@ final class WpCycleTileContent extends WpLiveTileContent {
 final class WpIconicTileContent extends WpLiveTileContent {
   WpIconicTileContent({
     required this.icon,
-    int count = 0,
+    this.count = 0,
     List<String> wideLines = const <String>[],
   })  : assert(count >= 0),
         assert(wideLines.length <= 3,
             'IconicTileData has WideContent1 to WideContent3.'),
-        count = count,
         wideLines = List.unmodifiable(wideLines);
 
   final WpTileFaceBuilder icon;
@@ -173,12 +172,11 @@ final class WpNotificationQueueContent extends WpLiveTileContent {
   WpNotificationQueueContent({
     required this.base,
     List<WpTileNotification> notifications = const <WpTileNotification>[],
-    int badgeCount = 0,
+    this.badgeCount = 0,
   })  : assert(notifications.length <= 5,
             'EnableNotificationQueue holds up to 5 notifications.'),
         assert(badgeCount >= 0),
-        notifications = List.unmodifiable(notifications),
-        badgeCount = badgeCount;
+        notifications = List.unmodifiable(notifications);
 
   final WpTileFaceBuilder base;
 
