@@ -58,8 +58,15 @@ class Session:
 
     def __enter__(self):
         self.glance.open()
-        self._capture = self.glance.mod.XdeBridge()
-        self._capture.call('capture', file=True)  # warm-up: the bridge's first capture takes seconds
+        try:
+            # The first capture on a new bridge can take many seconds on a loaded host.
+            self._capture = self.glance.mod.XdeBridge(timeout=60)
+            self._capture.call('capture', file=True)
+        except Exception:
+            if self._capture is not None:
+                self._capture.close()
+            self.glance.close()
+            raise
         return self
 
     def __exit__(self, *exc):

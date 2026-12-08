@@ -31,7 +31,7 @@ shows the last result or exception. Every action is logged three ways:
 | update cycle (`update_cycle`) | 360, 201 | `Update` with the images reversed (9..1 ↔ 1..9) |
 | update iconic (`update_iconic`) | 120, 281 | `Update` with count + 1 and a new first wide line |
 | primary count (`count_primary`) | 360, 281 | primary tile `Update(new FlipTileData { Count = n })` |
-| add contacts (`contacts_add`) | 120, 361 | nine `ContactStore` contacts "Marker P1".."Marker P9" with marker photos |
+| add contacts (`contacts_add`) | 120, 361 | nine `ContactStore` contacts "Marker P1".."Marker P9" with marker photos and a fictitious 555 mobile number (People hides contacts without a phone number by default) |
 | clear contacts (`contacts_clear`) | 360, 361 | deletes the app's contact store |
 | queue (winrt) (`queue`) | 120, 441 | `TileUpdater.EnableNotificationQueue(true)` and five text notifications Q1..Q5 |
 | badge (winrt) (`badge`) | 360, 441 | `BadgeUpdater.Update(<badge value='7'/>)` |
@@ -103,4 +103,17 @@ OS shell, where the probe cannot run, so the spikes record frames:
   and prints each change with the frame interval that brackets it.
 
 Pins and contacts persist in the emulator image. `unpin all` and
-`clear contacts` undo them.
+`clear contacts` undo them. Redeploying the XAP reinstalls the app, which
+removes its secondary tiles: pin again after every deploy.
+
+## Behaviour seen while building it (S0, S3)
+
+Details and evidence are in the #126 comments.
+- `ShellTile.Create` exits to Start, which scrolls to the new tile, at
+  medium size.
+- The cycle template draws its images about 20 % darker (×0.8) and shows
+  the centre 336 px of a 691×336 image on a medium tile.
+- In the WNS build, `ShellTile.Create` still works, but `ShellTile.Update`
+  on the primary tile throws `ArgumentException` ("Template type
+  mismatch"). In the MPN build the WinRT tile and badge calls return without
+  error but change nothing on the primary tile.

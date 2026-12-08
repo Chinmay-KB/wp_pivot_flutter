@@ -29,6 +29,9 @@ namespace LiveTilesReference
                     using (var iso = IsolatedStorageFile.GetUserStoreForApplication())
                     using (var s = iso.OpenFile("Shared/ShellContent/people_" + i + ".png", FileMode.Open, FileAccess.Read))
                         await contact.SetDisplayPictureAsync(s.AsInputStream());
+                    // People hides contacts without a phone number by default (S1); a fictitious 555 number keeps them visible.
+                    var props = await contact.GetPropertiesAsync();
+                    props[KnownContactProperties.MobileTelephone] = "+1 555 0100 00" + i;
                     await contact.SaveAsync();
                     added++;
                 }
