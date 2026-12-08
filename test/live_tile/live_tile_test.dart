@@ -1,5 +1,5 @@
-// WpLiveTile behaviour (#130). Every tile here has a controller or
-// `scheduled: false`: the scheduler (#131) is not implemented on this branch.
+// WpLiveTile behaviour (#130). Tiles here have a controller or
+// `scheduled: false`, except the scheduler integration test at the end.
 import 'dart:ui' show SemanticsAction;
 
 import 'package:flutter/material.dart';
@@ -409,6 +409,44 @@ void main() {
       await tester.pump();
       expect(entry(tester).canAdvance, isTrue, reason: 'partly visible');
     });
+  });
+
+  testWidgets('a tile under WpLiveTileScheduler flips after flipIntervalMedium',
+      (tester) async {
+    final interval = WpLiveTileMotion.flipIntervalMedium.value;
+    expect(wpLiveTileInterval(_flip, WpTileSize.medium), interval);
+    // No controller: scheduled defaults to true.
+    await tester.pumpWidget(_host(WpLiveTileScheduler(
+      seed: 1,
+      child: WpLiveTile(size: WpTileSize.medium, content: _flip),
+    )));
+    final tile = tester.widget<WpLiveTile>(find.byType(WpLiveTile));
+    expect(tile.scheduled, isTrue);
+    // The scheduler's first tick, a frame after mount, registers the tile
+    // and arms it from 0 s.
+    await tester.pump();
+
+    // Nothing moves for just under one interval.
+    await tester.pump(interval - const Duration(milliseconds: 100));
+    expect(_mountedFaces(tester), [0]);
+    expect(tester.widget<Transform>(find.byKey(WpLiveTile.planeKey)).transform,
+        Matrix4.identity());
+
+    // Due at about one interval: the flip starts...
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(_flipDuration ~/ 4);
+    expect(tester.widget<Transform>(find.byKey(WpLiveTile.planeKey)).transform,
+        isNot(Matrix4.identity()));
+
+    // ...and rests on the back face.
+    await tester.pump(_flipDuration);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(_mountedFaces(tester), [1]);
+    expect(tester.widget<Transform>(find.byKey(WpLiveTile.planeKey)).transform,
+        Matrix4.identity());
+
+    // Unmount cleanly: no pending scheduler timers.
+    await tester.pumpWidget(const SizedBox());
   });
 }
 
