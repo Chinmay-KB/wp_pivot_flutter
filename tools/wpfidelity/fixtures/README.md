@@ -15,6 +15,7 @@ the toggle-switch copy). `packages/`, `bin/` and `obj/` are git-ignored.
 | [`native_application_bar/`](native_application_bar) | `ApplicationBar` | the `components` study; the testbench in #85 |
 | [`native_panorama/`](native_panorama) | `Panorama` | the `components` study; the testbench in #85 |
 | [`native_pivot/`](native_pivot) | `Pivot` | the `capture` study; the testbench in #85 |
+| [`native_live_tiles/`](native_live_tiles) | `ShellTile` Flip, Cycle and Iconic tiles, marker contacts, and a WNS build (`build.ps1 -Wns`) for peek and the notification queue. No probe: Start is the shell | the live-tile spikes (#126); the `kind = shell` live-tile captures (#134) |
 
 A fixture's `scenarios.json` drives its captures. `native_pivot` has none:
 its scenarios are in [`../studies/capture`](../studies/capture)

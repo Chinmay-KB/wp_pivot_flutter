@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "product_id": "339bb894-089c-46cf-9984-1a2b85c626c3",
+  "control": "Microsoft.Phone.Shell.ShellTile",
+  "reference_viewport": [480, 800],
+  "pre_roll_seconds": 0.75,
+  "post_roll_seconds": 1.0,
+  "notes": "Spike scenarios for #126. Each starts in the fixture's MainPage (launch by product id). pin_* exit to Start (ShellTile.Create); the post-roll here is too short for a flip, see README for the passive waits used in the spikes. The -Wns build (product id 6765cc08-b89b-4c0f-8263-bc942cf4ca37) has the same buttons at the same coordinates; s3/s4 on it were run by hand.",
+  "scenarios": [
+    {"id": "s0_pin_flip", "actions": [{"op": "tap", "x": 120, "y": 41}, {"op": "wait", "seconds": 20}]},
+    {"id": "s0_pin_cycle", "actions": [{"op": "tap", "x": 360, "y": 41}, {"op": "wait", "seconds": 20}]},
+    {"id": "s0_pin_iconic", "actions": [{"op": "tap", "x": 120, "y": 121}, {"op": "wait", "seconds": 20}]},
+    {"id": "s0_update_flip", "actions": [{"op": "tap", "x": 120, "y": 201}]},
+    {"id": "s0_update_flip_exit", "actions": [{"op": "tap", "x": 120, "y": 601}, {"op": "wait", "seconds": 20}]},
+    {"id": "s0_update_cycle", "actions": [{"op": "tap", "x": 360, "y": 201}]},
+    {"id": "s0_update_iconic", "actions": [{"op": "tap", "x": 120, "y": 281}]},
+    {"id": "s4_primary_count", "actions": [{"op": "tap", "x": 360, "y": 281}]},
+    {"id": "s1_contacts_add", "actions": [{"op": "tap", "x": 120, "y": 361}, {"op": "wait", "seconds": 5}]},
+    {"id": "s1_contacts_clear", "actions": [{"op": "tap", "x": 360, "y": 361}, {"op": "wait", "seconds": 3}]},
+    {"id": "s4_queue", "actions": [{"op": "tap", "x": 120, "y": 441}]},
+    {"id": "s4_badge", "actions": [{"op": "tap", "x": 360, "y": 441}]},
+    {"id": "s3_peek", "actions": [{"op": "tap", "x": 120, "y": 521}]},
+    {"id": "s3_clear_winrt", "actions": [{"op": "tap", "x": 360, "y": 521}]},
+    {"id": "unpin_all", "actions": [{"op": "tap", "x": 360, "y": 121}]}
+  ]
+}

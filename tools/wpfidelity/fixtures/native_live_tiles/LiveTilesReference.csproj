@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)'==''">Release</Configuration>
+    <Platform Condition="'$(Platform)'==''">AnyCPU</Platform>
+    <!-- Variant Mpn (default) or Wns. build.ps1 -Wns also passes PathOfWMAppManifestRelativeToProject as a global property: the SDK targets set it unconditionally. -->
+    <Variant Condition="'$(Variant)'==''">Mpn</Variant>
+    <ProjectGuid>{29D398ED-FC3B-4BD2-BA6E-74A69B2A1BD9}</ProjectGuid>
+    <ProjectTypeGuids>{C089C8C0-30E0-4E22-80C0-CE093F111A43};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+    <OutputType>Library</OutputType>
+    <RootNamespace>LiveTilesReference</RootNamespace>
+    <AssemblyName>LiveTilesReference</AssemblyName>
+    <TargetFrameworkIdentifier>WindowsPhone</TargetFrameworkIdentifier>
+    <TargetFrameworkVersion>v8.1</TargetFrameworkVersion>
+    <SilverlightVersion>$(TargetFrameworkVersion)</SilverlightVersion>
+    <SilverlightApplication>true</SilverlightApplication>
+    <XapOutputs>true</XapOutputs>
+    <GenerateSilverlightManifest>true</GenerateSilverlightManifest>
+    <XapFilename>LiveTilesReference$(Variant).xap</XapFilename>
+    <SilverlightManifestTemplate>Properties\AppManifest.xml</SilverlightManifestTemplate>
+    <SilverlightAppEntry>LiveTilesReference.App</SilverlightAppEntry>
+    <ValidateXaml>true</ValidateXaml>
+    <MinimumVisualStudioVersion>12.0</MinimumVisualStudioVersion>
+    <ThrowErrorsInValidation>true</ThrowErrorsInValidation>
+    <!-- wpfidelity capture takes the first XAP under bin/Release, so the WNS variant builds elsewhere. -->
+    <OutputPath Condition="'$(Variant)'!='Wns'">bin\$(Configuration)\</OutputPath>
+    <OutputPath Condition="'$(Variant)'=='Wns'">bin\Wns\$(Configuration)\</OutputPath>
+    <BaseIntermediateOutputPath>obj\$(Variant)\</BaseIntermediateOutputPath>
+    <IntermediateOutputPath>obj\$(Variant)\$(Configuration)\</IntermediateOutputPath>
+    <Optimize>true</Optimize>
+    <DefineConstants>TRACE;SILVERLIGHT;WINDOWS_PHONE</DefineConstants>
+    <NoStdLib>true</NoStdLib>
+    <NoConfig>true</NoConfig>
+    <WarningLevel>4</WarningLevel>
+    <DefaultLanguage>en-US</DefaultLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.Phone" />
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Windows" />
+    <Reference Include="System.Net" />
+    <Reference Include="System.Xml" />
+    <Compile Include="App.xaml.cs"><DependentUpon>App.xaml</DependentUpon></Compile>
+    <Compile Include="MainPage.xaml.cs"><DependentUpon>MainPage.xaml</DependentUpon></Compile>
+    <Compile Include="MarkerArt.cs" />
+    <Compile Include="Platform.cs" />
+    <Compile Include="..\..\native\FidelityProbe.cs"><Link>FidelityProbe.cs</Link></Compile>
+    <ApplicationDefinition Include="App.xaml"><Generator>MSBuild:Compile</Generator></ApplicationDefinition>
+    <Page Include="MainPage.xaml"><Generator>MSBuild:Compile</Generator></Page>
+    <None Include="Properties\AppManifest.xml" />
+    <None Include="Properties\WMAppManifest.xml" />
+    <None Include="Properties\WMAppManifest.Wns.xml" />
+    <AppxManifest Include="Package.appxmanifest" Condition="'$(Variant)'!='Wns'" />
+    <AppxManifest Include="Package.Wns.appxmanifest" Condition="'$(Variant)'=='Wns'" />
+  </ItemGroup>
+  <Import Project="$(MSBuildExtensionsPath32)\Microsoft\WindowsPhone\v8.1\Microsoft.WindowsPhone.v8.1.Overrides.targets" />
+  <Import Project="$(MSBuildExtensionsPath32)\Microsoft\WindowsPhone\v8.1\Microsoft.WindowsPhone.CSharp.targets" />
+</Project>
