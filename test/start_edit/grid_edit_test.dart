@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wp_pivot_flutter/src/live_tile/motion_constants.dart';
 import 'package:wp_pivot_flutter/src/start_edit/edit_scope.dart';
@@ -289,6 +290,82 @@ void main() {
       // The caller didn't apply the move: the tile settles back.
       expect(_rect(tester, 'r0').center, const Offset(351, 105));
     });
+  });
+
+  group('edit mode, more', () {
+    late WpStartEditController controller;
+    setUp(() => controller = WpStartEditController());
+    tearDown(() => controller.dispose());
+
+    Widget scoped(List<WpTilePlacement> placements, {ValueChanged<WpStartChange>? onChange}) =>
+        _host(WpStartEditScope(
+          controller: controller,
+          onChange: onChange,
+          child: WpTileGrid(placements: placements),
+        ));
+
+    testWidgets('a hold with finger jitter reports no move and no drag', (tester) async {
+      final changes = <WpStartChange>[];
+      await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 0, 2)], onChange: changes.add));
+      controller.enter(const ValueKey('a'));
+      await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(const Offset(120, 100));
+      await tester.pump(const Duration(milliseconds: 600));
+      await gesture.moveBy(const Offset(0.5, 0.5));
+      await gesture.moveBy(const Offset(-1, 0.5));
+      await tester.pump();
+      expect(controller.dragging, isNull);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(changes, isEmpty);
+    });
+
+    testWidgets('lifting the first tile reorders paint but keeps keyed state', (tester) async {
+      await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 0, 2), _p('c', 2, 0)]));
+      for (final id in ['a', 'b', 'c']) {
+        await tester.tap(find.text('$id:0'));
+      }
+      await tester.pump();
+      controller.enter(const ValueKey('a'));
+      await tester.pumpAndSettle();
+      controller.exit();
+      await tester.pumpAndSettle();
+      expect(find.text('a:1'), findsOneWidget);
+      expect(find.text('b:1'), findsOneWidget);
+      expect(find.text('c:1'), findsOneWidget);
+    });
+
+    testWidgets('with an unkeyed tile, nothing reorders and its state is kept', (tester) async {
+      await tester.pumpWidget(scoped([_p('a', 0, 0), _p('u', 0, 2, keyed: false), _p('c', 2, 0)]));
+      await tester.tap(find.text('u:0'));
+      await tester.pump();
+      controller.enter(const ValueKey('a'));
+      await tester.pumpAndSettle();
+      expect(find.text('u:1'), findsOneWidget);
+      controller.exit();
+      await tester.pumpAndSettle();
+      expect(find.text('u:1'), findsOneWidget);
+    });
+  });
+
+  testWidgets('at rest, the grid adds no compositing layers', (tester) async {
+    final controller = WpStartEditController();
+    addTearDown(controller.dispose);
+    for (final widget in [
+      WpTileGrid(placements: [_p('a', 0, 0), _p('u', 0, 2, keyed: false)]),
+      WpStartEditScope(
+        controller: controller,
+        child: WpTileGrid(placements: [_p('a', 0, 0), _p('u', 0, 2, keyed: false)]),
+      ),
+    ]) {
+      await tester.pumpWidget(_host(widget));
+      final transforms = tester.renderObjectList<RenderTransform>(
+          find.descendant(of: find.byType(WpTileGrid), matching: find.byType(Transform)));
+      expect(transforms, isNotEmpty);
+      for (final transform in transforms) {
+        expect(transform.debugLayer, isNull);
+      }
+    }
   });
 
   test('launch order: by top row, the tapped tile last', () {

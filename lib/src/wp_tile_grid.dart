@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 
 import 'live_tile/motion_constants.dart';
@@ -63,14 +64,16 @@ class WpTilePlacement {
 /// **Animated placement (#132).** When a keyed placement ([WpTilePlacement.key])
 /// changes row, column or span between builds, its tile moves there instead
 /// of jumping, over `WpLiveTileMotion.editPlacementDuration`. New keys appear
-/// in place (S0 saw no tile-specific arrival after a pin), removed keys
+/// in place (S0 reports no tile-specific arrival after a pin; not verified),
+/// removed keys
 /// disappear, and unkeyed placements never move. With reduced motion, tiles
 /// jump. At rest the layout is exactly the static one.
 ///
 /// **Edit mode (#132).** Below a `WpStartEditScope`, while its controller is
 /// editing:
 /// - the lifted tile ([WpStartEditController.selected]) is drawn above the
-///   others and scales to `editLiftedScale`; the others recede to
+///   others (only when every placement is keyed, since reordering would
+///   lose unkeyed tiles' state) and scales to `editLiftedScale`; the others recede to
 ///   `editRecededScale` (both provisional);
 /// - tiles don't receive pointer events, so taps don't launch; the edit
 ///   affordances of `WpTile` (unpin and resize) still work;
@@ -78,10 +81,12 @@ class WpTilePlacement {
 /// - outside edit mode, when a hold on a tile makes the caller call
 ///   `WpStartEditController.enter` for it (from `WpTile.onLongPress`),
 ///   moving while still holding drags it: hold-then-drag in one gesture (S5);
-/// - on release, the tile's nearest cell goes to `WpStartEditScope.onChange`
-///   as a `WpStartMove`, and the tile settles into its placement.
+/// - a drag starts once the pointer moves beyond the touch slop; on release,
+///   the tile's nearest cell goes to `WpStartEditScope.onChange` as a
+///   `WpStartMove` unless it is the tile's own cell, and the tile settles
+///   into its placement.
 ///
-/// Tiles keep their state through edit mode and moves, so live tiles keep
+/// Keyed tiles keep their state through edit mode and moves, so live tiles keep
 /// animating (S5). Which taps leave edit mode, the drag's auto-scroll at the
 /// edges, and other tiles making room during a drag are not implemented:
 /// they are unknown until LT-EDIT and LT-REORDER are captured (#127).
@@ -186,7 +191,8 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
   Offset _dragOffset = Offset.zero;
   double _pitch = 0; // One cell plus one gutter, in logical pixels.
 
-  bool get _reduceMotion => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  bool get _reduceMotion =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
   @override
   void didChangeDependencies() {
@@ -297,7 +303,10 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     _pointerPosition = event.position;
     final edit = _edit;
     if (!_armed || edit == null || !edit.isEditing) return;
-    if (edit.dragging == null) edit.beginDrag();
+    if (edit.dragging == null) {
+      if ((event.position - _dragOrigin).distance <= kTouchSlop) return;
+      edit.beginDrag();
+    }
     setState(() => _dragOffset = event.position - _dragOrigin);
   }
 
@@ -362,9 +371,13 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
         math.max(0, dropped.column.round()),
         math.max(0, widget.columns - placement.columnSpan),
       );
-      WpStartEditScope.scopeOf(context)
-          ?.onChange
-          ?.call(WpStartMove(key, row: math.max(0, row), column: column));
+      final moved =
+          math.max(0, row) != placement.row || column != placement.column;
+      if (moved) {
+        WpStartEditScope.scopeOf(context)
+            ?.onChange
+            ?.call(WpStartMove(key, row: math.max(0, row), column: column));
+      }
     }
     edit.endDrag();
   }
@@ -403,13 +416,19 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
             : occupiedRows * cell + (occupiedRows - 1) * gutter;
         final height = referenceHeight * scale;
 
-        // The lifted tile is drawn last, above the others.
-        final ordered = <WpTilePlacement>[
-          for (final placement in widget.placements)
-            if (lifted == null || placement.key != lifted) placement,
-          for (final placement in widget.placements)
-            if (lifted != null && placement.key == lifted) placement,
-        ];
+        // The lifted tile is drawn last, above the others. Only when every
+        // placement is keyed: moving a keyed child past unkeyed ones would
+        // rebuild the unkeyed ones' state.
+        final raise = lifted != null &&
+            widget.placements.every((placement) => placement.key != null);
+        final ordered = !raise
+            ? widget.placements
+            : <WpTilePlacement>[
+                for (final placement in widget.placements)
+                  if (lifted == null || placement.key != lifted) placement,
+                for (final placement in widget.placements)
+                  if (lifted != null && placement.key == lifted) placement,
+              ];
         final grid = SizedBox(
           width: width,
           height: height,

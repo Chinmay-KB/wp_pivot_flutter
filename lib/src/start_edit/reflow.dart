@@ -119,9 +119,11 @@ final class WpStartSetColumns extends WpStartChange {
 /// - [WpStartResize]: keeps the top-left corner; a tile that would cross the
 ///   right edge shifts left until it fits. Then pushes down and closes up.
 /// - [WpStartMove]: the column is clamped into the grid and the row to at
-///   least 0 and at most the bottom of the other tiles. If the tile lands
-///   exactly on one tile of the same size, the two swap (S5, one attempt).
-///   Otherwise it pushes down and closes up.
+///   least 0 and at most the bottom of the other tiles before the change
+///   (closing up afterwards can leave a gap above it). If the tile lands
+///   exactly on one other tile of the same size, the two swap: S5 saw one
+///   swap in one attempt but recorded no sizes, so the same-size condition
+///   is an assumption. Otherwise it pushes down and closes up.
 /// - [WpStartSetColumns]: unchanged when [columns] already matches;
 ///   otherwise every tile, in reading order, goes to the first place it fits
 ///   at or after the previous tile, which keeps reading order.
@@ -165,7 +167,8 @@ List<WpStartSlot> wpStartReflow(
       final old = box.rect;
       var bottom = 0;
       for (final other in boxes) {
-        if (other != box) bottom = math.max(bottom, other.row + other.size.rowSpan);
+        if (other != box)
+          bottom = math.max(bottom, other.row + other.size.rowSpan);
       }
       box
         ..row = row.clamp(0, bottom)
@@ -277,7 +280,8 @@ void _validate(List<WpStartSlot> slots, int columns) {
       throw ArgumentError.value(slot.key, 'slots', 'has a duplicate key');
     }
     if (slot.column + slot.size.columnSpan > columns) {
-      throw ArgumentError.value(slot, 'slots', 'extends beyond $columns columns');
+      throw ArgumentError.value(
+          slot, 'slots', 'extends beyond $columns columns');
     }
   }
   for (var i = 0; i < slots.length; i++) {
