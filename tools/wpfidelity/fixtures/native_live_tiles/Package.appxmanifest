@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/2010/manifest" xmlns:m2="http://schemas.microsoft.com/appx/2013/manifest" xmlns:m3="http://schemas.microsoft.com/appx/2014/manifest" xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest">
+  <Identity Name="LiveTilesReferenceMpn" Publisher="CN=WP Live Tile Research" Version="1.0.0.0" />
+  <mp:PhoneIdentity PhoneProductId="339bb894-089c-46cf-9984-1a2b85c626c3" PhonePublisherId="bdeacb5e-a7e6-4765-afb8-e9044857b3c7" />
+  <Properties>
+    <DisplayName>Live Tiles Reference</DisplayName>
+    <PublisherDisplayName>WP Live Tile Research</PublisherDisplayName>
+    <Logo>Assets\Icon.png</Logo>
+  </Properties>
+  <Prerequisites>
+    <OSMinVersion>6.3.1</OSMinVersion>
+    <OSMaxVersionTested>6.3.1</OSMaxVersionTested>
+  </Prerequisites>
+  <Resources>
+    <Resource Language="x-generate" />
+  </Resources>
+  <Applications>
+    <Application Id="xLiveTilesReferencex" Executable="AGHost.exe" EntryPoint="MainPage.xaml">
+      <m3:VisualElements DisplayName="Live Tiles Reference" Square150x150Logo="Assets\Icon.png" Square44x44Logo="Assets\Icon.png" Description="Live tile spike fixture" ForegroundText="light" BackgroundColor="transparent">
+        <m3:DefaultTile Square71x71Logo="Assets\Icon.png" />
+        <m3:SplashScreen Image="Assets\Icon.png" />
+      </m3:VisualElements>
+    </Application>
+  </Applications>
+  <Extensions>
+    <Extension Category="windows.activatableClass.inProcessServer">
+      <InProcessServer>
+        <Path>AgHostSvcs.dll</Path>
+        <ActivatableClass ActivatableClassId="AgHost.BackgroundTask" ThreadingModel="both" />
+      </InProcessServer>
+    </Extension>
+  </Extensions>
+</Package>

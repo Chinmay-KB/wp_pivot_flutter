@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Deployment xmlns="http://schemas.microsoft.com/windowsphone/2014/deployment" AppPlatformVersion="8.1">
+ <DefaultLanguage xmlns="" code="en-US" />
+ <App xmlns="" ProductID="{6765CC08-B89B-4C0F-8263-BC942CF4CA37}" Title="Live Tiles Reference WNS" RuntimeType="Silverlight" Version="1.0.0.0" Genre="apps.normal" Author="WP Live Tile Research" Description="Live tile spike fixture: generated marker art on Flip, Cycle and Iconic tiles" Publisher="WP Live Tile Research" PublisherID="{BDEACB5E-A7E6-4765-AFB8-E9044857B3C7}" NotificationService="WNS">
+  <IconPath IsRelative="true" IsResource="false">Assets\Icon.png</IconPath>
+  <Capabilities><Capability Name="ID_CAP_CONTACTS" /></Capabilities>
+  <Tasks><DefaultTask Name="_default" NavigationPage="MainPage.xaml" /></Tasks>
+  <Tokens><PrimaryToken TokenID="LiveTilesReferenceToken" TaskName="_default"><TemplateFlip><SmallImageURI IsRelative="true" IsResource="false">Assets\Icon.png</SmallImageURI><Count>0</Count><BackgroundImageURI IsRelative="true" IsResource="false">Assets\Icon.png</BackgroundImageURI><Title>Live Tiles WNS</Title><BackContent /><BackBackgroundImageURI /><BackTitle /><DeviceLockImageURI /><HasLarge /></TemplateFlip></PrimaryToken></Tokens>
+  <ScreenResolutions><ScreenResolution Name="ID_RESOLUTION_WVGA" /></ScreenResolutions>
+ </App>
+</Deployment>
