@@ -1,5 +1,20 @@
 ## Unreleased
 
+* Live tiles are exported from `wp_components.dart`: `WpLiveTile`,
+  `WpLiveTileController`, `WpLiveTileScheduler` (one tile animates at a
+  time), the flip, cycle, iconic, notification-queue and People templates,
+  their content types, and `WpStartBackground`.
+* Start edit mode is exported: `WpStartEditScope` and
+  `WpStartEditController`, and `wpStartReflow` with `WpStartSlot` and the
+  `WpStartChange` family (pin, unpin, resize, move, set columns), plus
+  `wpStartNextSize` (medium → small → wide → medium).
+* `WpTileGrid` animates keyed placements (470 ms, exponential ease out) and,
+  below a `WpStartEditScope`, recedes the other tiles to 0.833 scale and 0.6
+  opacity around the lifted tile, with hold-then-drag moves reported through
+  `onChange`. A shrink leaves holes within a row and collapses rows it
+  empties; a grow pushes later tiles down; a same-size drop swaps. These are
+  fitted from WP8.1 emulator edit-mode recordings
+  (`start-screen-interactions-02`); other changes follow a provisional rule.
 * `WpStartTurnstile`, `WpStartTurnstileItem` and
   `WpStartTurnstileController`: the Start page tile-launch and return
   transition. Every tile turns about one shared hinge left of the page, seen
