@@ -88,6 +88,56 @@ abstract final class WpLiveTileMotion {
     source: 'assumption: simplest shape; not observed',
   );
 
+  // Cycle pan (#130). Measured by tracking the 3x3 grid lines of the S0
+  // fixture's 691x336 cycle images (C1, C2, C3) in the s0_pin_cycle frames
+  // (#126; emulator, about 8 fps, frames kept locally, not timing-qualified).
+  // Medium only. On a 210 px tile the image is drawn 315 px tall (scale
+  // 0.9375) and horizontally centred, and moves up inside the tile (the view
+  // travels down the image) from 15.5 px above the tile's top to 14.5 px
+  // below its bottom, then holds until the next slide.
+
+  /// The whole pan, from the start of the slide that brings the image in.
+  static const cyclePanDuration = WpMotionValue<Duration>(
+    Duration(milliseconds: 8600),
+    name: 'cycle.pan_duration',
+    provenance: WpMotionProvenance.provisional,
+    source: 'spike S0 (#126) line tracking: C2 (complete) 8.62 s and C1 '
+        '(start clipped) 8.61 s with easeInOutCubic; C3 (first 40 % only) '
+        '8.24 s. The fitted start falls within the slide-start bracket. The '
+        'S0 note\'s "about 4 s" is the visibly moving middle',
+  );
+
+  static const cyclePanCurve = WpMotionValue<Curve>(
+    Curves.easeInOutCubic,
+    name: 'cycle.pan_curve',
+    provenance: WpMotionProvenance.provisional,
+    source: 'spike S0 (#126) line tracking: RMS 0.47 px (C2) and 0.37 px (C1) '
+        'against 0.5 px quantisation; easeInOutQuad 0.94 px, linear 3.1 px',
+  );
+
+  /// Frame height over tile height when `WpCycleTileContent.frameAspectRatio`
+  /// is set: 315/210 at medium. Whether this is the native rule, or the
+  /// scale comes from the image or the tile width, is unknown (one sample).
+  static const cycleFrameOverscan = WpMotionValue<double>(
+    1.5,
+    name: 'cycle.frame_overscan',
+    provenance: WpMotionProvenance.provisional,
+    source: 'spike S0 (#126): grid lines 105 px apart for 112 source px, '
+        '691x336 image on a 210 px medium tile; one size and one ratio',
+  );
+
+  /// Fraction of the overflow (frame height minus tile height) the pan
+  /// leaves unshown at each end: it starts this far below the frame's top
+  /// and ends this far above its bottom.
+  static const cyclePanInset = WpMotionValue<double>(
+    1 / 7,
+    name: 'cycle.pan_inset',
+    provenance: WpMotionProvenance.provisional,
+    source: 'spike S0 (#126): 15.5 px at the start and 14.5 px at the end '
+        'of a 105 px overflow (C1, C2); whether it is a fraction or a fixed '
+        'distance is unknown (one size)',
+  );
+
   // --- scheduler (#131) ---------------------------------------------------
   // Spike S0 (#126) showed each tile on its own cadence, set by template and
   // size, rather than one shared interval. Concurrency is unknown.
@@ -249,6 +299,10 @@ abstract final class WpLiveTileMotion {
     flipPerspective,
     cycleSlideDuration,
     cycleSlideCurve,
+    cyclePanDuration,
+    cyclePanCurve,
+    cycleFrameOverscan,
+    cyclePanInset,
     flipIntervalMedium,
     flipIntervalWide,
     cycleInterval,
