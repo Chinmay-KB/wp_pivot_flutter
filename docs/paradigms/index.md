@@ -14,7 +14,7 @@ body_class: index-page
   <div class="section-body">
     <a class="featured-record" href="{{ '/research/pivot/' | relative_url }}">
       <span class="record-name">Pivot</span>
-      <span class="record-detail"><code>WpPivotView</code> ships in package v2.2.0. Emulator evidence is published; Lumia validation is pending.</span>
+      <span class="record-detail"><code>WpPivotView</code> ships in package v2.4.0. Emulator evidence is published; Lumia validation is pending.</span>
       <span class="status-badge status-available">Published</span>
     </a>
     <ul class="record-list">

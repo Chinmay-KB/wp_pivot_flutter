@@ -1,4 +1,4 @@
-## Unreleased
+## [2.4.0] 8 December 2026.
 
 * `WpSlider` now matches the native Windows Phone Slider within the
   wpfidelity tolerances (`wpfidelity check slider` exits 0):
