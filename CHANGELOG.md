@@ -1,5 +1,12 @@
 ## Unreleased
 
+* `WpStartTurnstile`, `WpStartTurnstileItem` and
+  `WpStartTurnstileController`: the Start page tile-launch and return
+  transition. Every tile turns about one shared hinge left of the page, seen
+  with one perspective centred on the page; lower rows and right columns
+  leave first and the tapped tile last. Fitted from emulator recordings and
+  the Windows Phone Toolkit (`research/start-screen/turnstile-01`). Timing
+  values are provisional until a faster capture.
 * `WpTileSize` (small, medium, wide) is exported, with its Start grid spans.
 * `WpTile.size` places the edit affordances at the tile's corners for small
   and wide tiles. The default, medium, is unchanged.
