@@ -126,6 +126,9 @@ def tree_from_probe(component: Component, probe_tree: list[dict]) -> dict:
 def convert(export: Path, component: Component, scenario: str, out: Path, *,
             xap_sha256: str | None = None, frames: dict | None = None) -> dict:
     """Write a reference pack for `scenario` into `out` and return pack.json."""
+    if component.kind != 'probe':
+        raise ToolError('usage', f'{component.id} is a {component.kind} component: it has no in-app probe, so there is '
+                                 f'no probe export to convert. Its references are tracked from frames (tracked_pack).')
     export = find_export(export)
     missing = [name for name in PROBE_FILES if not (export / name).is_file()]
     if missing:
@@ -224,3 +227,36 @@ def convert(export: Path, component: Component, scenario: str, out: Path, *,
         meta['producer']['xap_sha256'] = xap_sha256
     platform_text = pack.dumps(platform)
     return pack.write(out, meta, tree, motion, inputs, frames, extra_files={'platform.json': platform_text})
+
+
+def tracked_pack(component: Component, scenario: str, out: Path, *, origin: str, platform: str, tree: dict,
+                 motion: list[dict], frames: dict, inputs: list[dict] | None = None, theme: str = 'dark',
+                 accent: str | None = None, clock_note: str = '', tool: str = 'wpfidelity', os_version: str | None = None,
+                 viewport: tuple[int, int] = (480, 800), truncated: bool = False) -> dict:
+    """Write a tracked reference pack (`producer.method` "tracked", W0c) for a shell component and return pack.json.
+
+    Rest geometry (`tree`) and motion rows are measured from captured frames, so there is no probe,
+    fixture or source spec to name. `motion` rows must be `source: "tracked"` with `uncertainty_ms` and
+    `uncertainty` (schema/README.md); `origin` is `injection` (host input injection time, `inputs` start
+    with a down at t=0) or `pixel_onset` (first captured frame with motion; usually no inputs).
+    The pack is validated after writing; an invalid one is a `pack_invalid` error.
+    """
+    if component.kind != 'shell':
+        raise ToolError('usage', f'{component.id} is a {component.kind} component: only shell components have tracked '
+                                 f'references (component.toml kind = "shell").')
+    if origin not in pack.TRACKED_ORIGINS:
+        raise ToolError('usage', f'a tracked pack uses origin {" or ".join(pack.TRACKED_ORIGINS)}, not {origin!r}')
+    producer = {'tool': tool, 'tool_version': __version__, 'method': 'tracked', 'platform': platform}
+    if os_version:
+        producer['os'] = os_version
+    meta = {
+        'schema_version': pack.PACK_SCHEMA_VERSION, 'kind': 'reference', 'component': component.id, 'scenario': scenario,
+        'viewport': {'width': viewport[0], 'height': viewport[1], 'device_pixel_ratio': 1}, 'theme': theme,
+        'accent': accent, 'clock': {'origin': origin, 'note': clock_note}, 'producer': producer,
+        'truncated': truncated, 'spec_sha256': None,
+    }
+    written = pack.write(out, meta, tree, motion, inputs or [], frames)
+    problems, _ = pack.validate(out)
+    if problems:
+        raise ToolError('pack_invalid', f'Tracked pack {out} is invalid', problems=[str(p) for p in problems])
+    return written

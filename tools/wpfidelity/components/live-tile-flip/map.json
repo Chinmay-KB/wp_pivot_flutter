@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "component": "live-tile-flip",
+  "instances": {
+    "tile": {
+      "native": "start-tile",
+      "flutter": "tile"
+    }
+  },
+  "parts": {
+    "root": {
+      "native": ".",
+      "flutter": "root:",
+      "checks": [
+        "bounds"
+      ],
+      "note": "The tile's slot on Start, tracked from frames: a medium tile is 210x210 at the measured grid (24 px side margins, 99 px cells, 12 px gutters). Its position on the page is unknown until the first capture."
+    },
+    "plane": {
+      "native": "front-plane",
+      "flutter": "adapter:live_tile.plane",
+      "checks": [
+        "bounds"
+      ],
+      "note": "The face plane as the screen shows it (projected bounds). At rest it fills the slot. Tracked flip rows are projected y and height; map.json cannot declare them under `motion` yet: Probe.sample reads motion properties from the transform or opacity only, so y and height would be sampled as 0. Add motion [\"y\", \"height\"] when the probe reads them from bounds (see README.md)."
+    }
+  }
+}

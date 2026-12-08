@@ -251,9 +251,10 @@ class ComponentKindTests(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 'config_invalid')
 
     def test_checked_in_components_are_probe(self):
+        # The live-tile-* components are Start tiles: shell components (#129).
         for cid in components.all_ids():
             with self.subTest(component=cid):
-                self.assertEqual(components.load(cid).kind, 'probe')
+                self.assertEqual(components.load(cid).kind, 'shell' if cid.startswith('live-tile-') else 'probe')
 
     def test_capture_refuses_a_shell_component(self):
         from unittest import mock

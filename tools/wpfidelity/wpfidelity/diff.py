@@ -306,6 +306,9 @@ class Differ:
 
     # -- motion ------------------------------------------------------------------
     def motion(self, scenario: str, ref: Pack, cand: Pack):
+        if ref.meta['producer'].get('method') == 'tracked':
+            from . import diff_tracked   # measured from frames, with reference uncertainty (#129)
+            return diff_tracked.compare(self, scenario, ref, cand)
         ups = sorted(i['t_ms'] for i in ref.inputs if i['event'] in ('up', 'cancel'))
         downs = sorted(i['t_ms'] for i in ref.inputs if i['event'] == 'down')
         cand_keys = set(motion.keys(cand.motion))
