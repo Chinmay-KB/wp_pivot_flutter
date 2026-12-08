@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 
 from . import easing, motion
 from .components import Component
+from .errors import ToolError
 from .findings import Finding
 from .pack import Pack
 from .tolerances import EPSILON, Tolerances
@@ -185,6 +186,7 @@ class Differ:
 
     # -- static ----------------------------------------------------------------
     def static(self, scenario: str, ref: Pack, cand: Pack, font_verified: bool):
+        self.require_method(ref)
         rnodes, cnodes = ref.nodes, cand.nodes
         bg = page_background(ref)
         mapping = self.component.mapping
@@ -305,7 +307,17 @@ class Differ:
         self._colour(scenario, node_id, 'foreground', rt['foreground'], r['opacity'], ct['foreground'], c['opacity'], bg)
 
     # -- motion ------------------------------------------------------------------
+    def require_method(self, ref: Pack):
+        """A shell component is compared with tracked references, a probe component with probe ones."""
+        tracked = ref.meta['producer'].get('method') == 'tracked'
+        if tracked != (self.component.kind == 'shell'):
+            raise ToolError('pack_invalid', f'{self.component.id} is a {self.component.kind} component but the reference '
+                            f'pack {ref.path.name} was {"tracked" if tracked else "probed"}: a shell component needs '
+                            f'tracked references (producer.method "tracked") and a probe component probe ones.',
+                            path=str(ref.path))
+
     def motion(self, scenario: str, ref: Pack, cand: Pack):
+        self.require_method(ref)
         if ref.meta['producer'].get('method') == 'tracked':
             from . import diff_tracked   # measured from frames, with reference uncertainty (#129)
             return diff_tracked.compare(self, scenario, ref, cand)

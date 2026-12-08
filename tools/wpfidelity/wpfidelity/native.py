@@ -5,6 +5,8 @@ import csv
 import hashlib
 import json
 import re
+import shutil
+import tempfile
 from pathlib import Path
 
 from . import __version__, pack
@@ -255,8 +257,19 @@ def tracked_pack(component: Component, scenario: str, out: Path, *, origin: str,
         'accent': accent, 'clock': {'origin': origin, 'note': clock_note}, 'producer': producer,
         'truncated': truncated, 'spec_sha256': None,
     }
-    written = pack.write(out, meta, tree, motion, inputs or [], frames)
-    problems, _ = pack.validate(out)
-    if problems:
-        raise ToolError('pack_invalid', f'Tracked pack {out} is invalid', problems=[str(p) for p in problems])
+    out = Path(out)
+    if out.exists():
+        raise ToolError('usage', f'{out} already exists; tracked_pack never overwrites.', path=str(out))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix='.tracked-', dir=out.parent))
+    try:
+        stage = staging / scenario   # validation wants the directory named after the scenario
+        written = pack.write(stage, meta, tree, motion, inputs or [], frames)
+        problems, _ = pack.validate(stage)
+        if problems:
+            raise ToolError('pack_invalid', f'Tracked pack for {scenario} is invalid; nothing was written to {out}',
+                            problems=[str(p) for p in problems])
+        shutil.move(str(stage), str(out))
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
     return written
