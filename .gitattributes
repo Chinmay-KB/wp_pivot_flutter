@@ -6,3 +6,4 @@ research/packs/**/*.json text eol=lf
 research/packs/**/*.jsonl text eol=lf
 tools/wpfidelity/**/*.json text eol=lf
 tools/wpfidelity/**/*.jsonl text eol=lf
+*.sh text eol=lf
