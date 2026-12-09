@@ -425,6 +425,41 @@ void main() {
       expect((_rect(tester, 'b').center - _plane(const Offset(129, 327))).distance, lessThan(7));
     });
 
+    // dwell_reorder_phone_to_people_r01-r04 and every later drag trial: a
+    // new touch on the lifted tile drags it at once (r01 frame 8, the first
+    // move, already shows it 22 px down), and it is drawn at 0.85 opacity
+    // until release (frames 8-56; full again at frame 57).
+    testWidgets('the lifted tile drags without a new hold, at 0.85 opacity, inside a scroll view', (tester) async {
+      final changes = <WpStartChange>[];
+      final placements = [
+        for (var row = 0; row < 12; row += 2) ...[_p('l$row', row, 0), _p('r$row', row, 2)],
+      ];
+      await tester.pumpWidget(scoped(placements, scrollable: true, onChange: changes.add));
+      final scroll = tester.state<ScrollableState>(find.byType(Scrollable)).position;
+      controller.enter(const ValueKey('l4'));
+      await _settle(tester);
+      expect(_opacityOf(tester, 'l4'), 1.0);
+
+      // Up: a move Start could scroll by, had the drag not won.
+      final gesture = await tester.startGesture(_rect(tester, 'l4').center);
+      await tester.pump();
+      expect(_opacityOf(tester, 'l4'), 1.0, reason: 'touch-down alone is not a drag');
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(const Offset(0, -22.2));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(controller.dragging, const ValueKey('l4'));
+      expect(scroll.pixels, 0, reason: 'the drag wins over scrolling');
+      expect(_opacityOf(tester, 'l4'), closeTo(0.85, 1e-9));
+      expect(_opacityOf(tester, 'r0'), closeTo(0.6, 1e-9), reason: 'the others stay receded');
+      await gesture.up();
+      await tester.pump();
+      expect(_opacityOf(tester, 'l4'), 1.0, reason: 'a step back at release');
+      final move = changes.single as WpStartMove;
+      expect((move.key, move.row, move.column), (const ValueKey('l4'), 2, 0));
+      expect(scroll.pixels, 0);
+    });
+
     testWidgets('in edit mode a hold lifts another tile and drags it; a fast move scrolls', (tester) async {
       final changes = <WpStartChange>[];
       final placements = [
@@ -721,14 +756,15 @@ void main() {
 
     /// The native Start in a 480x800 screen whose caller applies each
     /// WpStartMove with wpStartReflow (when [apply]).
-    Future<List<WpStartChange>> mutable(WidgetTester tester, {bool apply = true, bool reduceMotion = false}) async {
+    Future<List<WpStartChange>> mutable(WidgetTester tester,
+        {bool apply = true, bool reduceMotion = false, List<WpTilePlacement>? from}) async {
       tester.view
         ..physicalSize = const Size(480, 800)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final changes = <WpStartChange>[];
       var slots = [
-        for (final p in start()) WpStartSlot(key: p.key!, row: p.row, column: p.column, size: _sizeOf(p)),
+        for (final p in from ?? start()) WpStartSlot(key: p.key!, row: p.row, column: p.column, size: _sizeOf(p)),
       ];
       await tester.pumpWidget(MaterialApp(
         home: MediaQuery(
@@ -837,6 +873,49 @@ void main() {
       expect(peopleY(tester), closeTo(peopleRow2, 8));
       await gesture.up();
       await tester.pump(const Duration(seconds: 1));
+    });
+
+    // restore_store_up_r01-r03: Store moved into the empty cell beside Mail,
+    // which empties row 2. Nothing moved while it hovered (Music at y 395
+    // until release); after release row 2 went and everything below moved up
+    // a row (Music at y 289 by +250 ms).
+    testWidgets('onto empty cells nothing makes room; the emptied row goes after release (restore_store_up r01-r03)', (tester) async {
+      final changes = await mutable(tester, from: [
+        _p('phone', 0, 0),
+        _p('messaging', 0, 2, size: WpTileSize.small),
+        _p('ie', 0, 3, size: WpTileSize.small),
+        _p('mail', 1, 2, size: WpTileSize.small),
+        _p('store', 2, 3, size: WpTileSize.small),
+        _p('people', 3, 0),
+        _p('music', 3, 2, size: WpTileSize.small),
+        _p('xbox', 3, 3, size: WpTileSize.small),
+        _p('office', 4, 2, size: WpTileSize.small),
+        _p('onenote', 4, 3, size: WpTileSize.small),
+        _p('calendar', 5, 0),
+        _p('kids', 5, 2),
+        _p('photos', 7, 0, size: WpTileSize.wide),
+      ]);
+      controller.enter(const ValueKey('store'));
+      await _settle(tester);
+      final musicAt = _rect(tester, 'music').top;
+      final storeAt = _rect(tester, 'store').center;
+      final gesture = await tester.startGesture(storeAt);
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(const Offset(0, -10));
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      // Past the hover delay, then long enough for a preview to finish.
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 600));
+      // Receded tiles float a few pixels.
+      expect(_rect(tester, 'music').top, closeTo(musicAt, 8), reason: 'no preview of the collapse');
+      await gesture.up();
+      await tester.pump();
+      final move = changes.single as WpStartMove;
+      expect((move.row, move.column), (1, 3));
+      await tester.pump(const Duration(milliseconds: 600));
+      // One row up in the 0.9 plane: 0.9 x 111.
+      expect(_rect(tester, 'music').top, closeTo(musicAt - 0.9 * 111, 8));
     });
 
     testWidgets('an unapplied drop, and a cancel, put the others back', (tester) async {

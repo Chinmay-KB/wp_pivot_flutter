@@ -13,9 +13,19 @@
   tile by pushing the tiles it overlaps, and every later tile in reading
   order, down until they clear it, leaving holes (as a grow does), instead
   of pushing within the same columns and closing up. Emulator previews
-  show this layout; that a drop gives it too is assumed. When the push
+  show this layout, and three drops at rest confirm it. When the push
   would leave a row empty (a wide tile moved onto the tile below it), the
   previous rule still applies.
+* Changed: `wpStartReflow` moves a tile onto empty cells without moving
+  any other tile, then removes rows the move left empty (instead of
+  sliding tiles up into the space it vacated). Moving a tile down its
+  columns onto a tile of its size moves the tiles in between up by its
+  height (for the tile directly below, still a swap). Both from new
+  emulator trials read at rest.
+* `WpTileGrid`: in edit mode a touch on the lifted tile drags it at once,
+  without a new hold, and the dragged tile is drawn at 0.85 opacity (new
+  `WpLiveTileMotion.editDraggedOpacity`), as on WP8.1. Over empty cells
+  the drag makes no room; the emptied rows go after release.
 
 ## 2.5.0
 

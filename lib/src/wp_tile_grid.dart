@@ -1,7 +1,7 @@
 import 'dart:async' show Timer;
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart' show kTouchSlop;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
@@ -99,6 +99,13 @@ class WpTilePlacement {
 ///   the lifted tile, or on empty grid space, leaves edit mode: provisional,
 ///   not captured either;
 /// - a hold on a tile lifts it, and moving while still holding drags it;
+/// - a new touch on the lifted tile drags it at once, without a hold
+///   (`dwell_reorder_phone_to_people_r01` frame 8, the first move, already
+///   shows it following the finger; every drag trial starts this way). Past
+///   the touch slop the drag wins over Start's scrolling; a tap on it still
+///   leaves edit mode. On other tiles a drag without a hold scrolls Start;
+/// - the dragged tile is drawn at `editDraggedOpacity` (0.85) from the
+///   drag's start to release, a step each way (r01 frames 8 and 57);
 /// - outside edit mode, when a hold on a tile makes the caller call
 ///   `WpStartEditController.enter` for it (from `WpTile.onLongPress`),
 ///   moving while still holding drags it: hold-then-drag in one gesture (S5);
@@ -133,16 +140,20 @@ class WpTilePlacement {
 ///   caller that applies the drop finds them already in place. A quick drop
 ///   (`live_reorder_phone_to_people_r01`-`r03`, about 75 ms over the target)
 ///   makes no room first: the others move after release, as natively;
+/// - over empty cells nothing makes room: rows such a move empties are
+///   removed only after release, when the caller applies the drop
+///   (`restore_store_up_r01`-`r03`: nothing moved while Store hovered; the
+///   row went from release on, fitting `editPlacementCurve`);
 /// - only when every placement is keyed and has a Start tile size.
 ///
 /// Not reproduced, though seen in those trials: Start scrolled by about a
 /// row while the tile hovered three rows down (`dwell_visit_row3_r01`,
-/// `slow_drag_across_tiles_r01` from frame 70); the dragged tile is drawn
-/// at about 0.85 opacity (`dwell_reorder_phone_to_people_r01` frame 26: Phone
-/// 53,86,216 over black against 62,101,255 at rest, and People shows
-/// through it); and natively the lifted tile drags without a new hold. Nor
-/// is the drag's auto-scroll at the edges, which no capture shows yet
-/// (#127).
+/// `slow_drag_across_tiles_r01` from frame 70) and while Phone was dragged
+/// up from row 4 (`drop_phone_on_people_up_r01`); held over Phone, Calendar
+/// from row 4 made Phone move up out of the grid's top
+/// (`dwell_calendar_over_phone_r01`-`r03`; see `wpStartReflow` on moving
+/// up). Nor is the drag's auto-scroll at the edges, which no capture shows
+/// yet (#127).
 class WpTileGrid extends StatefulWidget {
   const WpTileGrid({
     super.key,
@@ -268,6 +279,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     );
     _tileMotion = Listenable.merge([_lift, _select, _pop, _floatTime]);
   }
+
   Ticker? _floatTicker;
   bool _editing = false;
   LocalKey? _lifted;
@@ -491,6 +503,14 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     _pointer = event.pointer;
     _pointerTile = key;
     _pointerPosition = event.position;
+    // The lifted tile drags without a new hold, as natively.
+    final edit = _edit;
+    if (edit != null &&
+        edit.isEditing &&
+        edit.selected == key &&
+        edit.dragging == null) {
+      _arm(event.position);
+    }
   }
 
   void _pointerMove(PointerMoveEvent event) {
@@ -592,10 +612,10 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     final next = <LocalKey, _CellRect>{};
     final slots = _slots();
     if (slots != null &&
-        (target.row != placement.row || target.column != placement.column)) {
+        (target.row != placement.row || target.column != placement.column) &&
+        _overlapsAnother(slots, key, target)) {
       try {
-        final change =
-            WpStartMove(key, row: target.row, column: target.column);
+        final change = WpStartMove(key, row: target.row, column: target.column);
         for (final slot
             in wpStartReflow(slots, change, columns: widget.columns)) {
           final rect = _CellRect(
@@ -605,9 +625,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
             slot.size.columnSpan.toDouble(),
           );
           final other = _placementOf(slot.key);
-          if (slot.key != key &&
-              other != null &&
-              rect != _CellRect.of(other)) {
+          if (slot.key != key && other != null && rect != _CellRect.of(other)) {
             next[slot.key] = rect;
           }
         }
@@ -616,6 +634,26 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
       }
     }
     _showPreview(next, except: key, rebuild: rebuild);
+  }
+
+  /// Whether [key], moved to [target], would cover another tile. Onto empty
+  /// cells nothing makes room: the rows such a move empties are removed only
+  /// after release (`restore_store_up_r01`-`r03`), so the preview shows none
+  /// of wpStartReflow's result.
+  static bool _overlapsAnother(
+    List<WpStartSlot> slots,
+    LocalKey key,
+    ({int row, int column}) target,
+  ) {
+    final moving = slots.firstWhere((slot) => slot.key == key);
+    final bottom = target.row + moving.size.rowSpan;
+    final right = target.column + moving.size.columnSpan;
+    return slots.any((slot) =>
+        slot.key != key &&
+        slot.row < bottom &&
+        target.row < slot.row + slot.size.rowSpan &&
+        slot.column < right &&
+        target.column < slot.column + slot.size.columnSpan);
   }
 
   /// Moves every keyed tile but [except] to its rect in [next], or to its
@@ -858,21 +896,34 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
           onPointerMove: key == null ? null : _pointerMove,
           onPointerUp: key == null ? null : _pointerUp,
           onPointerCancel: key == null ? null : _pointerCancel,
-          child: GestureDetector(
-            behavior:
-                grabs ? HitTestBehavior.opaque : HitTestBehavior.deferToChild,
-            // In edit mode the grid owns the hold; it also wins the gesture
-            // arena against Start's scrolling, so the tile can be dragged.
-            onLongPressStart: grabs
-                ? (details) {
-                    _edit!.enter(key);
-                    if (_pointerTile == key) _arm(details.globalPosition);
-                  }
-                : null,
-            onTap: grabs ? () => _tapTile(key) : null,
-            child: IgnorePointer(
-              ignoring: grabs,
-              child: placement.child,
+          // The lifted tile drags without a new hold: past the touch slop it
+          // wins the gesture arena, so Start doesn't scroll instead.
+          child: RawGestureDetector(
+            behavior: HitTestBehavior.deferToChild,
+            gestures: {
+              if (grabs && _edit!.selected == key)
+                _LiftedDragRecognizer:
+                    GestureRecognizerFactoryWithHandlers<_LiftedDragRecognizer>(
+                  _LiftedDragRecognizer.new,
+                  (_) {},
+                ),
+            },
+            child: GestureDetector(
+              behavior:
+                  grabs ? HitTestBehavior.opaque : HitTestBehavior.deferToChild,
+              // In edit mode the grid owns the hold; it also wins the gesture
+              // arena against Start's scrolling, so the tile can be dragged.
+              onLongPressStart: grabs
+                  ? (details) {
+                      _edit!.enter(key);
+                      if (_pointerTile == key) _arm(details.globalPosition);
+                    }
+                  : null,
+              onTap: grabs ? () => _tapTile(key) : null,
+              child: IgnorePointer(
+                ignoring: grabs,
+                child: placement.child,
+              ),
             ),
           ),
         ),
@@ -922,8 +973,10 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
                 : 0.0;
     final recede = progress * (1 - lifted);
     final size = 1 - recede * (1 - WpLiveTileMotion.editRecededScale.value);
-    final opacity =
-        1 - recede * (1 - WpLiveTileMotion.editRecededOpacity.value);
+    var opacity = 1 - recede * (1 - WpLiveTileMotion.editRecededOpacity.value);
+    if (dragged && key != null && _edit?.dragging == key) {
+      opacity *= WpLiveTileMotion.editDraggedOpacity.value;
+    }
     final pop = key != null && key == _lifted ? _popScale(_pop.value) : 1.0;
     var offset = dragged ? _dragOffset : Offset.zero;
     if (key != null && recede > 0 && _floatTime.value > Duration.zero) {
@@ -1135,6 +1188,37 @@ class _RenderEditPlane extends RenderProxyBox {
     final plane = _transform;
     if (plane != null) transform.multiply(plane);
   }
+}
+
+/// Claims a pointer on the lifted tile once it moves beyond the touch slop,
+/// so the grid's drag wins over Start's scrolling; rejects it on release so
+/// a tap still reaches the tile's tap handler.
+class _LiftedDragRecognizer extends OneSequenceGestureRecognizer {
+  Offset? _origin;
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    _origin = event.position;
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is PointerMoveEvent &&
+        (event.position - _origin!).distance > kTouchSlop) {
+      resolve(GestureDisposition.accepted);
+      stopTrackingPointer(event.pointer);
+    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+      resolve(GestureDisposition.rejected);
+      stopTrackingPointer(event.pointer);
+    }
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {}
+
+  @override
+  String get debugDescription => 'lifted tile drag';
 }
 
 /// Like [Opacity], but at full opacity it paints its child directly, with no
