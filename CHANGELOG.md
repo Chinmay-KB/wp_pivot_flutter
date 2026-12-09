@@ -1,4 +1,4 @@
-## Unreleased
+## 2.6.0
 
 * `WpStartTurnstile` return to Start is fitted to three emulator returns:
   new `enterRowDelay` and `enterColumnDelay` (0.7 of the exit's stagger) and
