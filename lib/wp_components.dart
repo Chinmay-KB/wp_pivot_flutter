@@ -50,6 +50,15 @@ export 'src/wp_message_box.dart'
         WpMessageBox,
         WpMessageBoxResult,
         showWpMessageBox;
+export 'src/wp_page_route.dart'
+    show
+        WpContinuumElement,
+        WpContinuumMotion,
+        WpContinuumRole,
+        WpPageRoute,
+        WpPageTransition,
+        WpSlideDirection,
+        WpTurnstileFeatherElement;
 export 'src/wp_panorama.dart';
 export 'src/wp_phone_theme.dart';
 export 'src/wp_progress_bar.dart';
@@ -58,6 +67,7 @@ export 'src/wp_slider.dart';
 export 'src/wp_split_surface_view.dart';
 export 'src/wp_staggered_scene_transition.dart';
 export 'src/wp_start_turnstile.dart';
+export 'src/wp_storyboard.dart' show WpKeyframe, WpKeyframeTrack;
 export 'src/wp_swivel_transition.dart' show WpSwivelMode, WpSwivelTransition;
 export 'src/wp_text_box.dart'
     hide
@@ -70,3 +80,9 @@ export 'src/wp_tile.dart';
 export 'src/wp_tile_grid.dart';
 export 'src/wp_tilt_effect.dart';
 export 'src/wp_toggle_switch.dart';
+export 'src/wp_toolkit_transitions.dart'
+    show
+        WpStoryboardPose,
+        WpStoryboardTransition,
+        WpToolkitStoryboard,
+        WpToolkitStoryboards;

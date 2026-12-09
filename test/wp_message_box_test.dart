@@ -18,6 +18,7 @@ import 'package:wp_pivot_flutter/src/wp_buttons.dart';
 import 'package:wp_pivot_flutter/src/wp_message_box.dart';
 import 'package:wp_pivot_flutter/src/wp_phone_theme.dart';
 import 'package:wp_pivot_flutter/src/wp_swivel_transition.dart';
+import 'package:wp_pivot_flutter/src/wp_toolkit_transitions.dart';
 
 const _ms = Duration(milliseconds: 1);
 const _light = WpPhoneThemeData(
@@ -89,9 +90,10 @@ double _panelOpacity(WidgetTester tester) => tester
 
 double _rotation(WidgetTester tester) {
   final m = tester
-      .widget<Transform>(find.byKey(WpSwivelTransition.transformKey))
-      .transform;
-  return math.atan2(m.entry(2, 1), m.entry(1, 1)) * 180 / math.pi;
+      .renderObject<WpRenderStoryboardTransform>(
+          find.byKey(WpSwivelTransition.transformKey))
+      .effectiveTransform;
+  return math.atan2(m.entry(2, 1), m.entry(2, 2)) * 180 / math.pi;
 }
 
 void main() {
@@ -401,8 +403,9 @@ void main() {
       expect(_panelOpacity(tester), 1);
       expect(
           tester
-              .widget<Transform>(find.byKey(WpSwivelTransition.transformKey))
-              .transform,
+              .renderObject<WpRenderStoryboardTransform>(
+                  find.byKey(WpSwivelTransition.transformKey))
+              .effectiveTransform,
           Matrix4.identity());
     });
   });
