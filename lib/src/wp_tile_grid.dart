@@ -10,6 +10,7 @@ import 'live_tile/motion_constants.dart';
 import 'live_tile/tile_size.dart';
 import 'start_edit/edit_scope.dart';
 import 'start_edit/reflow.dart';
+import 'wp_tile_grid_scale.dart';
 
 /// A child and its explicit zero-based position in a [WpTileGrid].
 @immutable
@@ -852,7 +853,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
                 position: Scrollable.maybeOf(context)?.position,
                 child: child!,
               ),
-              child: stack,
+              child: WpTileGridScale(scale: scale, child: stack),
             ),
           ),
         );

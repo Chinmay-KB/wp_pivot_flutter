@@ -190,6 +190,38 @@ void main() {
             ),
             reduceMotion: reduceMotion);
 
+    testWidgets('the edit buttons keep their size through a resize', (tester) async {
+      Widget at(WpTileSize size) => scoped([
+            WpTilePlacement.sized(
+              key: const ValueKey('t'),
+              row: 0,
+              column: 0,
+              size: size,
+              child: WpTile(
+                size: size,
+                editing: true,
+                onUnpin: () {},
+                onResize: () {},
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ]);
+      Size button() => tester.getSize(find.byKey(const ValueKey('wp-tile-edit-visual-resize')));
+      await tester.pumpWidget(at(WpTileSize.medium));
+      controller.enter(const ValueKey('t'));
+      await _settle(tester);
+      final rest = button();
+      // Medium to small: on the first frames the tile is still laid out
+      // near medium size; the buttons must not scale with it.
+      await tester.pumpWidget(at(WpTileSize.small));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(button().width, closeTo(rest.width, 0.5));
+      }
+      await _settle(tester);
+      expect(button().width, closeTo(rest.width, 0.5));
+    });
+
     testWidgets('lifts the selected tile above the others, which recede', (tester) async {
       final placements = [_p('a', 0, 0), _p('b', 0, 2)];
       await tester.pumpWidget(scoped(placements));
