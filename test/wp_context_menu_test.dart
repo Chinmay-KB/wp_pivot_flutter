@@ -187,13 +187,15 @@ void main() {
         .at(1)); // index 0 is row 0's
     expect(owner.opacity, 0);
     expect(tester.getRect(find.byKey(WpContextMenu.ownerKey)), ownerRect);
-    // Full width, directly below the owner.
+    // Full width, directly below the row's hold target: NATIVE, 5 below the
+    // row's top and 73 tall (#176), so 4 below the 74-pixel slot.
     final menu = tester.getRect(find.byKey(WpContextMenu.menuKey));
-    expect((menu.left, menu.width, menu.top), (0, 480, ownerRect.bottom));
+    final ownerBottom = ownerRect.top + 5 + 73;
+    expect((menu.left, menu.width, menu.top), (0, 480, ownerBottom));
     // NATIVE: 2 + 2 line pixels, 18 padding, 64 per item, 26 padding.
     expect(menu.height, 8 + 18 + 3 * 64 + 26);
     expect(tester.getRect(find.byKey(WpContextMenu.itemKey(0))),
-        Rect.fromLTWH(0, ownerRect.bottom + 4 + 18, 480, 64));
+        Rect.fromLTWH(0, ownerBottom + 4 + 18, 480, 64));
     // Dark theme: a white panel and black text.
     final panel = tester.widget<Container>(find.byKey(WpContextMenu.panelKey));
     expect(panel.color, const Color(0xffffffff));
@@ -277,6 +279,45 @@ void main() {
     final text = tester.widget<Text>(find.text('uninstall'));
     // ignore: deprecated_member_use
     expect(text.style!.color!.alpha, 128, reason: 'TK: 0.5 opacity');
+  });
+
+  testWidgets('a child that is not a WpContextMenuOwner is its own owner',
+      (tester) async {
+    _surface(tester);
+    await tester.pumpWidget(MaterialApp(
+      home: WpContextMenuArea(
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 100),
+            child: WpContextMenu(
+              key: const ValueKey('owner-plain'),
+              items: [WpContextMenuItem(text: 'pin to start', onTap: () {})],
+              child: const ColoredBox(
+                color: Color(0xff202020),
+                child: SizedBox(width: 480, height: 74),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+    final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('owner-plain'))));
+    await tester.pump(kLongPressTimeout + _ms);
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(WpContextMenu.menuKey)).top, 174);
+  });
+
+  test('WpAppListRow reports the native hold target at any scale', () {
+    const row = WpAppListRow(icon: SizedBox(), label: 'app');
+    expect(row.contextMenuOwnerRect(const Size(480, 74)),
+        const Rect.fromLTWH(0, 5, 480, 73));
+    // In a WpAppListView the row can be narrower than its scale implies.
+    expect(row.contextMenuOwnerRect(const Size(200, 37)),
+        const Rect.fromLTWH(0, 2.5, 200, 36.5));
   });
 
   testWidgets('back closes the menu instead of popping', (tester) async {

@@ -177,6 +177,21 @@ class WpContextMenuItem {
   return (top: y, reversed: reversed);
 }
 
+/// A [WpContextMenu] child that reports which part of itself the menu
+/// should sit against.
+///
+/// Natively the held element can differ from the visual box an app builds
+/// around it: in the WP8.1 app list it starts 5 pixels lower than a
+/// [WpAppListRow]'s 74-pixel slot and is 73 pixels tall (#176), so the menu
+/// sits 5 pixels lower than it would against the slot. A [WpContextMenu]
+/// whose direct child implements this places the menu against
+/// [contextMenuOwnerRect]; any other child is placed against its own box.
+abstract interface class WpContextMenuOwner {
+  /// The owner's rectangle in the child's own coordinates, for the child
+  /// laid out at [size]. It may reach outside the child.
+  Rect contextMenuOwnerRect(Size size);
+}
+
 /// The page a [WpContextMenu] opens over.
 ///
 /// Put it around the page (or the part of it that should recede). While a
@@ -214,10 +229,10 @@ class WpContextMenuArea extends StatefulWidget {
 /// vanishes at once and the page returns. Needs a [WpContextMenuArea] above
 /// it.
 ///
-/// The owner's rectangle is the child's: the menu starts 2 pixels below it
-/// (or ends 2 pixels above it). In the WP8.1 app list that rectangle starts
-/// 1 pixel above the icon and is 73 pixels tall, 5 pixels lower than a
-/// [WpAppListRow]'s 74-pixel slot.
+/// The menu starts 2 pixels below its owner's rectangle (or ends 2 pixels
+/// above it). That rectangle is the child's box, or the one the child
+/// reports if it is a [WpContextMenuOwner]; [WpAppListRow] reports the WP8.1
+/// app list's (1 pixel above the icon, 73 pixels tall).
 ///
 /// Provisional:
 /// - the hold delay: Flutter's long-press timeout (natively the menu starts
@@ -289,8 +304,12 @@ class _WpContextMenuState extends State<WpContextMenu> {
         if (!mounted || !area.mounted || boundary is! RenderRepaintBoundary) {
           return;
         }
+        final Object child = widget.child;
         area._open(_Session(
           owner: boundary,
+          ownerBounds: child is WpContextMenuOwner
+              ? child.contextMenuOwnerRect(boundary.size)
+              : Offset.zero & boundary.size,
           items: widget.items,
           touch: details.globalPosition,
           setOwnerHidden: _setHidden,
@@ -316,6 +335,7 @@ class _WpContextMenuState extends State<WpContextMenu> {
 class _Session {
   _Session({
     required this.owner,
+    required this.ownerBounds,
     required this.items,
     required this.touch,
     required this.setOwnerHidden,
@@ -324,6 +344,9 @@ class _Session {
   });
 
   final RenderRepaintBoundary owner;
+
+  /// Where the menu is placed against, in the owner's coordinates.
+  final Rect ownerBounds;
   final List<WpContextMenuItem> items;
   final Offset touch;
   final ValueChanged<bool> setOwnerHidden;
@@ -331,7 +354,12 @@ class _Session {
   final VoidCallback? onClosed;
 
   ui.Image? image;
+
+  /// The snapshot's rectangle in the area.
   Rect ownerRect = Rect.zero;
+
+  /// [ownerBounds] in the area: what placement uses.
+  Rect placementRect = Rect.zero;
   Offset localTouch = Offset.zero;
   bool menuVisible = true;
 }
@@ -383,6 +411,7 @@ class _WpContextMenuAreaState extends State<WpContextMenuArea>
     final origin = owner.localToGlobal(Offset.zero, ancestor: box);
     session
       ..ownerRect = origin & owner.size
+      ..placementRect = session.ownerBounds.shift(origin)
       ..localTouch = box.globalToLocal(session.touch)
       // The owner as it is now, before it is hidden: mid-press, so with any
       // press pose (tilt) it has, which the copy keeps until the page has
@@ -542,7 +571,7 @@ class _MenuLayer extends StatelessWidget {
     final menuHeight = panelHeight + 4 * line;
     final place = wpContextMenuPlacement(
       bounds: bounds,
-      owner: session.ownerRect,
+      owner: session.placementRect,
       touchY: session.localTouch.dy,
       menuHeight: menuHeight,
     );

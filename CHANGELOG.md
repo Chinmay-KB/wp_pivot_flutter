@@ -1,3 +1,13 @@
+## Unreleased
+
+* Fixed: `WpContextMenu` next to a `WpAppListRow` now sits where WP8.1 puts
+  it: 4 pixels lower when it opens below the row, 5 when it opens above.
+  WP8.1's hold target starts 1 pixel above the icon and is 73 pixels tall,
+  not the row's 74-pixel slot (#176). The new `WpContextMenuOwner` interface
+  lets a menu's child report the rectangle the menu is placed against;
+  `WpAppListRow` implements it. Other children are placed against their
+  own box, as before.
+
 ## 2.8.1
 
 * Fixed: `WpContextMenu` now looks like the WP8.1 app list's hold menu,
