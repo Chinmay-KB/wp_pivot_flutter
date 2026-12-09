@@ -20,7 +20,6 @@ import 'wp_phone_theme.dart';
 // - Provisional: not in either source.
 
 /// Geometry of [WpTextBox] and [WpPasswordBox], in 480-unit pixels.
-@visibleForTesting
 abstract final class WpTextBoxGeometry {
   /// SDK `PhoneTouchTargetOverhang`: the border sits 12 pixels inside the
   /// control on every side.
@@ -88,7 +87,6 @@ abstract final class WpTextBoxGeometry {
 }
 
 /// Motion of [WpTextBox].
-@visibleForTesting
 abstract final class WpTextBoxMotion {
   /// TK `LengthIndicatorStates`: the indicator's `TranslateTransform.Y`
   /// moves to 32 (shown) or 0 (hidden) over 0.35 s. On hiding it stays at
@@ -103,7 +101,6 @@ abstract final class WpTextBoxMotion {
 }
 
 /// Theme colours of the SDK text box, from `ThemeResources.xaml`.
-@visibleForTesting
 @immutable
 class WpTextBoxColors {
   const WpTextBoxColors._({
@@ -328,7 +325,7 @@ class WpPasswordBox extends StatefulWidget {
 
 class _WpPasswordBoxState extends State<WpPasswordBox> {
   @override
-  Widget build(BuildContext context) => _WpTextField(
+  Widget build(BuildContext context) => WpTextFieldCore(
         controller: widget.controller,
         focusNode: widget.focusNode,
         header: widget.header,
@@ -348,7 +345,7 @@ class _WpPasswordBoxState extends State<WpPasswordBox> {
 
 class _WpTextBoxState extends State<WpTextBox> {
   @override
-  Widget build(BuildContext context) => _WpTextField(
+  Widget build(BuildContext context) => WpTextFieldCore(
         controller: widget.controller,
         focusNode: widget.focusNode,
         header: widget.header,
@@ -372,8 +369,11 @@ class _WpTextBoxState extends State<WpTextBox> {
       );
 }
 
-class _WpTextField extends StatefulWidget {
-  const _WpTextField({
+/// The text field behind [WpTextBox], [WpPasswordBox] and
+/// `WpAutoSuggestBox`. Not exported.
+class WpTextFieldCore extends StatefulWidget {
+  const WpTextFieldCore({
+    super.key,
     required this.controller,
     required this.focusNode,
     required this.header,
@@ -395,6 +395,8 @@ class _WpTextField extends StatefulWidget {
     this.actionIconSemanticLabel,
     this.hidesActionIconWhenEmpty = false,
     this.obscuringCharacter,
+    this.textInset,
+    this.regionKey,
   });
 
   final TextEditingController? controller;
@@ -421,11 +423,18 @@ class _WpTextField extends StatefulWidget {
   /// Non-null for a password box.
   final String? obscuringCharacter;
 
+  /// Replaces the template's padding plus inner margin inside the border.
+  final EdgeInsets? textInset;
+
+  /// Put on the control below the header (the 72-pixel box with its
+  /// overhang), for widgets that place things against it.
+  final Key? regionKey;
+
   @override
-  State<_WpTextField> createState() => _WpTextFieldState();
+  State<WpTextFieldCore> createState() => WpTextFieldCoreState();
 }
 
-class _WpTextFieldState extends State<_WpTextField>
+class WpTextFieldCoreState extends State<WpTextFieldCore>
     with SingleTickerProviderStateMixin
     implements TextSelectionGestureDetectorBuilderDelegate {
   TextEditingController? _ownController;
@@ -484,7 +493,7 @@ class _WpTextFieldState extends State<_WpTextField>
   }
 
   @override
-  void didUpdateWidget(covariant _WpTextField oldWidget) {
+  void didUpdateWidget(covariant WpTextFieldCore oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       (oldWidget.controller ?? _ownController)?.removeListener(_textChanged);
@@ -608,9 +617,10 @@ class _WpTextFieldState extends State<_WpTextField>
       textColor = colors.foreground;
     }
 
-    final inset = password
-        ? WpTextBoxGeometry.passwordInset
-        : WpTextBoxGeometry.textInset;
+    final inset = widget.textInset ??
+        (password
+            ? WpTextBoxGeometry.passwordInset
+            : WpTextBoxGeometry.textInset);
     final endPad =
         _actionIconShown ? WpTextBoxGeometry.actionIconTextPadding : 0.0;
     final textStyle = _style(theme, WpTextBoxGeometry.fontSize, textColor);
@@ -788,6 +798,8 @@ class _WpTextFieldState extends State<_WpTextField>
         child: Semantics(label: widget.header, hint: widget.hint, child: box),
       ),
     );
+
+    control = KeyedSubtree(key: widget.regionKey, child: control);
 
     // SDK: the template's root Grid has a transparent background, so a tap
     // anywhere on the control (overhang included) focuses it. The text's own
