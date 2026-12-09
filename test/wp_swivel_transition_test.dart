@@ -7,18 +7,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wp_pivot_flutter/src/silverlight_easing.dart';
 import 'package:wp_pivot_flutter/src/wp_storyboard.dart';
 import 'package:wp_pivot_flutter/src/wp_swivel_transition.dart';
+import 'package:wp_pivot_flutter/src/wp_toolkit_transitions.dart';
 
 const _ms = Duration(milliseconds: 1);
 
 double _expo(double exponent, SilverlightEasingMode mode, double t) =>
     SilverlightEasing.exponential(exponent: exponent, mode: mode).transform(t);
 
-/// The perspective entry before the rotation: row 3 is (0, p·sin, p·cos, 1).
+// The pose matrix is T(centre)·P·R·T(−centre): rows 2 and 3 are free of the
+// translations. Row 2 is (0, sin, cos, ·) and row 3 is (0, p·sin, p·cos, 1).
 double _perspective(Matrix4 m) =>
-    m.entry(3, 2) * m.entry(1, 1) + m.entry(3, 1) * m.entry(2, 1);
+    m.entry(3, 2) * m.entry(2, 2) + m.entry(3, 1) * m.entry(2, 1);
 
 double _rotationDegrees(Matrix4 m) =>
-    math.atan2(m.entry(2, 1), m.entry(1, 1)) * 180 / math.pi;
+    math.atan2(m.entry(2, 1), m.entry(2, 2)) * 180 / math.pi;
 
 void main() {
   group('WpKeyframeTrack', () {
@@ -146,8 +148,9 @@ void main() {
     }
 
     Matrix4 transform(WidgetTester tester) => tester
-        .widget<Transform>(find.byKey(WpSwivelTransition.transformKey))
-        .transform;
+        .renderObject<WpRenderStoryboardTransform>(
+            find.byKey(WpSwivelTransition.transformKey))
+        .effectiveTransform;
 
     double opacity(WidgetTester tester) => tester
         .widget<Opacity>(find.descendant(
@@ -179,20 +182,24 @@ void main() {
     });
 
     testWidgets(
-        'positive RotationX turns the bottom edge toward the viewer, as '
+        'positive RotationX draws the bottom edge larger, as '
         'WpTiltEffect maps the Toolkit tilt', (tester) async {
       await pumpAt(tester, WpSwivelMode.backwardOut, 0.9);
       final m = transform(tester);
-      // Corners relative to the centre of the 480×200 box.
-      double projectedHalfWidth(double y) {
-        const x = 240.0;
-        final px = m.entry(0, 0) * x + m.entry(0, 1) * y + m.entry(0, 3);
-        final w = m.entry(3, 0) * x + m.entry(3, 1) * y + m.entry(3, 3);
-        return px / w;
+      // Projected width of the box's 480-wide top (y = 0) and bottom
+      // (y = 200) edges.
+      double projectedWidth(double y) {
+        double x(double px) {
+          final tx = m.entry(0, 0) * px + m.entry(0, 1) * y + m.entry(0, 3);
+          final w = m.entry(3, 0) * px + m.entry(3, 1) * y + m.entry(3, 3);
+          return tx / w;
+        }
+
+        return x(480) - x(0);
       }
 
-      expect(projectedHalfWidth(100), greaterThan(projectedHalfWidth(-100)));
-      // Perspective -0.001 at the 480 reference width.
+      expect(projectedWidth(200), greaterThan(projectedWidth(0)));
+      // Perspective -0.001, as WpTiltEffect.
       expect(_perspective(m), closeTo(-0.001, 1e-12));
     });
 

@@ -1,5 +1,23 @@
 ## Unreleased
 
+* Added page transitions (#42): `WpPageRoute` with a per-page
+  `WpPageTransition` (`turnstile`, the default; `turnstileFeather`;
+  `swivel`; `slide`; `rotate`; `roll`; `continuum`). As in the Windows Phone
+  Toolkit's `TransitionFrame`, on a push the page below plays its forward
+  "out" and then the new page plays its forward "in"; a pop plays the
+  backward pair. The motion values come from the Toolkit's (Ms-PL)
+  transition storyboards, for example turnstile in from -80 degrees about
+  the left edge over 350 ms and out to 50 degrees over 250 ms. They are also
+  public as `WpToolkitStoryboards`, with `WpStoryboardTransition` to play
+  one on any widget. Only `WpPageRoute`s animate each other, so a dialog
+  leaves the page below still. With reduced motion pages switch at once.
+  Continuum (`WpContinuumElement`) follows the WP8.1 SDK's
+  `ContinuumNavigationTransitionInfo` roles, but its motion is provisional,
+  since neither the SDK nor the Toolkit gives timings.
+  `WpTurnstileFeatherElement` staggers items with
+  `WpStaggeredSceneTransition`. `WpSwivelTransition` now runs on the same
+  storyboards. Translations and perspective scale with the screen width.
+
 * Added `WpPivotView.isLocked`, the Windows Phone Toolkit `LockablePivot`.
   While locked the selection holds: swipes, header taps and arrow keys do
   nothing, a `PivotController` change is reverted, and the Pivot's
