@@ -18,7 +18,11 @@ export 'src/wp_alphabet_grid.dart';
 export 'src/wp_app_list.dart';
 export 'src/wp_application_bar.dart';
 export 'src/wp_context_menu.dart'
-    show WpContextMenu, WpContextMenuArea, WpContextMenuItem;
+    show
+        WpContextMenu,
+        WpContextMenuArea,
+        WpContextMenuItem,
+        WpContextMenuOwner;
 export 'src/wp_panorama.dart';
 export 'src/wp_phone_theme.dart';
 export 'src/wp_progress_bar.dart';

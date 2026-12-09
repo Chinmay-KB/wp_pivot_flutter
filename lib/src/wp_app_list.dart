@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'wp_context_menu.dart';
 import 'wp_phone_theme.dart';
 import 'wp_tilt_effect.dart';
 
@@ -20,6 +21,14 @@ abstract final class WpAppListGeometry {
   static const leadingLeft = 24.0;
   static const leadingTop = 56.0;
   static const leadingSize = 44.0;
+
+  /// The row's context-menu owner, from its slot's top: NATIVE (WP8.1
+  /// emulator, #174/#176), the held element starts 1 pixel above the icon
+  /// (Cortana's icon at y=649, the menu above it ending at 647 after its
+  /// 2-pixel line) and is 73 pixels tall (Calculator's icon at 428, the menu
+  /// below starting at 500).
+  static const contextMenuOwnerTop = iconTop - 1;
+  static const contextMenuOwnerHeight = 73.0;
 }
 
 /// A caller-populated app-list surface using the measured WVGA layout.
@@ -103,7 +112,11 @@ class WpAppListView extends StatelessWidget {
 /// icon occupies a 62-unit square, starts 6 units below the row's top edge, and
 /// leaves a 16-unit gap before [label]. The caller owns app discovery, sorting,
 /// navigation, and list scrolling.
-class WpAppListRow extends StatelessWidget {
+///
+/// As a [WpContextMenu]'s child, the row reports the WP8.1 app list's hold
+/// target ([WpContextMenuOwner]): 5 units below its top and 73 units tall,
+/// so the menu sits where the native one does.
+class WpAppListRow extends StatelessWidget implements WpContextMenuOwner {
   const WpAppListRow({
     super.key,
     required this.icon,
@@ -133,6 +146,19 @@ class WpAppListRow extends StatelessWidget {
   final Color? backgroundColor;
   final FocusNode? focusNode;
   final bool autofocus;
+
+  @override
+  Rect contextMenuOwnerRect(Size size) {
+    // The row is always rowHeight tall in its own scale (which a
+    // WpAppListView may set from its width rather than the row's).
+    final scale = size.height / WpAppListGeometry.rowHeight;
+    return Rect.fromLTWH(
+      0,
+      WpAppListGeometry.contextMenuOwnerTop * scale,
+      size.width,
+      WpAppListGeometry.contextMenuOwnerHeight * scale,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
