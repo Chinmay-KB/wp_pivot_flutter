@@ -490,16 +490,14 @@ void main() {
 
       // Music from row 5 dropped at (1,2) onto Mail: Mail slid left into the
       // free cell (1,1), during the hold and at rest. After release Phone,
-      // Xbox and Calendar also moved up a row (into the empty cells above
-      // them), as in restore2_office_r01: unexplained, not reproduced.
+      // Xbox and Calendar also moved up a row, into the empty cells above
+      // them: every tile from row 5 fitted a row higher (rows close up).
       test('rest_drop_music_to_row1_r01: a small onto a small slides it left into a free cell', () {
         final after = _at(wpStartMovePreview(l2, const WpStartMove(ValueKey('music'), row: 1, column: 2)));
         expect(after, {..._at(l2), 'mail': (1, 1, _s), 'music': (1, 2, _s)});
-        expect(_at(wpStartReflow(l2, const WpStartMove(ValueKey('music'), row: 1, column: 2))), after,
-            reason: 'at rest only the unexplained move differs');
       });
 
-      // The layout at rest after it.
+      // The layout at rest after it: the rows closed up after release.
       final l3 = [
         _slot('ie', 0, 3, _s),
         _slot('mail', 1, 1, _s),
@@ -513,6 +511,10 @@ void main() {
         _slot('calendar', 6, 0, _m),
         _slot('photos', 8, 0, _w),
       ];
+      test('rest_drop_music_to_row1_r01 at rest: the tiles from row 5 rise a row after release', () {
+        expect(_at(wpStartReflow(l2, const WpStartMove(ValueKey('music'), row: 1, column: 2))), _at(l3));
+      });
+
       // IE, alone in row 0, dropped at (2,3) on Kid's Corner's top row: every
       // tile from row 2 went down a row and row 0 stayed empty during the
       // hold; after release it was removed. Calendar and Photos read from
@@ -534,7 +536,8 @@ void main() {
             {..._at(l3), 'mail': (1, 0, _s), 'music': (1, 1, _s), 'messaging': (1, 2, _s)});
       });
       // A slide that leaves the moved tile's row empty: the row goes after
-      // release, as for every other move (provisional: no trial shows it).
+      // release, as for every other move, and b, which then fits a row
+      // higher, rises too (provisional: no trial shows it).
       test('a slide that empties a row removes it after release (provisional)', () {
         final start = [
           _slot('a', 0, 0, _m),
@@ -545,7 +548,7 @@ void main() {
         ];
         const move = WpStartMove(ValueKey('x'), row: 1, column: 3);
         expect(_at(wpStartMovePreview(start, move)), {..._at(start), 't': (1, 2, _s), 'x': (1, 3, _s)});
-        expect(_at(wpStartReflow(start, move)), {..._at(start), 't': (1, 2, _s), 'x': (1, 3, _s), 'b': (3, 0, _m)});
+        expect(_at(wpStartReflow(start, move)), {..._at(start), 't': (1, 2, _s), 'x': (1, 3, _s), 'b': (2, 0, _m)});
       });
 
       test('visit_xbox_onto_store r01-r03: the same from the last cell of the row', () {
@@ -665,6 +668,161 @@ void main() {
       expect(wpStartNextSize(_m), _s);
       expect(wpStartNextSize(_s), _w);
       expect(wpStartNextSize(_w), _m);
+    });
+  });
+
+  // Rearranging edge cases, 2026-12-09 (start-screen-interactions-02,
+  // edit_interactions_edge-edge-*), each read at rest after Home and, for the
+  // hold, from the frames. L0 is the layout the session started from
+  // (edit_interactions_edge-state-00).
+  group('edge cases at rest (edit_interactions_edge-*)', () {
+    List<WpStartSlot> l0() => [
+          _slot('mail', 0, 1, _s),
+          _slot('music', 0, 2, _s),
+          _slot('store', 0, 3, _s),
+          _slot('ie', 1, 3, _s),
+          _slot('people', 2, 0, _m),
+          _slot('kids', 2, 2, _m),
+          _slot('phone', 4, 0, _m),
+          _slot('messaging', 4, 2, _s),
+          _slot('xbox', 4, 3, _s),
+          _slot('calendar', 6, 0, _m),
+          _slot('photos', 8, 0, _w),
+          _slot('queue', 10, 0, _m),
+          _slot('grid', 11, 2, _m),
+          _slot('office', 12, 0, _s),
+          _slot('onenote', 12, 1, _s),
+        ];
+    // L1: IE dropped from (1,3) onto (0,0); row 1 emptied and went
+    // (edge_setup_ie_to_00_r01).
+    List<WpStartSlot> l1() => [
+          _slot('ie', 0, 0, _s),
+          _slot('mail', 0, 1, _s),
+          _slot('music', 0, 2, _s),
+          _slot('store', 0, 3, _s),
+          _slot('people', 1, 0, _m),
+          _slot('kids', 1, 2, _m),
+          _slot('phone', 3, 0, _m),
+          _slot('messaging', 3, 2, _s),
+          _slot('xbox', 3, 3, _s),
+          _slot('calendar', 5, 0, _m),
+          _slot('photos', 7, 0, _w),
+          _slot('queue', 9, 0, _m),
+          _slot('grid', 10, 2, _m),
+          _slot('office', 11, 0, _s),
+          _slot('onenote', 11, 1, _s),
+        ];
+    test('edge_setup_ie_to_00_r01: L0 to L1', () {
+      expect(_at(wpStartReflow(l0(), const WpStartMove(ValueKey('ie'), row: 0, column: 0))), _at(l1()));
+    });
+
+    // Music from (0,2) dropped inside Kid's Corner's lower half: it lands at
+    // (4,2) and pushes by row (as rest_drop_messaging_to_row3_r01), leaving
+    // row 4 of columns 0-1 free. Then Messaging from (5,2) up onto empty
+    // (0,2): its row stays covered by Phone and Xbox, which, and every tile
+    // below, fit a row higher. They stayed during the hold and rose after
+    // release, in 4 of 4 trials (r01 and r03; r02 and r04 with Music and
+    // Messaging swapped): L0 with Music and Messaging swapped.
+    test('edge_block_push_music + edge_block_up_messaging r01-r04: rows close up after release', () {
+      final pushed = wpStartReflow(l0(), const WpStartMove(ValueKey('music'), row: 3, column: 2));
+      expect(_at(pushed), {
+        for (final slot in l0())
+          (slot.key as ValueKey<String>).value: (slot.row + (slot.row >= 4 ? 1 : 0), slot.column, slot.size),
+        'music': (4, 2, _s),
+      });
+      const up = WpStartMove(ValueKey('messaging'), row: 0, column: 2);
+      expect(_at(wpStartMovePreview(pushed, up)), {..._at(pushed), 'messaging': (0, 2, _s)},
+          reason: 'during the hold nothing else moves');
+      expect(_at(wpStartReflow(pushed, up)), {..._at(l0()), 'messaging': (0, 2, _s), 'music': (4, 2, _s)});
+    });
+
+    // L1, Messaging from (3,2) onto Music (0,2) in a row of four smalls: no
+    // free cell, so no slide; Music went up a row out of the grid and the
+    // rows were numbered again, during the hold and at rest (r01-r03).
+    final lifted = {
+      for (final slot in l1())
+        (slot.key as ValueKey<String>).value: (slot.row + 1, slot.column, slot.size),
+      'music': (0, 2, _s),
+      'messaging': (1, 2, _s),
+    };
+    test('edge_nofree_messaging_onto_music r01-r03: a small onto a small with no free cell lifts it', () {
+      const move = WpStartMove(ValueKey('messaging'), row: 0, column: 2);
+      expect(_at(wpStartMovePreview(l1(), move)), lifted);
+      expect(_at(wpStartReflow(l1(), move)), lifted);
+    });
+
+    // Then Messaging from (1,2) down onto empty (4,2): every tile from row 1,
+    // Messaging included, rose a row after release, giving L1 (r01-r03).
+    test('edge_nofree_restore_messaging_down r01-r03: rows close up with the dropped tile in the block', () {
+      final start = [
+        for (final MapEntry(:key, value: (row, column, size)) in lifted.entries) _slot(key, row, column, size),
+      ];
+      expect(_at(wpStartReflow(start, const WpStartMove(ValueKey('messaging'), row: 4, column: 2))), _at(l1()));
+    });
+
+    // L1, Calendar from (5,0) held at (2,0), over People's lower half: it
+    // lands at row 3 and pushes by row. Rows 7-8 are empty during the hold
+    // and gone at rest (Photos read at row 7 in scrolled shots; r01-r03).
+    test('edge_straddle_calendar_to_row2 r01-r03: an upward straddle dropped', () {
+      const move = WpStartMove(ValueKey('calendar'), row: 2, column: 0);
+      final pushed = {
+        for (final slot in l1())
+          (slot.key as ValueKey<String>).value: (slot.row + (slot.row >= 3 ? 2 : 0), slot.column, slot.size),
+        'calendar': (3, 0, _m),
+      };
+      expect(_at(wpStartMovePreview(l1(), move)), pushed);
+      expect(_at(wpStartReflow(l1(), move)), {
+        for (final MapEntry(:key, value: (row, column, size)) in pushed.entries)
+          key: (row >= 9 ? row - 2 : row, column, size),
+      });
+    });
+
+    // srest_xbox_up_r01 (its hold landed on Calendar): Calendar from (4,2)
+    // held at (2,2), over Kid's Corner's lower half, landed at row 3 and
+    // pushed by row by 2 during the hold (Phone at 6); after release Phone
+    // rose to 5 and Xbox to 6, Photos to 7 (scrolled shots): two boundaries
+    // closed.
+    test('srest_xbox_up_r01: a push of two rows closes back over two boundaries', () {
+      final start = [
+        ...l1().where((s) => !{'phone', 'messaging', 'xbox', 'calendar', 'photos', 'queue', 'grid', 'office', 'onenote'}
+            .contains((s.key as ValueKey<String>).value)),
+        _slot('messaging', 3, 2, _s),
+        _slot('phone', 4, 0, _m),
+        _slot('calendar', 4, 2, _m),
+        _slot('xbox', 6, 3, _s),
+        _slot('photos', 7, 0, _w),
+        _slot('queue', 9, 0, _m),
+        _slot('grid', 10, 2, _m),
+        _slot('office', 11, 0, _s),
+        _slot('onenote', 11, 1, _s),
+      ];
+      const move = WpStartMove(ValueKey('calendar'), row: 2, column: 2);
+      expect(_at(wpStartMovePreview(start, move)), containsPair('phone', (6, 0, _m)));
+      expect(_at(wpStartReflow(start, move)), {
+        ..._at(start),
+        'calendar': (3, 2, _m),
+        'messaging': (5, 2, _s),
+        'phone': (5, 0, _m),
+        'xbox': (6, 3, _s),
+      });
+    });
+
+    // n4_calendar_to_50_r01 (Start scrolled first): Calendar from (9,0)
+    // dropped at (5,0), on Photos' top row: push by row, then Office and
+    // OneNote rose two rows after release (scrolled shots): L1.
+    test('n4_calendar_to_50_r01: after a push, tiles further down rise into the space', () {
+      final start = [
+        ...l1().where((s) => !{'xbox', 'calendar', 'photos', 'queue', 'grid', 'office', 'onenote'}
+            .contains((s.key as ValueKey<String>).value)),
+        _slot('xbox', 3, 3, _s),
+        _slot('photos', 5, 0, _w),
+        _slot('queue', 7, 0, _m),
+        _slot('grid', 8, 2, _m),
+        _slot('calendar', 9, 0, _m),
+        _slot('office', 11, 0, _s),
+        _slot('onenote', 11, 1, _s),
+      ];
+      expect(_at(wpStartReflow(start, const WpStartMove(ValueKey('calendar'), row: 5, column: 0))), _at(l1()));
     });
   });
 
@@ -794,7 +952,9 @@ void main() {
     test('move: a row below the others is pulled up to their bottom', () {
       final after = _at(wpStartReflow(
           _start, const WpStartMove(ValueKey('a'), row: 40, column: 2)));
-      expect(after['a'], (8, 2, _m));
+      // Pulled up to row 8, then rows close up after release: it rises
+      // while it fits a row higher, to beside d.
+      expect(after['a'], (6, 2, _m));
     });
 
     test('set columns: re-packs in reading order', () {

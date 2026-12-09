@@ -1,3 +1,16 @@
+## Unreleased
+
+* `wpStartReflow`: after a drop, rows close up as on WP8.1. Wherever every
+  tile below a row boundary fits a row higher, they all move up together,
+  lowest boundary first, until none does. The boundary under the dropped
+  tile's rows stays, and so does one whose closing would put the dropped
+  tile back where it was. Reproduced on the emulator in 4 of 4 trials
+  (a small moved up from a row that stays covered), 3 of 3 with the dropped
+  tile itself moving with the block, and after pushes. This explains the
+  earlier `restore2_office` and Music-drop trials. During the hold nothing
+  changes (`wpStartMovePreview` is unchanged). `WpTileGrid` animates the
+  move with the drop: it started at release and took about 400 ms.
+
 ## 2.8.3
 
 * Fixed: the Cycle (Photos) slide no longer leaves a gap. The incoming
