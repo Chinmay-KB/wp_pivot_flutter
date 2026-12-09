@@ -1,4 +1,4 @@
-## Unreleased
+## 2.7.1
 
 * Fixed: during a resize in `WpTileGrid` the edit buttons of `WpTile` no
   longer flash up to about twice their size. They take their size from the
