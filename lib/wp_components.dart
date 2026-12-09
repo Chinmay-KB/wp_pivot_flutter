@@ -30,6 +30,7 @@ export 'src/wp_slider.dart';
 export 'src/wp_split_surface_view.dart';
 export 'src/wp_staggered_scene_transition.dart';
 export 'src/wp_start_turnstile.dart';
+export 'src/wp_text_box.dart';
 export 'src/wp_tile.dart';
 export 'src/wp_tile_grid.dart';
 export 'src/wp_tilt_effect.dart';

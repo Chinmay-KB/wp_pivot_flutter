@@ -15,6 +15,23 @@
   provisional: the captures are the emulator's, and the Lumia is the timing
   authority. See `research/live-tiles/people-wide-and-transitions.md`.
 
+* Added `WpTextBox` and `WpPasswordBox` (`wp_components.dart`). They draw
+  the WP8.1 Silverlight `TextBox` and `PasswordBox` templates: a 72-pixel
+  control whose 3-pixel border sits 12 pixels inside it, 25.333-pixel text,
+  and the template's states. Focused, the fill turns solid and the border
+  takes the accent colour. Disabled, the fill goes and the border and text
+  dim. Read only, the text dims. Both themes come from the SDK's
+  `ThemeResources.xaml`. From the Toolkit's `PhoneTextBox`, `WpTextBox` also
+  has:
+  - a hint, which hides on focus and comes back if the text is cleared;
+  - a length indicator ("12/40") that slides 32 pixels out below the box
+    over 350 ms (exponential ease, exponent 6) once the text reaches a
+    threshold;
+  - an action icon in an 84 x 72 target that doesn't take focus.
+
+  Provisional, with no capture yet: the header (the Toolkit sample's subtle
+  20-pixel line), the caret width, and every Toolkit value.
+
 ## 2.9.0
 
 * `wpStartReflow`: after a drop, rows close up as on WP8.1. Wherever every
