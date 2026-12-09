@@ -82,7 +82,9 @@ class WpTilePlacement {
 ///   `editPlaneScale` (0.9) about `editPlanePivot`, the centre of the nearest
 ///   scroll viewport (or of the grid when there is none), over
 ///   `editLiftDuration` on entry and `editExitDuration` (360 ms, eased out
-///   too) on exit; a change of lifted tile takes `editSelectDuration`
+///   too) on exit, the receded tiles' opacity and the lifted tile's own
+///   scale faster (`editExitFadeDuration`, 220 ms); the float stops as the
+///   exit starts; a change of lifted tile takes `editSelectDuration`
 ///   (190 ms). That the pivot follows the viewport when Start is
 ///   scrolled is an assumption: every trial is at scroll offset 0;
 /// - the lifted tile ([WpStartEditController.selected]) is drawn above the
@@ -266,6 +268,10 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
   late final AnimationController _lift;
   // _lift eased out both ways: leaving edit mode starts fast too.
   late final CurvedAnimation _liftEased;
+  // Like _lift, but leaving edit mode takes editExitFadeDuration: the
+  // receded tiles' opacity and the lifted tile's own scale.
+  late final AnimationController _fade;
+  late final CurvedAnimation _fadeEased;
   late final AnimationController _select;
   late final AnimationController _pop;
   List<(int, double)> _popFrames = WpLiveTileMotion.editLiftPop.value;
@@ -286,6 +292,16 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
       curve: curve,
       reverseCurve: curve.flipped,
     );
+    _fade = AnimationController(
+      vsync: this,
+      duration: WpLiveTileMotion.editLiftDuration.value,
+      reverseDuration: WpLiveTileMotion.editExitFadeDuration.value,
+    );
+    _fadeEased = CurvedAnimation(
+      parent: _fade,
+      curve: curve,
+      reverseCurve: curve.flipped,
+    );
     _select = AnimationController(
       vsync: this,
       duration: WpLiveTileMotion.editSelectDuration.value,
@@ -297,7 +313,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
           Duration(milliseconds: WpLiveTileMotion.editLiftPop.value.last.$1),
       value: 1,
     );
-    _tileMotion = Listenable.merge([_lift, _select, _pop, _floatTime]);
+    _tileMotion = Listenable.merge([_lift, _fade, _select, _pop, _floatTime]);
   }
 
   Ticker? _floatTicker;
@@ -355,15 +371,26 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
         _select.value = 1;
         if (jump) {
           _lift.value = 1;
+          _fade.value = 1;
           _pop.value = 1;
         } else {
           _lift.forward();
+          _fade.forward();
           _playPop(WpLiveTileMotion.editLiftPop.value);
           _startFloat();
         }
       } else {
         _pop.value = 1;
-        jump ? _lift.value = 0 : _lift.reverse();
+        // The float stops at once (exit_* r01-r03: the receded tiles are
+        // back on their places a frame or two before the scale moves).
+        _stopFloat();
+        if (jump) {
+          _lift.value = 0;
+          _fade.value = 0;
+        } else {
+          _lift.reverse();
+          _fade.reverse();
+        }
       }
     } else if (editing && lifted != _lifted) {
       _liftedBefore = _lifted;
@@ -546,6 +573,8 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     }
     _hoverTimer?.cancel();
     _floatTicker?.dispose();
+    _fadeEased.dispose();
+    _fade.dispose();
     _liftEased.dispose();
     _lift.dispose();
     _select.dispose();
@@ -1082,7 +1111,17 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
                 : 0.0;
     final recede = progress * (1 - lifted);
     final size = 1 - recede * (1 - WpLiveTileMotion.editRecededScale.value);
-    var opacity = 1 - recede * (1 - WpLiveTileMotion.editRecededOpacity.value);
+    // Equal to progress except while leaving edit mode, when it runs ahead.
+    final fade = _fadeEased.value;
+    var opacity = 1 -
+        fade * (1 - lifted) * (1 - WpLiveTileMotion.editRecededOpacity.value);
+    // The lifted tile's own scale within the plane, 1 / plane while editing,
+    // returns to 1 with fade rather than with the plane: it dips midway out.
+    final own = 1 +
+        lifted *
+            (_planeScale /
+                    (1 - fade * (1 - WpLiveTileMotion.editPlaneScale.value)) -
+                1);
     if (dragged && key != null && _edit?.dragging == key) {
       opacity *= WpLiveTileMotion.editDraggedOpacity.value;
     }
@@ -1093,7 +1132,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
       offset += _floatOffset(key, _floatTime.value) * (scale * recede);
     }
     // Inside the scaled grid: divide by its scale to get screen units.
-    final tileScale = size * pop / plane;
+    final tileScale = size * pop * own / plane;
     offset = offset / plane;
     final transform = Matrix4.diagonal3Values(tileScale, tileScale, 1)
       ..setTranslationRaw(offset.dx, offset.dy, 0);
