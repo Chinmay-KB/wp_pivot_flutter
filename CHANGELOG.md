@@ -133,16 +133,6 @@
 
   Provisional, with no capture yet: the header (the Toolkit sample's subtle
   20-pixel line), the caret width, and every Toolkit value.
-- Add `WpExpanderView` (Windows Phone Toolkit `ExpanderView`): a header
-  that opens onto a list of items, with the 41-pixel gutter and 3-pixel
-  subtle line, the 150 ms grow and collapse, and the items' 35 ms staggered
-  drop. Values are from the Toolkit.
-- Add `WpMultiselectList` and `WpMultiselectController` (Toolkit
-  `MultiselectList`/`MultiselectItem`): touching an item's start edge shows
-  the accent hint and selects it; in selection mode the WP8.1 Silverlight
-  check boxes slide in (content 24 → 86 px, 150 ms exponential ease-in).
-  Values are from the Toolkit and the SDK CheckBox template.
-
 * Added `WpAutoSuggestBox`. Its API is the WP8.1 SDK `AutoSuggestBox`'s:
   the app supplies `suggestions` as `onTextChanged` reports what the user
   types, and `onSuggestionChosen` reports the pick. It draws and behaves like
@@ -158,6 +148,16 @@
     the typed text.
 
   Provisional, with no capture yet: every value.
+
+- Add `WpExpanderView` (Windows Phone Toolkit `ExpanderView`): a header
+  that opens onto a list of items, with the 41-pixel gutter and 3-pixel
+  subtle line, the 150 ms grow and collapse, and the items' 35 ms staggered
+  drop. Values are from the Toolkit.
+- Add `WpMultiselectList` and `WpMultiselectController` (Toolkit
+  `MultiselectList`/`MultiselectItem`): touching an item's start edge shows
+  the accent hint and selects it; in selection mode the WP8.1 Silverlight
+  check boxes slide in (content 24 → 86 px, 150 ms exponential ease-in).
+  Values are from the Toolkit and the SDK CheckBox template.
 
 ## 2.9.0
 
