@@ -246,6 +246,8 @@ void main() {
     WpCheckBoxPainter painter() => tester
         .widget<CustomPaint>(find.byKey(WpMultiselectList.checkKey(0)))
         .painter! as WpCheckBoxPainter;
+    // WpCheckBox's own square.
+    expect(find.byType(WpCheckBoxSquare), findsNWidgets(3));
     expect(painter().borderColor, const Color(0xffffffff));
     expect(painter().fillColor, const Color(0x00000000));
     expect(painter().value, isFalse);

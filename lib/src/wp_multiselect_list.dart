@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'silverlight_easing.dart';
 import 'wp_buttons.dart'
-    show WpButtonGeometry, WpButtonPalette, WpCheckBoxPainter;
+    show WpButtonGeometry, WpButtonPalette, WpCheckBoxSquare;
 import 'wp_phone_theme.dart';
 
 // Sources:
@@ -18,8 +18,8 @@ import 'wp_phone_theme.dart';
 //   capture confirms them.
 // - SDK: the WP8.1 Silverlight `CheckBox` template (v8.1/Design/
 //   System.Windows.xaml) that `MultiselectItem` puts in its `SelectBox`, and
-//   its brushes (ThemeResources.xaml), painted by WpCheckBox's own
-//   [WpCheckBoxPainter], which follows the same template.
+//   its brushes (ThemeResources.xaml): WpCheckBox's own square
+//   ([WpCheckBoxSquare]), which follows the same template.
 
 /// Geometry of [WpMultiselectList] items, in 480-unit pixels.
 @visibleForTesting
@@ -599,14 +599,12 @@ class _WpMultiselectItemState extends State<_WpMultiselectItem>
                           onTapUp: (_) => setState(() => _pressed = false),
                           onTapCancel: () => setState(() => _pressed = false),
                           onTap: () => widget.onSelected(!widget.selected),
-                          child: CustomPaint(
-                            key: WpMultiselectList.checkKey(widget.index),
-                            painter: WpCheckBoxPainter(
-                              value: widget.selected,
-                              enabled: widget.enabled,
-                              pressed: _pressed,
-                              palette: palette,
-                            ),
+                          child: WpCheckBoxSquare(
+                            paintKey: WpMultiselectList.checkKey(widget.index),
+                            value: widget.selected,
+                            enabled: widget.enabled,
+                            pressed: _pressed,
+                            palette: palette,
                           ),
                         ),
                       ),

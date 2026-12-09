@@ -405,6 +405,13 @@ void main() {
       expect(style.fontWeight, FontWeight.w400);
     });
 
+    testWidgets('no label: the 12 px content margin stays', (tester) async {
+      await tester.pumpWidget(host(WpCheckBox(value: true, onChanged: (_) {})));
+      // 12 + 32 + 12 (empty ContentContainer margin) + 12, 20 + 32 + 20.
+      expect(tester.getSize(find.byType(WpCheckBox)), const Size(68, 72));
+      expect(find.byType(WpCheckBoxSquare), findsOneWidget);
+    });
+
     testWidgets('a taller label leaves the box at the top', (tester) async {
       await tester.pumpWidget(
         host(

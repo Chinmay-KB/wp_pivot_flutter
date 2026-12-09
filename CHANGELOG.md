@@ -84,12 +84,13 @@
   accent colour, and Button, CheckBox, RadioButton and HyperlinkButton tilt
   with `WpTiltEffect` (the template's `PointerDownThemeAnimation`; the tilt's
   values are the Toolkit's). As in the template, ToggleButton has no pressed
-  state, and HyperlinkButton has no underline or pressed colour. Disabled
-  controls use `PhoneBaseLowColor`; a checked, disabled ToggleButton is
-  drawn at 0.4 opacity. SDK view pixels are multiplied by 1.2, the WVGA
-  scale, and rounded as XAML layout rounding does: a Button is at least
-  131 x 69 px, and the CheckBox square and RadioButton ring are 31 px.
-  Provisional until a capture of a WinRT control confirms the scale. Dark
+  state, and HyperlinkButton has no underline or pressed colour. A disabled
+  Button or ToggleButton uses `PhoneBaseLowColor`; a checked, disabled
+  ToggleButton is drawn at 0.4 opacity. SDK view pixels are multiplied by
+  1.2, the WVGA scale, and rounded as XAML layout rounding does: a Button is
+  at least 131 x 69 px. Provisional until a capture of a WinRT control
+  confirms the scale. CheckBox and RadioButton follow the Silverlight
+  templates instead (see the entry above). Dark
   and light themes, keyboard (Enter, Space), semantics and reduced motion.
 
 * New: `showWpMessageBox` and `WpMessageBox`, the Windows Phone 8.1

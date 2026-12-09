@@ -590,7 +590,10 @@ class _CheckFrame extends StatelessWidget {
               centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
           children: <Widget>[
             box,
-            if (label != null)
+            // Without content the ContentContainer keeps its 12 px margin.
+            if (label == null)
+              const SizedBox(width: WpButtonGeometry.labelGap)
+            else
               Flexible(
                 child: Padding(
                   padding: EdgeInsetsDirectional.only(
@@ -668,20 +671,16 @@ class WpCheckBox extends StatelessWidget {
       ),
       builder: (context, pressed) {
         final palette = WpButtonPalette.of(context);
-        final painter = WpCheckBoxPainter(
-          value: value,
-          enabled: enabled,
-          pressed: pressed,
-          palette: palette,
-        );
         return _CheckFrame(
           centered: false,
           enabled: enabled,
           tiltEnabled: tiltEnabled,
-          box: CustomPaint(
-            key: boxKey,
-            size: const Size.square(WpButtonGeometry.boxSize),
-            painter: painter,
+          box: WpCheckBoxSquare(
+            paintKey: boxKey,
+            value: value,
+            enabled: enabled,
+            pressed: pressed,
+            palette: palette,
           ),
           label: label == null
               ? null
@@ -699,6 +698,41 @@ class WpCheckBox extends StatelessWidget {
       },
     );
   }
+}
+
+/// The Silverlight CheckBox square on its own: 32 x 32, painted by
+/// [WpCheckBoxPainter]. [WpCheckBox] and the MultiselectList's check boxes
+/// both use it, so they cannot drift apart.
+class WpCheckBoxSquare extends StatelessWidget {
+  const WpCheckBoxSquare({
+    super.key,
+    this.paintKey,
+    required this.value,
+    required this.enabled,
+    required this.pressed,
+    required this.palette,
+  });
+
+  /// Key of the [CustomPaint], whose painter is a [WpCheckBoxPainter].
+  final Key? paintKey;
+
+  /// Checked (true), unchecked (false) or indeterminate (null).
+  final bool? value;
+  final bool enabled;
+  final bool pressed;
+  final WpButtonPalette palette;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        key: paintKey,
+        size: const Size.square(WpButtonGeometry.boxSize),
+        painter: WpCheckBoxPainter(
+          value: value,
+          enabled: enabled,
+          pressed: pressed,
+          palette: palette,
+        ),
+      );
 }
 
 /// Paints the Silverlight CheckBox square: `CheckBackground`,
