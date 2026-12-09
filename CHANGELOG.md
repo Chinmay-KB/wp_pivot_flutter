@@ -1,5 +1,8 @@
 ## Unreleased
 
+* `wp_components.dart` exports only the live-tile API meant for callers:
+  template widgets, the scheduler core, the controller binding and the
+  Start background's render internals stay in `src/`.
 * `WpContextMenu` and `WpContextMenuArea`: the Windows Phone 8.1 hold menu,
   as in the app list. It opens full-width under or over the held item with
   the 8.1 `MenuFlyout` look and motion, while the page behind recedes to
