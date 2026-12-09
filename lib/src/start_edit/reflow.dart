@@ -134,9 +134,11 @@ final class WpStartSetColumns extends WpStartChange {
 ///   inside the grid; it is pulled up to the bottom of the other tiles
 ///   before the change (provisional).
 ///   The cases below are tried in order. The upward and two-tile cases are
-///   from `edit_interactions_up-visit-*` (3 trials each, read before
-///   release from hold frames, released at home with Start unchanged) and
-///   from drops read at rest.
+///   from `edit_interactions_up-visit-*` (3 trials each, held 2.5 s, read
+///   before release from hold frames, released at home with Start
+///   unchanged; except `up_visit_calendar_to_row0_r01`, held 219 ms, after
+///   which an empty row below Calendar was removed) and from single drops
+///   read at rest, where named.
 ///   - *Evidence, next to its home:* landing directly above its home, in
 ///     its columns, moves the tiles there (all within those columns) down
 ///     into the home, closing up within it; directly below, they move up
@@ -157,29 +159,33 @@ final class WpStartSetColumns extends WpStartChange {
 ///     Calendar at row 4; People went from row 2 to row 0, Calendar to row
 ///     2, Kid's Corner and the smalls stayed; one trial, the same layout
 ///     before release and at rest).
-///   - *Evidence, up onto a tile of its size:* landing exactly on one tile
-///     of the same size further up the same columns, not directly above,
-///     moves that tile up by the moved tile's height, out of the grid's top
-///     if need be, and nothing else; then rows are numbered from 0 again, so
-///     the moved tile ends below the target and every other tile lower by
-///     as much. Held, Calendar from row 4 over People at row 0 put People
-///     two rows above the grid's top, Phone between them unmoved
-///     (`up_visit_calendar_to_row0`, `dwell_calendar_over_phone_r01`-`r03`),
-///     and so did small Music from row 2 over Messaging, a row up
-///     (`up_visit_music_to_row0`). Dropped, Phone from row 4 on People ended
-///     at row 2 with People at 0 and every other tile two rows lower
-///     (`drop_phone_on_people_up_r01`, at rest).
+///   - *Evidence, up its own columns:* landing further up the same columns,
+///     not directly above, on tiles that all lie within the target, moves
+///     them up by the moved tile's height, out of the grid's top if need
+///     be, and nothing else; then rows are numbered from 0 again, so the
+///     moved tile ends below the target and every other tile lower by as
+///     much. Held, Calendar from row 4 over People at row 0 put People two
+///     rows above the grid's top, Phone between them unmoved
+///     (`up_visit_calendar_to_row0`, `dwell_calendar_over_phone_r01`-`r03`);
+///     small Music from row 2 over Messaging did the same a row up
+///     (`up_visit_music_to_row0`), and medium Kid's Corner from row 3 over
+///     the four smalls of rows 0-1 moved all four up two rows, its own place
+///     left empty (`up_visit_kids_to_row0`). Dropped, Phone from row 4 on
+///     People ended at row 2 with People at 0 and the tiles on screen two
+///     rows lower (`drop_phone_on_people_up_r01`, one trial, at rest). The
+///     smalls' and Kid's Corner's case was not dropped.
 ///   - Otherwise, landing exactly on one tile of the same size swaps the
-///     two (provisional): onto other columns, or with a tile straddling
-///     the columns between.
+///     two (provisional): onto other columns, or down with a tile
+///     straddling the columns between.
 ///   - *Evidence, over the lower part of a tile:* a target that starts
 ///     inside a tile above it lands just below that tile, then follows the
 ///     cases below. Calendar from row 4 held at row 1, over People's lower
 ///     half and Phone's upper half, and People from row 0 held at row 3,
 ///     over Kid's Corner's lower half and Calendar, both landed a row lower
 ///     and pushed (`up_visit_calendar_to_row1`, `down_visit_people_to_row3`,
-///     the row-3 dwell without scrolling). The preview draws such a layout
-///     shifted up by those rows, so the gap stays under the finger.
+///     the row-3 dwell without scrolling; neither was dropped). The preview
+///     draws such a layout shifted up by those rows, so the gap stays under
+///     the finger.
 ///   - *Evidence, onto empty cells:* when the moved tile overlaps no other
 ///     tile, nothing else moves, holes included, and rows the move leaves
 ///     completely empty are removed as for a shrink
@@ -197,7 +203,8 @@ final class WpStartSetColumns extends WpStartChange {
 ///     row 0 stayed, and Phone's place stayed empty). Dropped there, Start
 ///     keeps that layout (`drop_row1_phone_r01`-`r03`, the frame before
 ///     release and at rest). Rows the move leaves completely empty are then
-///     removed (provisional, as onto empty cells).
+///     removed after release (provisional, as onto empty cells; before
+///     release they stay, `up_visit_calendar_to_row1`).
 ///   - Otherwise, when removing those rows would put the moved tile back
 ///     where it was (a tile alone in its rows moved onto a wider tile
 ///     below), which no trial shows (provisional, the 2.5.0 rule): tiles the
@@ -337,18 +344,23 @@ List<WpStartSlot> _move(
     }
   }
   var occupants = _occupants(boxes, box);
+  if (target.top < old.top &&
+      target.left == old.left &&
+      target.width == old.width &&
+      occupants.isNotEmpty &&
+      occupants.every((other) => target.contains(other.rect))) {
+    // Up its own columns, not directly above, onto tiles that lie within
+    // the target: they move up by the moved tile's height, out of the grid
+    // if need be.
+    _liftAway(boxes, box, occupants);
+    return _settled(boxes, occupied, removeRows: removeRows);
+  }
   if (occupants.length == 1 &&
       occupants.single.size == box.size &&
       occupants.single.rect == target) {
     final occupant = occupants.single;
     if (target.top > old.top && _shiftUp(boxes, box, old)) {
       return [for (final box in boxes) box.slot];
-    }
-    if (target.top < old.top && target.left == old.left) {
-      // Up onto a tile of its size, not directly above: that tile moves
-      // up by the moved tile's height, out of the grid if need be.
-      _liftAway(boxes, box, occupant);
-      return _settled(boxes, occupied, removeRows: removeRows);
     }
     occupant
       ..row = old.top
@@ -443,11 +455,13 @@ bool _shiftBand(List<_Box> boxes, _Box anchor, _Cells band, int rows) {
   return true;
 }
 
-/// Moves [occupant] up by [anchor]'s height, and every tile it then
+/// Moves [occupants] up by [anchor]'s height, and every tile one then
 /// overlaps up until clear of it, and so on; rows may go negative.
-void _liftAway(List<_Box> boxes, _Box anchor, _Box occupant) {
-  occupant.row -= anchor.size.rowSpan;
-  final moved = [occupant];
+void _liftAway(List<_Box> boxes, _Box anchor, List<_Box> occupants) {
+  for (final occupant in occupants) {
+    occupant.row -= anchor.size.rowSpan;
+  }
+  final moved = List.of(occupants);
   while (moved.isNotEmpty) {
     final mover = moved.removeLast();
     for (final box in boxes) {

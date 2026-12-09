@@ -1,19 +1,22 @@
 ## Unreleased
 
 * Changed: `wpStartReflow` moves tiles up as WP8.1 does (new emulator
-  trials, three each, before release and at rest). A tile dropped directly
-  above or below its own place, in its columns, trades places with the
-  tiles there (a swap for one tile of its size). Dropped on a tile of its
-  size further up the same columns, that tile moves up out of the way,
-  above the grid's top if need be, and rows are numbered from 0 again, so
-  every other tile ends lower (before: a swap). A target cell that starts
-  inside a tile above it lands just below that tile, then pushes as
-  before. A push no longer falls back to the 2.5.0 rule when it empties a
-  row: the row is removed, as for a move onto empty cells.
-* `WpTileGrid`: while a drag makes room, a layout where the drop lands
-  lower than the finger's cell is drawn shifted up by those rows, so the
-  gap stays under the finger and a tile moved out of the way shows above
-  the grid's top, as on WP8.1.
+  trials, three each, read before release; three single drops read at
+  rest). A tile dropped directly above or below its own place, in its
+  columns, trades places with the tiles there (a swap for one tile of its
+  size). Dropped further up its own columns on tiles that lie within the
+  target, those tiles move up by its height, above the grid's top if need
+  be, and rows are numbered from 0 again, so every other tile ends lower
+  (before: a swap, or a push). A target cell that starts inside a tile
+  above it lands just below that tile, then pushes as before. So a
+  `WpStartMove` can now land below its `row`.
+* Changed (provisional, no trial shows it): when a push empties a row,
+  the row is removed, as for a move onto empty cells, instead of falling
+  back to the 2.5.0 rule.
+* `WpTileGrid`: while a drag makes room, rows the move empties stay until
+  release, and a layout where the drop lands lower than the finger's cell
+  is drawn shifted up by those rows, so the gap stays under the finger and
+  tiles moved out of the way show above the grid's top, as on WP8.1.
 
 ## 2.6.0
 

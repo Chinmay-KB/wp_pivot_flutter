@@ -375,6 +375,20 @@ void main() {
       test('up_visit_music_to_row0: the same for a small', () {
         expect(move('music', 0, 2), _shifted(_upStart(), 1, changes: {'messaging': (0, 2, _s), 'music': (1, 2, _s)}));
       });
+      // Over the four smalls two rows up: they went up by Kid's Corner's
+      // height (Mail and Store showing their lower parts above the grid's
+      // top), Music and Xbox stayed, Kid's Corner's place stayed empty and
+      // the left column didn't move. The push this replaced predicted
+      // otherwise.
+      test('up_visit_kids_to_row0: up its columns onto smalls: they move up out of the way', () {
+        expect(move('kids', 0, 2), _shifted(_upStart(), 2, changes: {
+          'kids': (2, 2, _m),
+          'messaging': (0, 2, _s),
+          'ie': (0, 3, _s),
+          'mail': (1, 2, _s),
+          'store': (1, 3, _s),
+        }));
+      });
       // On screen: People, Messaging and Mail one row up; Phone, Music, Xbox
       // and Kid's Corner one row down; Photos too (a sliver at the screen's
       // bottom), so the empty row under Kid's Corner stays until release.
