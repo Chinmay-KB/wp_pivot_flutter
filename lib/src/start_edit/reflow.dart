@@ -70,10 +70,10 @@ final class WpStartResize extends WpStartChange {
   final WpTileSize size;
 }
 
-/// Drops a dragged tile with its top-left at [row], [column]. In spike S5
-/// (#126), in one attempt, a tile held over another one for about 1.6 s
-/// swapped with it; `live_reorder_phone_to_people_r01`-`r03` show the same
-/// swap for two medium tiles (see [wpStartReflow]).
+/// Drops a dragged tile with its top-left at [row], [column]. Where the
+/// layout ends up, from WP8.1 emulator trials, is documented on
+/// [wpStartReflow]; the dropped tile can land below [row] (below a tile the
+/// target cell straddles, or when the rows are numbered from 0 again).
 final class WpStartMove extends WpStartChange {
   const WpStartMove(this.key, {required this.row, required this.column});
   final LocalKey key;
@@ -133,6 +133,53 @@ final class WpStartSetColumns extends WpStartChange {
 /// - [WpStartMove]: rows are unbounded, so a row below the other tiles is
 ///   inside the grid; it is pulled up to the bottom of the other tiles
 ///   before the change (provisional).
+///   The cases below are tried in order. The upward and two-tile cases are
+///   from `edit_interactions_up-visit-*` (3 trials each, read before
+///   release from hold frames, released at home with Start unchanged) and
+///   from drops read at rest.
+///   - *Evidence, next to its home:* landing directly above its home, in
+///     its columns, moves the tiles there (all within those columns) down
+///     into the home, closing up within it; directly below, they move up
+///     into it. For one tile of its size this is a swap
+///     (`up_visit_phone_to_row0`, `up_visit_music_to_row1`,
+///     `live_reorder_phone_to_people_r01`-`r03`, and before release
+///     `dwell_reorder_phone_to_people_r01`-`r04`). Medium Kid's Corner over
+///     the four smalls above it moved them into its place
+///     (`up_visit_kids_to_row1`), dropped there Start kept that layout, and
+///     dropped back below them they moved up again, Start as before
+///     (`up_drop_kids_to_row1_r01`, `down_drop_kids_to_row3_r01`, at rest);
+///     `restore2_onenote_r01` agrees at rest.
+///   - *Evidence, down onto a tile of its size:* landing exactly on one
+///     other tile of the same size, further down the same columns, moves
+///     the tiles between (all within those columns) up by the moved tile's
+///     height, and the moved tile takes the target
+///     (`drop_phone_on_calendar_r01`: medium Phone at row 0 dropped on medium
+///     Calendar at row 4; People went from row 2 to row 0, Calendar to row
+///     2, Kid's Corner and the smalls stayed; one trial, the same layout
+///     before release and at rest).
+///   - *Evidence, up onto a tile of its size:* landing exactly on one tile
+///     of the same size further up the same columns, not directly above,
+///     moves that tile up by the moved tile's height, out of the grid's top
+///     if need be, and nothing else; then rows are numbered from 0 again, so
+///     the moved tile ends below the target and every other tile lower by
+///     as much. Held, Calendar from row 4 over People at row 0 put People
+///     two rows above the grid's top, Phone between them unmoved
+///     (`up_visit_calendar_to_row0`, `dwell_calendar_over_phone_r01`-`r03`),
+///     and so did small Music from row 2 over Messaging, a row up
+///     (`up_visit_music_to_row0`). Dropped, Phone from row 4 on People ended
+///     at row 2 with People at 0 and every other tile two rows lower
+///     (`drop_phone_on_people_up_r01`, at rest).
+///   - Otherwise, landing exactly on one tile of the same size swaps the
+///     two (provisional): onto other columns, or with a tile straddling
+///     the columns between.
+///   - *Evidence, over the lower part of a tile:* a target that starts
+///     inside a tile above it lands just below that tile, then follows the
+///     cases below. Calendar from row 4 held at row 1, over People's lower
+///     half and Phone's upper half, and People from row 0 held at row 3,
+///     over Kid's Corner's lower half and Calendar, both landed a row lower
+///     and pushed (`up_visit_calendar_to_row1`, `down_visit_people_to_row3`,
+///     the row-3 dwell without scrolling). The preview draws such a layout
+///     shifted up by those rows, so the gap stays under the finger.
 ///   - *Evidence, onto empty cells:* when the moved tile overlaps no other
 ///     tile, nothing else moves, holes included, and rows the move leaves
 ///     completely empty are removed as for a shrink
@@ -141,24 +188,6 @@ final class WpStartSetColumns extends WpStartChange {
 ///     `restore2_xbox_r01`, read at rest; the removal followed release, not
 ///     the drag's preview). One exception, unexplained: in
 ///     `restore2_office_r01` two tiles below moved up a row after release.
-///   - *Evidence, down onto a tile of its size:* landing exactly on one
-///     other tile of the same size, further down the same columns, moves
-///     the tiles between (all within those columns) up by the moved tile's
-///     height, and the moved tile takes the target
-///     (`drop_phone_on_calendar_r01`: medium Phone at row 0 dropped on medium
-///     Calendar at row 4; People went from row 2 to row 0, Calendar to row
-///     2, Kid's Corner and the smalls stayed; one trial, the same layout
-///     before release and at rest). For the tile directly below this is a
-///     swap (`live_reorder_phone_to_people_r01`-`r03`, and before release
-///     `dwell_reorder_phone_to_people_r01`-`r04`: People to row 0, Phone to
-///     row 2, Calendar unmoved).
-///   - Otherwise, landing exactly on one tile of the same size swaps the
-///     two (provisional): moving up, onto other columns, or with a tile
-///     straddling those columns. Moving up is unresolved: held over Phone,
-///     Calendar from row 4 made Phone move up and out of the grid's top
-///     (`dwell_calendar_over_phone_r01`-`r03`), and Phone dropped from row 4
-///     on People at row 0 ended at row 2 with the other column two rows
-///     lower (`drop_phone_on_people_up_r01`, Start scrolled during it).
 ///   - *Evidence, push:* otherwise, the tiles the moved tile overlaps, and
 ///     every tile after it in reading order, move down together by the rows
 ///     that clear the overlap, leaving holes, as for a grow
@@ -167,16 +196,15 @@ final class WpStartSetColumns extends WpStartChange {
 ///     Corner, and the smalls of rows 1-3, down one row; Messaging and IE in
 ///     row 0 stayed, and Phone's place stayed empty). Dropped there, Start
 ///     keeps that layout (`drop_row1_phone_r01`-`r03`, the frame before
-///     release and at rest).
-///   - Otherwise, when that push would leave a row empty (for example a wide
-///     tile, alone in its rows, moved onto the tile below), which no trial
-///     shows (provisional, the 2.5.0 rule): tiles the moved tile overlaps
-///     move down their own columns to the first free row, and tiles they
-///     then overlap follow; tiles below space the move vacated, in the same
-///     columns, slide up while they fit, but not above the top of that
-///     space. One accidental trial agrees at rest (`restore2_onenote_r01`:
-///     medium Kid's Corner moved up two rows onto two smalls in columns 2-3;
-///     they ended a row below it and Calendar, in columns 0-1, stayed).
+///     release and at rest). Rows the move leaves completely empty are then
+///     removed (provisional, as onto empty cells).
+///   - Otherwise, when removing those rows would put the moved tile back
+///     where it was (a tile alone in its rows moved onto a wider tile
+///     below), which no trial shows (provisional, the 2.5.0 rule): tiles the
+///     moved tile overlaps move down their own columns to the first free
+///     row, and tiles they then overlap follow; tiles below space the move
+///     vacated, in the same columns, slide up while they fit, but not above
+///     the top of that space.
 /// - [WpStartPin] (provisional): at the first place it fits at or after the
 ///   last tile in reading order (S0 saw it land at the end), or at the top
 ///   left of an empty Start.
