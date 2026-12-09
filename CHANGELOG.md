@@ -43,6 +43,27 @@
 * New: `WpSwivelTransition` plays the Toolkit's six swivel storyboards
   (`WpSwivelMode`: forward, backward and full-screen, in and out) on any
   widget.
+* Added `WpLoopingSelector`, the wheel of Windows Phone's date and time
+  pickers, with `WpLoopingSelectorDataSource`, `WpLoopingSelectorListSource`
+  and the SDK's default `WpLoopingSelectorItem`. Each value is a 136-pixel
+  square in a 148-pixel slot; collapsed, the wheel shows the selected value
+  in the accent colour; tapped or dragged, its neighbours fade in (330 ms)
+  as bordered, dimmed squares. It moves with the Windows Phone Toolkit's
+  physics: a 12-pixel drag threshold, the wheel trailing the finger by a
+  100 ms ease, flicks that lose four fifths of their speed every second
+  (capped at 4000 pixels a second) and end on an item, and a 500 ms snap.
+  Geometry and colours are the WP8.1 SDK's (view pixels times 1.2); the
+  physics are the Toolkit's (WP8) and stay provisional for WP8.1, whose
+  native wheel is not published.
+* Added `WpDatePicker` and `WpTimePicker` (and `showWpDatePicker`,
+  `showWpTimePicker`): the SDK's bordered field under a header, opening a
+  full-screen flyout with a wheel per column (month, day, year; hour,
+  minute, AM/PM), one expanded at a time, and done/cancel commands. Changing
+  the month or year clamps the day; years run a hundred either side of
+  today unless `firstYear`/`lastYear` say otherwise; `minuteIncrement` steps
+  the minutes. The flyout swings in and out as the Toolkit's picker page
+  does (200 ms each). Provisional: the flyout title, lower-case month and
+  day names, and the swing's perspective.
 * Fixed: the Cycle (Photos) slide was about twice as slow as WP8.1's. From
   60 fps captures of 8 slides of the wide tile, the new image is half way up
   after about 65 ms and in place by about 250 ms; ours took 650 ms with a long
