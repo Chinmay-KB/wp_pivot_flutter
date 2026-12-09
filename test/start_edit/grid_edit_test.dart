@@ -177,12 +177,15 @@ void main() {
     setUp(() => controller = WpStartEditController());
     tearDown(() => controller.dispose());
 
-    Widget scoped(List<WpTilePlacement> placements, {ValueChanged<WpStartChange>? onChange, bool scrollable = false}) =>
-        _host(WpStartEditScope(
-          controller: controller,
-          onChange: onChange,
-          child: WpTileGrid(placements: placements, scrollable: scrollable),
-        ));
+    Widget scoped(List<WpTilePlacement> placements,
+            {ValueChanged<WpStartChange>? onChange, bool scrollable = false, bool reduceMotion = false}) =>
+        _host(
+            WpStartEditScope(
+              controller: controller,
+              onChange: onChange,
+              child: WpTileGrid(placements: placements, scrollable: scrollable),
+            ),
+            reduceMotion: reduceMotion);
 
     testWidgets('lifts the selected tile above the others, which recede', (tester) async {
       final placements = [_p('a', 0, 0), _p('b', 0, 2)];
@@ -222,7 +225,7 @@ void main() {
       expect(find.text('b:1'), findsOneWidget);
     });
 
-    testWidgets('taps do not reach tiles; WpTile affordances still work', (tester) async {
+    testWidgets('a tap on the lifted tile leaves edit mode (provisional) and never launches; WpTile affordances still work', (tester) async {
       var taps = 0;
       var unpins = 0;
       await tester.pumpWidget(scoped([
@@ -248,9 +251,124 @@ void main() {
       await _settle(tester);
       await tester.tapAt(const Offset(120, 320));
       await _settle(tester);
-      expect(taps, 1);
+      expect(taps, 1, reason: 'a tap in edit mode never launches');
+      // Provisional (no capture): a tap on the lifted tile leaves edit mode.
+      expect(controller.isEditing, isFalse);
+      await tester.pumpAndSettle();
+      controller.enter(const ValueKey('t'));
+      await _settle(tester);
       await tester.tap(find.bySemanticsLabel('Unpin'));
       expect(unpins, 1);
+      expect(taps, 1);
+    });
+
+    testWidgets('a tap on another tile lifts it and never launches it', (tester) async {
+      final taps = <String>[];
+      WpTilePlacement tile(String id, int row, int column) => WpTilePlacement.sized(
+            key: ValueKey(id),
+            row: row,
+            column: column,
+            size: WpTileSize.medium,
+            child: WpTile(key: ValueKey('box-$id'), onTap: () => taps.add(id), child: const SizedBox.expand()),
+          );
+      await tester.pumpWidget(scoped([tile('a', 0, 0), tile('b', 0, 2)]));
+      controller.enter(const ValueKey('a'));
+      await _settle(tester);
+      // WP8.1 behaviour (owner's report; no capture yet).
+      await tester.tapAt(_rect(tester, 'b').center);
+      await _settle(tester);
+      expect(controller.isEditing, isTrue);
+      expect(controller.selected, const ValueKey('b'));
+      expect(taps, isEmpty);
+      // b is now lifted: full size.
+      expect(_rect(tester, 'b').width, closeTo(210, 0.01));
+    });
+
+    testWidgets('a tap on empty grid space leaves edit mode (provisional)', (tester) async {
+      await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 2, 2)]));
+      // Outside edit mode, a tap there does nothing.
+      await tester.tapAt(const Offset(129, 327));
+      controller.enter(const ValueKey('a'));
+      await _settle(tester);
+      await tester.tapAt(const Offset(129, 327));
+      await _settle(tester);
+      expect(controller.isEditing, isFalse);
+    });
+
+    testWidgets('a tile is hit where it is drawn, not where its slot is', (tester) async {
+      await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 0, 2)], reduceMotion: true));
+      controller.enter(const ValueKey('a'));
+      await tester.pump();
+      // b is drawn smaller than its slot: a tap just inside the slot's
+      // edge, outside the drawn tile, is empty space.
+      final drawn = _rect(tester, 'b');
+      expect(drawn.width, lessThan(195));
+      await tester.tapAt(Offset(drawn.right + 3, drawn.center.dy));
+      await tester.pump();
+      expect(controller.isEditing, isFalse);
+      // a is drawn larger than its slot: a tap just inside its drawn edge
+      // hits it.
+      controller.enter(const ValueKey('b'));
+      await tester.pump();
+      controller.select(const ValueKey('a'));
+      await tester.pump();
+      final lifted = _rect(tester, 'a');
+      await tester.tapAt(Offset(lifted.right - 3, lifted.center.dy));
+      await tester.pump();
+      expect(controller.isEditing, isFalse, reason: 'tap on the lifted tile');
+    });
+
+    testWidgets('the dragged tile follows the finger one to one', (tester) async {
+      await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 2, 2)]));
+      controller.enter(const ValueKey('a'));
+      await _settle(tester);
+      final before = _rect(tester, 'a').center;
+      final gesture = await tester.startGesture(before);
+      await tester.pump(const Duration(milliseconds: 600));
+      await gesture.moveBy(const Offset(30, 0));
+      await gesture.moveBy(const Offset(70, 0));
+      await tester.pump();
+      expect(controller.dragging, const ValueKey('a'));
+      expect((_rect(tester, 'a').center - before - const Offset(100, 0)).distance, lessThan(0.01));
+      await gesture.up();
+      await _settle(tester);
+    });
+
+    testWidgets('the drop cell accounts for the grid scale', (tester) async {
+      final changes = <WpStartChange>[];
+      await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 2, 2)], onChange: changes.add));
+      controller.enter(const ValueKey('a'));
+      await _settle(tester);
+      final gesture = await tester.startGesture(_rect(tester, 'a').center);
+      await tester.pump(const Duration(milliseconds: 600));
+      // 158 screen px: 1.58 cells of the scaled grid (pitch 111 x 0.9), so
+      // column 2; unscaled it would be 1.42, column 1.
+      await gesture.moveBy(const Offset(30, 0));
+      await gesture.moveBy(const Offset(128, 0));
+      await tester.pump();
+      await gesture.up();
+      await _settle(tester);
+      final move = changes.single as WpStartMove;
+      expect((move.row, move.column), (0, 2));
+    });
+
+    testWidgets('the float phase depends only on the key', (tester) async {
+      Future<Offset> offsetAfter(String extra) async {
+        await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 2, 2), if (extra.isNotEmpty) _p(extra, 4, 0)]));
+        controller.enter(const ValueKey('a'));
+        for (var i = 0; i < 13; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        final at = _rect(tester, 'b').center;
+        controller.exit();
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+        return at;
+      }
+
+      final first = await offsetAfter('');
+      final second = await offsetAfter('');
+      expect(first, second);
     });
 
     testWidgets('hold-then-drag in one gesture drops a WpStartMove, inside a scroll view', (tester) async {
@@ -319,6 +437,9 @@ void main() {
       await _settle(tester);
       expect(scroll.pixels, greaterThan(0));
       expect(changes, isEmpty);
+      // Moving beyond the touch slop is not a tap: nothing is selected.
+      expect(controller.selected, const ValueKey('l0'));
+      expect(controller.isEditing, isTrue);
       scroll.jumpTo(0);
       await _settle(tester);
 

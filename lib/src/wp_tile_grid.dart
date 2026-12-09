@@ -93,10 +93,16 @@ class WpTilePlacement {
 ///   with reduced motion;
 /// - tiles don't receive pointer events, so taps don't launch; the edit
 ///   affordances of `WpTile` (unpin and resize) still work;
+/// - a tap (released within the touch slop, before the hold) on another
+///   tile lifts it: WP8.1 behaviour, but no capture shows it yet. A tap on
+///   the lifted tile, or on empty grid space, leaves edit mode: provisional,
+///   not captured either;
 /// - a hold on a tile lifts it, and moving while still holding drags it;
 /// - outside edit mode, when a hold on a tile makes the caller call
 ///   `WpStartEditController.enter` for it (from `WpTile.onLongPress`),
 ///   moving while still holding drags it: hold-then-drag in one gesture (S5);
+/// - a tile is hit where it is drawn, not where its slot is; near the
+///   grid's edges a lifted tile drawn past the grid is not hit there;
 /// - the dragged tile follows the finger one to one (as natively); a drag
 ///   starts once the pointer moves beyond the touch slop; on release, the
 ///   tile's nearest cell, clamped into the grid (`wpStartReflow` throws for a
@@ -110,8 +116,8 @@ class WpTilePlacement {
 /// displaced tile started moving within one frame after release. Those
 /// trials held over the target for only about 75 ms, so whether a longer
 /// hover makes room before release is unobserved, and it isn't implemented.
-/// Neither are leaving edit mode by tap or the drag's auto-scroll at the
-/// edges, which no capture shows yet (#127).
+/// Neither is the drag's auto-scroll at the edges, which no capture shows
+/// yet (#127).
 class WpTileGrid extends StatefulWidget {
   const WpTileGrid({
     super.key,
@@ -219,8 +225,8 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
   );
   late final AnimationController _pop = AnimationController(
     vsync: this,
-    duration: Duration(
-        milliseconds: WpLiveTileMotion.editLiftPop.value.last.$1),
+    duration:
+        Duration(milliseconds: WpLiveTileMotion.editLiftPop.value.last.$1),
     value: 1,
   );
   final ValueNotifier<Duration> _floatTime = ValueNotifier(Duration.zero);
@@ -292,8 +298,8 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
   }
 
   void _startFloat() {
-    final ticker = _floatTicker ??=
-        createTicker((elapsed) => _floatTime.value = elapsed);
+    final ticker =
+        _floatTicker ??= createTicker((elapsed) => _floatTime.value = elapsed);
     if (!ticker.isActive) ticker.start();
   }
 
@@ -566,6 +572,16 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
         final stack = Stack(
           clipBehavior: widget.clipBehavior,
           children: <Widget>[
+            // Empty grid space, behind the tiles. Always present so that
+            // unkeyed tiles keep their index.
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: editing
+                    ? HitTestBehavior.opaque
+                    : HitTestBehavior.deferToChild,
+                onTap: editing ? _tapEmpty : null,
+              ),
+            ),
             for (final placement in ordered)
               _positioned(
                 placement,
@@ -623,37 +639,63 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
       top: rect.row * (cell + gutter) * scale,
       width: (rect.columnSpan * cell + (rect.columnSpan - 1) * gutter) * scale,
       height: (rect.rowSpan * cell + (rect.rowSpan - 1) * gutter) * scale,
-      child: Listener(
-        // While editing, the tile ignores pointers, so the grid's wrappers
-        // must be hit on their own.
-        behavior: grabs ? HitTestBehavior.opaque : HitTestBehavior.deferToChild,
-        onPointerDown: key == null ? null : (event) => _pointerDown(key, event),
-        onPointerMove: key == null ? null : _pointerMove,
-        onPointerUp: key == null ? null : _pointerUp,
-        onPointerCancel: key == null ? null : _pointerCancel,
-        child: GestureDetector(
+      // The tile's own transform wraps the grid's pointer handling, so a
+      // tile is hit where it is drawn, not where its slot is.
+      child: AnimatedBuilder(
+        animation: _tileMotion,
+        builder: (context, child) =>
+            _tileTransform(key, dragged: dragged, scale: scale, child: child!),
+        child: Listener(
+          // While editing, the tile ignores pointers, so the grid's wrappers
+          // must be hit on their own.
           behavior:
               grabs ? HitTestBehavior.opaque : HitTestBehavior.deferToChild,
-          // In edit mode the grid owns the hold; it also wins the gesture
-          // arena against Start's scrolling, so the tile can be dragged.
-          onLongPressStart: grabs
-              ? (details) {
-                  _edit!.enter(key);
-                  if (_pointerTile == key) _arm(details.globalPosition);
-                }
-              : null,
-          child: IgnorePointer(
-            ignoring: grabs,
-            child: AnimatedBuilder(
-              animation: _tileMotion,
-              builder: (context, child) =>
-                  _tileTransform(key, dragged: dragged, scale: scale, child: child!),
+          onPointerDown:
+              key == null ? null : (event) => _pointerDown(key, event),
+          onPointerMove: key == null ? null : _pointerMove,
+          onPointerUp: key == null ? null : _pointerUp,
+          onPointerCancel: key == null ? null : _pointerCancel,
+          child: GestureDetector(
+            behavior:
+                grabs ? HitTestBehavior.opaque : HitTestBehavior.deferToChild,
+            // In edit mode the grid owns the hold; it also wins the gesture
+            // arena against Start's scrolling, so the tile can be dragged.
+            onLongPressStart: grabs
+                ? (details) {
+                    _edit!.enter(key);
+                    if (_pointerTile == key) _arm(details.globalPosition);
+                  }
+                : null,
+            onTap: grabs ? () => _tapTile(key) : null,
+            child: IgnorePointer(
+              ignoring: grabs,
               child: placement.child,
             ),
           ),
         ),
       ),
     );
+  }
+
+  /// A tap in edit mode (released within the touch slop, before the hold):
+  /// on another tile it lifts that tile; on the lifted tile it leaves edit
+  /// mode (provisional: not captured).
+  void _tapTile(LocalKey key) {
+    final edit = _edit;
+    if (edit == null || !edit.isEditing || edit.dragging != null) return;
+    if (edit.selected == key) {
+      edit.exit();
+    } else {
+      edit.select(key);
+    }
+  }
+
+  /// A tap on empty grid space in edit mode leaves it (provisional: not
+  /// captured).
+  void _tapEmpty() {
+    final edit = _edit;
+    if (edit == null || !edit.isEditing || edit.dragging != null) return;
+    edit.exit();
   }
 
   /// The tile's own scale, offset and opacity in edit mode. At rest it is
@@ -676,8 +718,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
                 ? 1 - select
                 : 0.0;
     final recede = progress * (1 - lifted);
-    final size =
-        1 - recede * (1 - WpLiveTileMotion.editRecededScale.value);
+    final size = 1 - recede * (1 - WpLiveTileMotion.editRecededScale.value);
     final opacity =
         1 - recede * (1 - WpLiveTileMotion.editRecededOpacity.value);
     final pop = key != null && key == _lifted ? _popScale(_pop.value) : 1.0;
@@ -744,8 +785,10 @@ double _popScale(double progress) {
 
 /// A receded tile's float offset in reference pixels at [time] since edit
 /// mode began: a sine along one line, at a phase derived from [key] (the
-/// per-tile phase is not fitted; FNV-1a of the key's description keeps it
-/// the same from run to run).
+/// per-tile phase is not fitted). The phase is FNV-1a of the key's
+/// description, so it is the same from run to run for value keys
+/// (`ValueKey`), not for keys whose description includes an identity hash
+/// (`ObjectKey`, `UniqueKey`).
 Offset _floatOffset(LocalKey key, Duration time) {
   var hash = 0x811c9dc5;
   for (final unit in key.toString().codeUnits) {
@@ -753,8 +796,7 @@ Offset _floatOffset(LocalKey key, Duration time) {
   }
   final phase = hash / 0x100000000 * 2 * math.pi;
   final period = WpLiveTileMotion.editFloatPeriod.value.inMicroseconds;
-  final wave =
-      math.sin(2 * math.pi * time.inMicroseconds / period + phase);
+  final wave = math.sin(2 * math.pi * time.inMicroseconds / period + phase);
   final (ax, ay) = WpLiveTileMotion.editFloatAmplitude.value;
   return Offset(ax * wave, ay * wave);
 }
@@ -809,22 +851,26 @@ class _RenderEditPlane extends RenderProxyBox {
   set position(ScrollPosition? value) {
     if (value == _position) return;
     if (attached) {
-      _position?.removeListener(markNeedsPaint);
-      value?.addListener(markNeedsPaint);
+      _position?.removeListener(_scrolled);
+      value?.addListener(_scrolled);
     }
     _position = value;
     markNeedsPaint();
   }
 
+  void _scrolled() {
+    if (_scale != 1) markNeedsPaint();
+  }
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _position?.addListener(markNeedsPaint);
+    _position?.addListener(_scrolled);
   }
 
   @override
   void detach() {
-    _position?.removeListener(markNeedsPaint);
+    _position?.removeListener(_scrolled);
     super.detach();
   }
 
@@ -900,7 +946,8 @@ class _TileOpacity extends SingleChildRenderObjectWidget {
       _RenderTileOpacity(opacity);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderTileOpacity renderObject) {
+  void updateRenderObject(
+      BuildContext context, _RenderTileOpacity renderObject) {
     renderObject.opacity = opacity;
   }
 }
@@ -920,6 +967,12 @@ class _RenderTileOpacity extends RenderProxyBox {
 
   @override
   bool get alwaysNeedsCompositing => child != null && _opacity < 1;
+
+  // No bounds check of its own: the transform below decides where the tile
+  // is hit (it may be drawn larger than its slot).
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      hitTestChildren(result, position: position);
 
   @override
   void paint(PaintingContext context, Offset offset) {
