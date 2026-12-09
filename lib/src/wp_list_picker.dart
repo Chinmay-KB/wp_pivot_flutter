@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 
 import 'silverlight_easing.dart';
 import 'wp_phone_theme.dart';
-import 'wp_reference_scale.dart';
 import 'wp_view_pixels.dart';
 
 // Sources, in the order they decide a value:
@@ -207,7 +206,7 @@ class _Colors {
 
   factory _Colors.of(BuildContext context, Color? accent) {
     final theme = WpPhoneTheme.of(context);
-    final light = wpIsLightBackground(theme.backgroundColor);
+    final light = theme.brightness == Brightness.light;
     return _Colors._(
       // ComboBoxForegroundThemeBrush, ComboBoxBorderThemeBrush:
       // PhoneForegroundColor.
@@ -242,9 +241,7 @@ class _Colors {
 
   /// `ComboBoxFlyoutListPlaceholderTextOpacity`: the full-mode placeholder.
   static double flyoutPlaceholderOpacity(BuildContext context) =>
-      wpIsLightBackground(WpPhoneTheme.of(context).backgroundColor)
-          ? 0.45
-          : 0.6;
+      WpPhoneTheme.of(context).brightness == Brightness.light ? 0.45 : 0.6;
 }
 
 TextStyle _text(

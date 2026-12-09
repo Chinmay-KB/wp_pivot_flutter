@@ -4,14 +4,6 @@ import 'wp_phone_theme.dart';
 
 // Helpers shared by the pickers. Not exported.
 
-/// Whether [background] is a light Windows Phone theme's background.
-///
-/// Until `WpPhoneThemeData` says which theme it is, components tell the
-/// SDK's light theme (`PhoneBackgroundColor` #FFFFFFFF) from the dark one
-/// (#FF000000) by the background's luminance.
-bool wpIsLightBackground(Color background) =>
-    background.computeLuminance() > 0.5;
-
 /// Sets the 480-unit scale for its subtree: one reference pixel in logical
 /// pixels. A full-screen surface (the picker flyout) sets it from its own
 /// laid-out width, as `WpAlphabetGrid` and `WpAppListView` do.

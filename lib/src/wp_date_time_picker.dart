@@ -107,7 +107,7 @@ class _PickerColors {
 
   factory _PickerColors.of(BuildContext context, Color? accent) {
     final theme = WpPhoneTheme.of(context);
-    final light = wpIsLightBackground(theme.backgroundColor);
+    final light = theme.brightness == Brightness.light;
     return _PickerColors._(
       foreground: theme.foregroundColor,
       // PhoneMidBrush: PhoneBaseMidColor.
