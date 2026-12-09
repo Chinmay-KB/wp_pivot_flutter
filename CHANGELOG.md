@@ -159,6 +159,11 @@
   check boxes slide in (content 24 → 86 px, 150 ms exponential ease-in).
   Values are from the Toolkit and the SDK CheckBox template.
 
+  Provisional, with no capture yet: every value of both controls. The hint
+  closes after the touch slop rather than on any movement, and a content
+  tap in selection mode toggles the item (the Toolkit leaves that to the
+  app).
+
 ## 2.9.0
 
 * `wpStartReflow`: after a drop, rows close up as on WP8.1. Wherever every

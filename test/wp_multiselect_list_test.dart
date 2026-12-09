@@ -1,6 +1,8 @@
 // WpMultiselectList: the Toolkit MultiselectItem's layout, its hint and
 // selection states, and the check box slide.
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wp_pivot_flutter/src/silverlight_easing.dart';
 import 'package:wp_pivot_flutter/src/wp_multiselect_list.dart';
@@ -18,24 +20,34 @@ Widget _host(
   bool info = false,
   bool reduceMotion = false,
   WpPhoneThemeData theme = const WpPhoneThemeData.dark(),
+  double? hintPanelHeight,
+  bool enabled = true,
+  Color? accentColor,
+  TextDirection direction = TextDirection.ltr,
 }) {
   return MaterialApp(
-    home: MediaQuery(
-      data: MediaQueryData(
-          size: const Size(480, 800), disableAnimations: reduceMotion),
-      child: WpPhoneTheme(
-        data: theme.copyWith(accentColor: _accent),
-        child: WpMultiselectList<String>(
-          controller: controller,
-          items: const ['a', 'b', 'c'],
-          onItemTap: tapped?.add,
-          onSelectionChanged: changes?.add,
-          itemInfoBuilder: info
-              ? (context, item) =>
-                  SizedBox(key: Key('info-$item'), width: 74, height: 20)
-              : null,
-          itemBuilder: (context, item) =>
-              SizedBox(key: Key('content-$item'), height: 90),
+    home: Directionality(
+      textDirection: direction,
+      child: MediaQuery(
+        data: MediaQueryData(
+            size: const Size(480, 800), disableAnimations: reduceMotion),
+        child: WpPhoneTheme(
+          data: theme.copyWith(accentColor: _accent),
+          child: WpMultiselectList<String>(
+            controller: controller,
+            hintPanelHeight: hintPanelHeight,
+            enabled: enabled,
+            accentColor: accentColor,
+            items: const ['a', 'b', 'c'],
+            onItemTap: tapped?.add,
+            onSelectionChanged: changes?.add,
+            itemInfoBuilder: info
+                ? (context, item) =>
+                    SizedBox(key: Key('info-$item'), width: 74, height: 20)
+                : null,
+            itemBuilder: (context, item) =>
+                SizedBox(key: Key('content-$item'), height: 90),
+          ),
         ),
       ),
     ),
@@ -168,7 +180,7 @@ void main() {
     // The cover over the first 86 pixels and the check box also toggle.
     await tester.tapAt(
         tester.getTopLeft(find.byKey(WpMultiselectList.itemKey(2))) +
-            const Offset(5, 60));
+            const Offset(80, 60));
     await tester.pump();
     expect(c.selected, {'b', 'c'});
     await tester.tap(find.byKey(WpMultiselectList.checkKey(2)));
@@ -245,6 +257,8 @@ void main() {
     await tester.pump();
     expect(painter().checked, isTrue);
     expect(painter().markRect.size, const Size(23, 21));
+    expect(
+        painter().borderStrokeRect, const Rect.fromLTRB(1.5, 1.5, 30.5, 30.5));
 
     await tester.pumpWidget(_host(c,
         theme: const WpPhoneThemeData(
@@ -261,6 +275,108 @@ void main() {
     c.selectionEnabled = true;
     await tester.pump();
     expect(_contentOrigin(tester, 'a'), const Offset(86, 0));
+  });
+
+  testWidgets(
+      'turning selection mode on with nothing selected reports '
+      'nothing', (tester) async {
+    _surface(tester);
+    final c = WpMultiselectController<String>();
+    addTearDown(c.dispose);
+    final changes = <Set<String>>[];
+    await tester.pumpWidget(_host(c, changes: changes));
+    c.selectionEnabled = true;
+    await tester.pumpAndSettle();
+    c.selectionEnabled = false;
+    await tester.pumpAndSettle();
+    expect(changes, isEmpty);
+  });
+
+  testWidgets('HintPanelHeight sets the hint height; accentColor its colour',
+      (tester) async {
+    _surface(tester);
+    final c = WpMultiselectController<String>();
+    addTearDown(c.dispose);
+    await tester.pumpWidget(
+        _host(c, hintPanelHeight: 40, accentColor: const Color(0xffa20025)));
+    expect(tester.getRect(find.byKey(WpMultiselectList.hintKey(0))),
+        const Rect.fromLTWH(0, 0, 24, 40));
+    final box = tester.widget<ColoredBox>(find.descendant(
+        of: find.byKey(WpMultiselectList.hintKey(0)),
+        matching: find.byType(ColoredBox)));
+    expect(box.color, const Color(0xffa20025));
+    // Below the hint panel the touch reaches the content.
+    final tapped = <String>[];
+    await tester.pumpWidget(_host(c, hintPanelHeight: 40, tapped: tapped));
+    await tester.tapAt(const Offset(10, 70));
+    await tester.pump();
+    expect(c.selectionEnabled, isFalse);
+  });
+
+  testWidgets('right to left: content and check box from the right edge',
+      (tester) async {
+    _surface(tester);
+    final c = WpMultiselectController<String>();
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_host(c, direction: TextDirection.rtl));
+    expect(tester.getTopRight(find.byKey(const Key('content-a'))).dx, 456);
+    expect(tester.getRect(find.byKey(WpMultiselectList.hintKey(0))).right, 480);
+    c.selectionEnabled = true;
+    await tester.pumpAndSettle();
+    expect(tester.getTopRight(find.byKey(const Key('content-a'))).dx, 394);
+    expect(tester.getTopRight(find.byKey(WpMultiselectList.checkKey(0))),
+        const Offset(456, 0));
+  });
+
+  testWidgets('disabled: no touches, PhoneDisabledBrush check boxes',
+      (tester) async {
+    _surface(tester);
+    final c = WpMultiselectController<String>(selectionEnabled: true);
+    addTearDown(c.dispose);
+    c.setSelected('a', true);
+    await tester.pumpWidget(_host(c, enabled: false));
+    await tester.tap(find.byKey(const Key('content-b')), warnIfMissed: false);
+    await tester.pump();
+    expect(c.selected, {'a'});
+    final painter = tester
+        .widget<CustomPaint>(find.byKey(WpMultiselectList.checkKey(0)))
+        .painter! as WpMultiselectCheckPainter;
+    expect(painter.borderColor, const Color(0x66ffffff));
+    expect(painter.markColor, const Color(0x66ffffff));
+  });
+
+  testWidgets('keyboard: Space is the item tap, or toggles when selecting',
+      (tester) async {
+    _surface(tester);
+    final c = WpMultiselectController<String>();
+    addTearDown(c.dispose);
+    final tapped = <String>[];
+    await tester.pumpWidget(_host(c, tapped: tapped));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(tapped, ['a']);
+    c.setSelected('b', true);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(c.selected, {'a', 'b'});
+  });
+
+  testWidgets('semantics: selected state and tap', (tester) async {
+    _surface(tester);
+    final handle = tester.ensureSemantics();
+    final c = WpMultiselectController<String>(selectionEnabled: true);
+    addTearDown(c.dispose);
+    c.setSelected('b', true);
+    await tester.pumpWidget(_host(c));
+    final node = tester.getSemantics(find.byKey(const Key('content-b')));
+    final data = node.getSemanticsData();
+    // ignore: deprecated_member_use
+    expect(data.hasFlag(SemanticsFlag.isSelected), isTrue);
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+    handle.dispose();
   });
 
   test('controller: first select enables, last unselect disables', () {

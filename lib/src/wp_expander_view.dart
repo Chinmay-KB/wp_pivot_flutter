@@ -87,7 +87,8 @@ abstract final class WpExpanderViewMotion {
 /// [expander] (usually a summary line) and, once expanded, [items], both
 /// 52 pixels in. A 3-pixel subtle line runs down the 41-pixel gutter from
 /// the expander to the last item. Tapping the header or the expander
-/// toggles it, with the Toolkit's tilt.
+/// toggles it, with the Toolkit's tilt; so do Space and Enter when it has
+/// focus.
 ///
 /// Expanding, the items area grows over 150 ms while each item falls 150
 /// pixels into place and fades in, 35 ms after the one above it (the last
@@ -113,6 +114,7 @@ class WpExpanderView extends StatefulWidget {
     this.nonExpandable = false,
     this.nonExpandableHeader,
     this.semanticLabel,
+    this.enabled = true,
   });
 
   final Widget header;
@@ -124,6 +126,10 @@ class WpExpanderView extends StatefulWidget {
   final bool nonExpandable;
   final Widget? nonExpandableHeader;
   final String? semanticLabel;
+
+  /// When false, taps and keys do not toggle the view (TK `IsEnabled`; the
+  /// template has no disabled look).
+  final bool enabled;
 
   @visibleForTesting
   static const lineKey = ValueKey<String>('wp-expander-view-line');
@@ -193,7 +199,7 @@ class _WpExpanderViewState extends State<WpExpanderView>
   }
 
   void _toggle() {
-    if (widget.nonExpandable) return;
+    if (widget.nonExpandable || !widget.enabled) return;
     final next = !_expanded;
     if (widget.expanded == null) {
       setState(() => _ownExpanded = next);
@@ -220,6 +226,7 @@ class _WpExpanderViewState extends State<WpExpanderView>
     }
 
     final group = FocusableActionDetector(
+      enabled: widget.enabled,
       shortcuts: const <ShortcutActivator, Intent>{
         SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
         SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
@@ -233,12 +240,17 @@ class _WpExpanderViewState extends State<WpExpanderView>
         ),
       },
       child: Semantics(
+        container: true,
         button: true,
+        enabled: widget.enabled,
+        expanded: _expanded,
         label: widget.semanticLabel,
-        onTap: _toggle,
+        onTap: widget.enabled ? _toggle : null,
         child: WpTiltEffect(
+          enabled: widget.enabled,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
             onTap: _toggle,
             child: Column(
               mainAxisSize: MainAxisSize.min,

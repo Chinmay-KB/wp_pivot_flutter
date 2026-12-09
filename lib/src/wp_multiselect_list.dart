@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'silverlight_easing.dart';
@@ -139,7 +140,13 @@ class WpMultiselectController<T> extends ChangeNotifier {
 /// [itemInfoBuilder] adds TK `ContentInfo` at the item's end (the Mail
 /// sample's time stamp); it does not move.
 ///
-/// Outside selection mode a tap on the content calls [onItemTap].
+/// Outside selection mode a tap on the content calls [onItemTap]. In
+/// selection mode a tap on the content toggles the item: the Toolkit leaves
+/// that to the app (its sample does it in the item template), and toggles
+/// only through the 86-pixel cover and the check box.
+///
+/// Items take focus. Space or Enter toggles a focused item in selection
+/// mode and is the item tap otherwise.
 ///
 /// Provisional: the Toolkit closes the hint on any movement of the touch;
 /// this uses Flutter's touch slop. Items are laid out lazily, like the
@@ -158,6 +165,8 @@ class WpMultiselectList<T> extends StatefulWidget {
     this.scrollController,
     this.shrinkWrap = false,
     this.physics,
+    this.enabled = true,
+    this.accentColor,
   });
 
   final List<T> items;
@@ -177,6 +186,13 @@ class WpMultiselectList<T> extends StatefulWidget {
   final ScrollController? scrollController;
   final bool shrinkWrap;
   final ScrollPhysics? physics;
+
+  /// When false, items take no touches or keys and the check boxes take
+  /// `PhoneDisabledBrush` (SDK CheckBox `Disabled` state).
+  final bool enabled;
+
+  /// Overrides the theme's accent for the hint and the pressed check box.
+  final Color? accentColor;
 
   /// Key of item [index]'s root.
   @visibleForTesting
@@ -211,6 +227,7 @@ class _WpMultiselectListState<T> extends State<WpMultiselectList<T>> {
   void initState() {
     super.initState();
     _controller.addListener(_changed);
+    _lastReported = _controller.selected;
   }
 
   @override
@@ -223,6 +240,7 @@ class _WpMultiselectListState<T> extends State<WpMultiselectList<T>> {
         _own = null;
       }
       _controller.addListener(_changed);
+      _lastReported = _controller.selected;
     }
     if (!identical(oldWidget.items, widget.items)) {
       _controller.retainAll(widget.items);
@@ -236,11 +254,13 @@ class _WpMultiselectListState<T> extends State<WpMultiselectList<T>> {
     super.dispose();
   }
 
-  Set<T>? _lastReported;
+  /// The selection last reported, so turning selection mode on or off
+  /// with nothing selected reports nothing.
+  late Set<T> _lastReported;
 
   void _changed() {
     final selected = _controller.selected;
-    if (_lastReported == null || !setEquals(_lastReported, selected)) {
+    if (!setEquals(_lastReported, selected)) {
       _lastReported = selected;
       widget.onSelectionChanged?.call(selected);
     }
@@ -264,6 +284,8 @@ class _WpMultiselectListState<T> extends State<WpMultiselectList<T>> {
           selectionEnabled: enabled,
           selected: _controller.isSelected(item),
           hintPanelHeight: widget.hintPanelHeight,
+          enabled: widget.enabled,
+          accentColor: widget.accentColor,
           onSelected: (value) => _controller.setSelected(item, value),
           onContentTap:
               widget.onItemTap == null ? null : () => widget.onItemTap!(item),
@@ -285,6 +307,8 @@ class _WpMultiselectItem extends StatefulWidget {
     required this.selectionEnabled,
     required this.selected,
     required this.hintPanelHeight,
+    required this.enabled,
+    required this.accentColor,
     required this.onSelected,
     required this.onContentTap,
     required this.info,
@@ -295,6 +319,8 @@ class _WpMultiselectItem extends StatefulWidget {
   final bool selectionEnabled;
   final bool selected;
   final double? hintPanelHeight;
+  final bool enabled;
+  final Color? accentColor;
   final ValueChanged<bool> onSelected;
   final VoidCallback? onContentTap;
   final Widget? info;
@@ -436,10 +462,13 @@ class _WpMultiselectItemState extends State<_WpMultiselectItem>
   @override
   Widget build(BuildContext context) {
     final theme = WpPhoneTheme.of(context);
-    final accent = theme.accentColor;
+    final accent = widget.accentColor ?? theme.accentColor;
     final light = theme.backgroundColor.computeLuminance() > 0.5;
-    final foreground =
-        light ? const Color(0xde000000) : const Color(0xffffffff);
+    // SDK PhoneRadioCheckBoxBorderBrush / CheckBrush (PhoneForegroundBrush),
+    // PhoneDisabledBrush when disabled.
+    final foreground = widget.enabled
+        ? (light ? const Color(0xde000000) : const Color(0xffffffff))
+        : (light ? const Color(0x4d000000) : const Color(0x66ffffff));
     final opened = _state == _ItemState.opened;
     final direction = Directionality.of(context);
     final rtl = direction == TextDirection.rtl;
@@ -455,13 +484,18 @@ class _WpMultiselectItemState extends State<_WpMultiselectItem>
 
     final hintHeight = widget.hintPanelHeight;
 
-    return Semantics(
+    void activate() => widget.selectionEnabled
+        ? widget.onSelected(!widget.selected)
+        : widget.onContentTap?.call();
+
+    final item = Semantics(
+      container: true,
       selected: widget.selected,
-      onTap: () => widget.selectionEnabled
-          ? widget.onSelected(!widget.selected)
-          : widget.onContentTap?.call(),
-      onLongPress:
-          widget.selectionEnabled ? null : () => widget.onSelected(true),
+      enabled: widget.enabled,
+      onTap: widget.enabled ? activate : null,
+      onLongPress: widget.enabled && !widget.selectionEnabled
+          ? () => widget.onSelected(true)
+          : null,
       child: ConstrainedBox(
         constraints: const BoxConstraints(
           minHeight: WpMultiselectGeometry.minItemHeight,
@@ -493,6 +527,7 @@ class _WpMultiselectItemState extends State<_WpMultiselectItem>
                           child: GestureDetector(
                             key: WpMultiselectList.contentKey(widget.index),
                             behavior: HitTestBehavior.opaque,
+                            excludeFromSemantics: true,
                             onTap: widget.selectionEnabled
                                 ? () => widget.onSelected(!widget.selected)
                                 : widget.onContentTap,
@@ -544,6 +579,7 @@ class _WpMultiselectItemState extends State<_WpMultiselectItem>
                     width: WpMultiselectGeometry.coverWidth,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
+                      excludeFromSemantics: true,
                       onTap: () => widget.onSelected(!widget.selected),
                     ),
                   ),
@@ -564,6 +600,7 @@ class _WpMultiselectItemState extends State<_WpMultiselectItem>
                         // IsSelected).
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
+                          excludeFromSemantics: true,
                           onTapDown: (_) => setState(() => _pressed = true),
                           onTapUp: (_) => setState(() => _pressed = false),
                           onTapCancel: () => setState(() => _pressed = false),
@@ -584,6 +621,29 @@ class _WpMultiselectItemState extends State<_WpMultiselectItem>
               ],
             );
           },
+        ),
+      ),
+    );
+
+    return ExcludeFocus(
+      excluding: !widget.enabled,
+      child: IgnorePointer(
+        ignoring: !widget.enabled,
+        child: FocusableActionDetector(
+          enabled: widget.enabled,
+          shortcuts: const <ShortcutActivator, Intent>{
+            SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+            SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          },
+          actions: <Type, Action<Intent>>{
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                activate();
+                return null;
+              },
+            ),
+          },
+          child: item,
         ),
       ),
     );
@@ -683,17 +743,22 @@ class WpMultiselectCheckPainter extends CustomPainter {
         height: WpMultiselectGeometry.markSize.height,
       );
 
+  static const _box = Rect.fromLTWH(
+    0,
+    0,
+    WpMultiselectGeometry.checkSize,
+    WpMultiselectGeometry.checkSize,
+  );
+
+  /// The centre line of the 3-pixel border stroke.
+  Rect get borderStrokeRect =>
+      _box.deflate(WpMultiselectGeometry.checkBorder / 2);
+
   @override
   void paint(Canvas canvas, Size size) {
-    const box = Rect.fromLTWH(
-      0,
-      0,
-      WpMultiselectGeometry.checkSize,
-      WpMultiselectGeometry.checkSize,
-    );
-    canvas.drawRect(box, Paint()..color = fillColor);
+    canvas.drawRect(_box, Paint()..color = fillColor);
     canvas.drawRect(
-      box.deflate(WpMultiselectGeometry.checkBorder / 2),
+      borderStrokeRect,
       Paint()
         ..color = borderColor
         ..style = PaintingStyle.stroke

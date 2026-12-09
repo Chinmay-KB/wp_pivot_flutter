@@ -1,6 +1,8 @@
 // WpExpanderView: the Toolkit template's layout and its expand/collapse
 // motion.
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wp_pivot_flutter/src/silverlight_easing.dart';
 import 'package:wp_pivot_flutter/src/wp_expander_view.dart';
@@ -12,16 +14,20 @@ const _quadInOut =
 
 Widget _host(Widget child,
     {bool reduceMotion = false,
+    TextDirection direction = TextDirection.ltr,
     WpPhoneThemeData theme = const WpPhoneThemeData.dark()}) {
   return MaterialApp(
-    home: MediaQuery(
-      data: MediaQueryData(
-          size: const Size(480, 800), disableAnimations: reduceMotion),
-      child: WpPhoneTheme(
-        data: theme,
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(width: 480, child: child),
+    home: Directionality(
+      textDirection: direction,
+      child: MediaQuery(
+        data: MediaQueryData(
+            size: const Size(480, 800), disableAnimations: reduceMotion),
+        child: WpPhoneTheme(
+          data: theme,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(width: 480, child: child),
+          ),
         ),
       ),
     ),
@@ -32,10 +38,13 @@ Widget _view({
   bool? expanded,
   ValueChanged<bool>? onChanged,
   bool nonExpandable = false,
+  bool enabled = true,
   int items = 3,
 }) =>
     WpExpanderView(
       key: const Key('view'),
+      enabled: enabled,
+      semanticLabel: 'thread',
       expanded: expanded,
       onExpansionChanged: onChanged,
       nonExpandable: nonExpandable,
@@ -188,6 +197,57 @@ void main() {
     expect(find.byKey(const Key('header')), findsNothing);
     expect(find.byKey(WpExpanderView.lineKey), findsNothing);
     expect(tester.getSize(find.byKey(const Key('view'))).height, 70);
+    await tester.tap(find.byKey(const Key('nonexp')), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byKey(const Key('view'))).height, 70);
+    expect(find.byKey(const Key('item0')), findsNothing);
+  });
+
+  testWidgets('keyboard: Space and Enter toggle', (tester) async {
+    await tester.pumpWidget(_host(_view()));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(_canvasHeight(tester), 120);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(_canvasHeight(tester), 0);
+  });
+
+  testWidgets('disabled: taps do not toggle', (tester) async {
+    await tester.pumpWidget(_host(_view(enabled: false)));
+    await tester.tap(find.byKey(const Key('header')));
+    await tester.pumpAndSettle();
+    expect(_canvasHeight(tester), 0);
+  });
+
+  testWidgets('semantics: a button with its expanded state', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_host(_view()));
+    SemanticsData data() => tester
+        .getSemantics(find.byKey(WpExpanderView.headerKey))
+        .getSemanticsData();
+    // ignore: deprecated_member_use
+    expect(data().hasFlag(SemanticsFlag.isButton), isTrue);
+    // ignore: deprecated_member_use
+    expect(data().hasFlag(SemanticsFlag.hasExpandedState), isTrue);
+    // ignore: deprecated_member_use
+    expect(data().hasFlag(SemanticsFlag.isExpanded), isFalse);
+    expect(data().label, 'thread');
+    await tester.tap(find.byKey(const Key('header')));
+    await tester.pumpAndSettle();
+    // ignore: deprecated_member_use
+    expect(data().hasFlag(SemanticsFlag.isExpanded), isTrue);
+    handle.dispose();
+  });
+
+  testWidgets('right to left: line and content from the right edge',
+      (tester) async {
+    await tester.pumpWidget(_host(_view(), direction: TextDirection.rtl));
+    expect(tester.getTopRight(find.byKey(const Key('expander'))),
+        const Offset(428, 60));
+    expect(_line(tester), const Rect.fromLTRB(436, 60, 439, 110));
   });
 
   testWidgets('light theme line', (tester) async {
