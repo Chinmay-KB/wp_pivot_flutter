@@ -316,13 +316,12 @@ abstract final class WpLiveTileMotion {
         '(not a tracked pack)',
   );
 
-  /// How long entering or leaving edit mode takes: the recede, the opacity,
-  /// the plane scale ([editPlaneScale]), and a change of lifted tile. Fitted
-  /// from entry (`edit_entry_phone_r01`-`r03`): Calendar's edge was 0.39-0.61
-  /// of the way at the first changed frame, then about 0.8, 0.9, 1.0 at
-  /// frames about 90 ms apart: 1 - e^(-t / 80-120 ms), taken as 100 ms.
-  /// Leaving edit mode and changing the lifted tile are unobserved and use
-  /// the same timing (assumption).
+  /// How long entering edit mode takes: the recede, the opacity and the
+  /// plane scale ([editPlaneScale]). Fitted from entry
+  /// (`edit_entry_phone_r01`-`r03`): Calendar's edge was 0.39-0.61 of the
+  /// way at the first changed frame, then about 0.8, 0.9, 1.0 at frames
+  /// about 90 ms apart: 1 - e^(-t / 80-120 ms), taken as 100 ms. Leaving is
+  /// [editExitDuration]; a change of lifted tile, [editSelectDuration].
   static const editLiftDuration = WpMotionValue<Duration>(
     Duration(milliseconds: 600),
     name: 'edit.lift.duration',
@@ -331,7 +330,39 @@ abstract final class WpLiveTileMotion {
         '(not a tracked pack)',
   );
 
-  /// The easing of [editLiftDuration]: ExponentialEase, EaseOut, exponent 6.
+  /// How long leaving edit mode takes, the same motion as entry run back,
+  /// also eased out ([editLiftCurve], starting fast). Fitted from 12 exits
+  /// (start-screen-interactions-02 `tap_lifted_tile`, `tap_empty_start`,
+  /// `tap_outside_grid` and `back_in_edit`, r01-r03 each): Calendar's left
+  /// edge, from its receded place to rest, was about 0.44, 0.8, 0.96, 1.0
+  /// of the way at frames 60 ms apart from the tap's release; exponent 6
+  /// over 360 ms starting 20 ms after it, rms 0.034 (600 ms: 0.066). Every
+  /// way of leaving fitted the same (350-360 ms).
+  static const editExitDuration = WpMotionValue<Duration>(
+    Duration(milliseconds: 360),
+    name: 'edit.exit.duration',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 edit_interactions_taps-* '
+        'r01-r03 (not a tracked pack)',
+  );
+
+  /// How long a change of lifted tile takes (a tap on another tile in edit
+  /// mode; [editLiftCurve]). Fitted from `tap_other_tile_r01`-`r03`: the
+  /// lifted tile's edge, to its receded place, was 0.67-0.78 of the way at
+  /// the first changed frame (about 58 ms after release) and 0.94 at the
+  /// next: exponent 6 over 190 ms starting 20 ms after release, rms 0.036
+  /// (360 ms: 0.048). Few points in the transition; the newly lifted tile
+  /// overshoots with the pop, so it wasn't fitted.
+  static const editSelectDuration = WpMotionValue<Duration>(
+    Duration(milliseconds: 190),
+    name: 'edit.select.duration',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 '
+        'edit_interactions_taps-tap_other_tile r01-r03 (not a tracked pack)',
+  );
+
+  /// The easing of [editLiftDuration], [editExitDuration] and
+  /// [editSelectDuration]: ExponentialEase, EaseOut, exponent 6.
   static const editLiftCurve = WpMotionValue<Curve>(
     SilverlightEasing.exponential(exponent: 6),
     name: 'edit.lift.curve',
@@ -488,6 +519,8 @@ abstract final class WpLiveTileMotion {
     editPlacementDuration,
     editPlacementCurve,
     editLiftDuration,
+    editExitDuration,
+    editSelectDuration,
     editLiftedScale,
     editRecededScale,
     editRecededOpacity,

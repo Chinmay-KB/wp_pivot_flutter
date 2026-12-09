@@ -81,7 +81,9 @@ class WpTilePlacement {
 /// - every tile position, the lifted tile's included, scales by
 ///   `editPlaneScale` (0.9) about `editPlanePivot`, the centre of the nearest
 ///   scroll viewport (or of the grid when there is none), over
-///   `editLiftDuration`. That the pivot follows the viewport when Start is
+///   `editLiftDuration` on entry and `editExitDuration` (360 ms, eased out
+///   too) on exit; a change of lifted tile takes `editSelectDuration`
+///   (190 ms). That the pivot follows the viewport when Start is
 ///   scrolled is an assumption: every trial is at scroll offset 0;
 /// - the lifted tile ([WpStartEditController.selected]) is drawn above the
 ///   others (only when every placement is keyed, since reordering would
@@ -96,9 +98,14 @@ class WpTilePlacement {
 /// - tiles don't receive pointer events, so taps don't launch; the edit
 ///   affordances of `WpTile` (unpin and resize) still work;
 /// - a tap (released within the touch slop, before the hold) on another
-///   tile lifts it: WP8.1 behaviour, but no capture shows it yet. A tap on
-///   the lifted tile, or on empty grid space, leaves edit mode: provisional,
-///   not captured either;
+///   tile lifts it, and never launches it. A tap on the lifted tile, on
+///   empty grid space, or anywhere the grid isn't hit (the page's margins
+///   outside the scaled plane, below the last row), and Back, leave edit
+///   mode (`tap_other_tile`, `tap_lifted_tile`, `tap_empty_start`,
+///   `tap_outside_grid`, `back_in_edit`, 3 trials each). Back doesn't pop
+///   the route while editing. A tap outside the grid that lands on another
+///   control also leaves edit mode (an assumption: Start's page has no
+///   other control);
 /// - a hold on a tile lifts it, and moving while still holding drags it;
 /// - a new touch on the lifted tile drags it at once, without a hold
 ///   (`dwell_reorder_phone_to_people_r01` frame 8, the first move, already
@@ -256,6 +263,8 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
   // dispose (when a build assert fired before any use) would create its
   // ticker in an unmounted state.
   late final AnimationController _lift;
+  // _lift eased out both ways: leaving edit mode starts fast too.
+  late final CurvedAnimation _liftEased;
   late final AnimationController _select;
   late final AnimationController _pop;
   final ValueNotifier<Duration> _floatTime = ValueNotifier(Duration.zero);
@@ -267,10 +276,17 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     _lift = AnimationController(
       vsync: this,
       duration: WpLiveTileMotion.editLiftDuration.value,
+      reverseDuration: WpLiveTileMotion.editExitDuration.value,
     )..addStatusListener(_liftStatus);
+    final curve = WpLiveTileMotion.editLiftCurve.value;
+    _liftEased = CurvedAnimation(
+      parent: _lift,
+      curve: curve,
+      reverseCurve: curve.flipped,
+    );
     _select = AnimationController(
       vsync: this,
-      duration: WpLiveTileMotion.editLiftDuration.value,
+      duration: WpLiveTileMotion.editSelectDuration.value,
       value: 1,
     );
     _pop = AnimationController(
@@ -328,6 +344,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     final editing = edit?.isEditing ?? false;
     final lifted = editing ? edit!.selected : null;
     final jump = _reduceMotion;
+    _routeOutside(editing);
     if (editing != _editing) {
       _editing = editing;
       if (editing) {
@@ -353,6 +370,52 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     }
   }
 
+  // A tap outside the grid in edit mode, seen through a global pointer
+  // route: no widget of the grid is under it.
+  bool _routed = false;
+  int? _outsidePointer;
+  Offset _outsideDown = Offset.zero;
+
+  void _routeOutside(bool on) {
+    if (on == _routed) return;
+    _routed = on;
+    _outsidePointer = null;
+    final router = GestureBinding.instance.pointerRouter;
+    on
+        ? router.addGlobalRoute(_outsideEvent)
+        : router.removeGlobalRoute(_outsideEvent);
+  }
+
+  /// A tap (released within the touch slop) that went down where the grid
+  /// isn't hit, the page's margins included, leaves edit mode
+  /// (`tap_outside_grid_r01`-`r03`). Inside the grid, tiles and empty grid
+  /// space handle their own taps.
+  void _outsideEvent(PointerEvent event) {
+    if (event is PointerDownEvent) {
+      if (_outsidePointer != null) return;
+      final box = context.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) return;
+      final local = box.globalToLocal(event.position);
+      if (box.hitTest(BoxHitTestResult(), position: local)) return;
+      _outsidePointer = event.pointer;
+      _outsideDown = event.position;
+    } else if (event.pointer == _outsidePointer) {
+      if (event is PointerMoveEvent) {
+        if ((event.position - _outsideDown).distance > kTouchSlop) {
+          _outsidePointer = null;
+        }
+      } else if (event is PointerUpEvent) {
+        _outsidePointer = null;
+        final edit = _edit;
+        if (edit != null && edit.isEditing && edit.dragging == null) {
+          edit.exit();
+        }
+      } else if (event is PointerCancelEvent) {
+        _outsidePointer = null;
+      }
+    }
+  }
+
   void _liftStatus(AnimationStatus status) {
     if (status == AnimationStatus.dismissed) _stopFloat();
   }
@@ -369,8 +432,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
   }
 
   /// The edit-mode progress, eased: 0 at rest, 1 in edit mode.
-  double get _editProgress =>
-      WpLiveTileMotion.editLiftCurve.value.transform(_lift.value);
+  double get _editProgress => _liftEased.value;
 
   /// How much the whole grid is scaled about the pivot.
   double get _planeScale =>
@@ -464,12 +526,14 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _routeOutside(false);
     _edit?.removeListener(_editChanged);
     for (final motion in _motions.values) {
       motion.controller.dispose();
     }
     _hoverTimer?.cancel();
     _floatTicker?.dispose();
+    _liftEased.dispose();
     _lift.dispose();
     _select.dispose();
     _pop.dispose();
@@ -777,6 +841,24 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     final edit = _edit;
     final editing = edit?.isEditing ?? false;
     final lifted = editing ? edit!.selected : null;
+    // Back in edit mode leaves it instead of popping (back_in_edit_r01-r03).
+    return PopScope(
+      canPop: !editing,
+      // onPopInvokedWithResult needs Flutter 3.24; the package supports 3.22.
+      // ignore: deprecated_member_use
+      onPopInvoked: (didPop) {
+        final edit = _edit;
+        if (!didPop && edit != null && edit.isEditing) edit.exit();
+      },
+      child: _build(context, editing: editing, lifted: lifted),
+    );
+  }
+
+  Widget _build(
+    BuildContext context, {
+    required bool editing,
+    required LocalKey? lifted,
+  }) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = widget.columns;
@@ -942,7 +1024,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
 
   /// A tap in edit mode (released within the touch slop, before the hold):
   /// on another tile it lifts that tile; on the lifted tile it leaves edit
-  /// mode (provisional: not captured).
+  /// mode (`tap_other_tile_r01`-`r03`, `tap_lifted_tile_r01`-`r03`).
   void _tapTile(LocalKey key) {
     final edit = _edit;
     if (edit == null || !edit.isEditing || edit.dragging != null) return;
@@ -953,8 +1035,8 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     }
   }
 
-  /// A tap on empty grid space in edit mode leaves it (provisional: not
-  /// captured).
+  /// A tap on empty grid space in edit mode leaves it
+  /// (`tap_empty_start_r01`-`r03`).
   void _tapEmpty() {
     final edit = _edit;
     if (edit == null || !edit.isEditing || edit.dragging != null) return;

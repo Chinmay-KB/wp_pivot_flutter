@@ -13,7 +13,10 @@ import 'reflow.dart';
 /// the held tile lifted; hold-then-drag moves it in one gesture and Start
 /// stays in edit mode after the drop; receded cycle and People tiles kept
 /// animating; a single fast down-move was taken as a tap that left edit mode
-/// and scrolled Start. Which taps leave edit mode is for LT-EDIT to classify.
+/// and scrolled Start. In edit mode a tap on another tile lifts it; a tap on
+/// the lifted tile, on empty Start space or outside the grid, and Back, leave
+/// it (start-screen-interactions-02 `edit_interactions_taps-*`, 3 trials
+/// each); `WpTileGrid` implements these.
 ///
 /// Contract (Freeze B, #142).
 class WpStartEditController extends ChangeNotifier {
