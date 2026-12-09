@@ -1,4 +1,4 @@
-## Unreleased
+## 2.8.3
 
 * Fixed: the Cycle (Photos) slide no longer leaves a gap. The incoming
   image was built on the slide's first frame, so an `Image` in it hadn't
