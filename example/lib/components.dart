@@ -4,6 +4,17 @@ import 'package:wp_pivot_flutter/wp_components.dart';
 import 'package:wp_pivot_flutter/wp_pivot_flutter.dart';
 
 import 'component_gallery_shell.dart';
+import 'gallery/auto_suggest.dart';
+import 'gallery/buttons.dart';
+import 'gallery/list_picker.dart';
+import 'gallery/lists.dart';
+import 'gallery/lockable_pivot.dart';
+import 'gallery/message_box.dart';
+import 'gallery/page_transitions.dart';
+import 'gallery/pickers.dart';
+import 'gallery/progress_ring.dart';
+import 'gallery/text_input.dart';
+import 'gallery/theme.dart';
 
 void main() => runApp(const ComponentGallery());
 
@@ -187,9 +198,123 @@ class _GalleryHomeBody extends StatelessWidget {
             featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
           ),
         ),
+        WpPhoneListEntry(
+          title: 'buttons',
+          subtitle: 'Button, toggle, check box, radio, hyperlink',
+          onPressed: () => pushWpPhonePage(
+            context,
+            _GalleryDemoPage(title: 'buttons', child: buildButtonsDemo()),
+            featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
+          ),
+        ),
+        WpPhoneListEntry(
+          title: 'text input',
+          subtitle: 'TextBox and PasswordBox',
+          onPressed: () => pushWpPhonePage(
+            context,
+            buildTextInputDemo(),
+            featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
+          ),
+        ),
+        WpPhoneListEntry(
+          title: 'auto suggest',
+          subtitle: 'AutoSuggestBox with live filtering',
+          onPressed: () => pushWpPhonePage(
+            context,
+            buildAutoSuggestDemo(),
+            featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
+          ),
+        ),
+        WpPhoneListEntry(
+          title: 'date and time pickers',
+          subtitle: 'LoopingSelector date and time',
+          onPressed: () => pushWpPhonePage(
+            context,
+            _GalleryDemoPage(title: 'date and time pickers', child: buildPickersDemo()),
+            featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
+          ),
+        ),
+        WpPhoneListEntry(
+          title: 'list picker',
+          subtitle: 'ComboBox in place or full screen',
+          onPressed: () => pushWpPhonePage(
+            context,
+            _GalleryDemoPage(title: 'list picker', child: buildListPickerDemo()),
+            featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
+          ),
+        ),
+        WpPhoneListEntry(
+          title: 'expander and multiselect',
+          subtitle: 'ExpanderView and MultiselectList',
+          onPressed: () => pushWpPhonePage(
+            context,
+            _GalleryDemoPage(title: 'expander and multiselect', child: buildListsDemo()),
+            featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
+          ),
+        ),
+        WpPhoneListEntry(
+          title: 'progress ring',
+          subtitle: 'Indeterminate busy indicator',
+          onPressed: () => pushWpPhonePage(
+            context,
+            _GalleryDemoPage(title: 'progress ring', child: buildProgressRingDemo()),
+            featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
+          ),
+        ),
+        WpPhoneListEntry(
+          title: 'message box',
+          subtitle: 'ContentDialog with the swivel',
+          onPressed: () => pushWpPhonePage(
+            context,
+            buildMessageBoxDemo(),
+            featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
+          ),
+        ),
+        WpPhoneListEntry(
+          title: 'page transitions',
+          subtitle: 'Swivel, slide, rotate, roll, continuum',
+          onPressed: () => pushWpPhonePage(
+            context,
+            buildPageTransitionsDemo(),
+            featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
+          ),
+        ),
+        WpPhoneListEntry(
+          title: 'lockable pivot',
+          subtitle: 'Lock the pivot to its current item',
+          onPressed: () => pushWpPhonePage(
+            context,
+            buildLockablePivotDemo(),
+            featherMaxIndex: 0,
+          ),
+        ),
+        WpPhoneListEntry(
+          title: 'theme',
+          subtitle: 'Light and dark themes with accents',
+          onPressed: () => pushWpPhonePage(
+            context,
+            _GalleryDemoPage(title: 'theme', child: buildThemeDemo()),
+            featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
+          ),
+        ),
       ],
     );
   }
+}
+
+/// Page chrome for gallery demos whose body is a bare control list.
+class _GalleryDemoPage extends StatelessWidget {
+  const _GalleryDemoPage({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => WpPhonePage(
+        applicationTitle: 'components',
+        pageTitle: title,
+        body: child,
+      );
 }
 
 class ApplicationBarDemo extends StatefulWidget {

@@ -87,6 +87,39 @@ void main() {
     });
   }
 
+  for (final title in const <String>[
+    'buttons',
+    'text input',
+    'auto suggest',
+    'date and time pickers',
+    'list picker',
+    'expander and multiselect',
+    'progress ring',
+    'message box',
+    'page transitions',
+    'lockable pivot',
+    'theme',
+  ]) {
+    testWidgets('$title demo is listed and opens cleanly', (tester) async {
+      _phoneViewport(tester);
+      await tester.pumpWidget(_gallery(disableAnimations: true));
+      await tester.scrollUntilVisible(
+        find.text(title),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text(title));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(title));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      final navigator =
+          tester.state<NavigatorState>(find.byType(Navigator).first);
+      expect(navigator.canPop(), isTrue);
+    });
+  }
+
   testWidgets('opening a demo uses WpPhonePageRoute not MaterialPageRoute',
       (tester) async {
     _phoneViewport(tester);

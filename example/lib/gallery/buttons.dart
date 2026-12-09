@@ -27,24 +27,26 @@ class _ButtonsDemoState extends State<_ButtonsDemo> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 48),
         children: <Widget>[
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
             children: <Widget>[
               WpButton(
                 onPressed: () => setState(() => _presses++),
                 child: Text('pressed $_presses'),
               ),
-              const SizedBox(width: 12),
               const WpButton(onPressed: null, child: Text('disabled')),
             ],
           ),
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
             children: <Widget>[
               WpToggleButton(
                 value: _bold,
                 onChanged: (v) => setState(() => _bold = v),
                 child: const Text('bold'),
               ),
-              const SizedBox(width: 12),
               const WpToggleButton(
                 value: true,
                 onChanged: null,
