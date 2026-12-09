@@ -1,4 +1,4 @@
-## Unreleased
+## 2.8.0
 
 * `WpAlphabetGrid` can animate like WP8.1: with the new `animated: true`,
   rows swivel in top to bottom when it opens and keep turning out when
