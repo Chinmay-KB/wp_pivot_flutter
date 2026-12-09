@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'live_tile/start_background.dart';
 import 'live_tile/tile_size.dart';
 import 'wp_phone_theme.dart';
+import 'wp_tile_grid_scale.dart';
 import 'wp_tilt_effect.dart';
 
 /// A reusable Windows Phone tile surface.
@@ -122,15 +123,20 @@ class _WpTileState extends State<WpTile> {
           'WpTile requires a parent-provided width and height.',
         );
         final referenceWidth = _referenceExtent(widget.size.columnSpan);
-        final referenceHeight = _referenceExtent(widget.size.rowSpan);
-        final referenceScale = constraints.maxWidth / referenceWidth;
+        // In a grid, its scale: mid-resize the tile's own width is between
+        // two sizes and would scale the buttons by up to about 2.
+        final referenceScale = WpTileGridScale.maybeOf(context) ??
+            constraints.maxWidth / referenceWidth;
+        // The buttons sit on the tile's corners as laid out, which mid-resize
+        // differ from its size class's.
+        final corner = Offset(constraints.maxWidth, constraints.maxHeight);
         return OverlayPortal(
           controller: _overlayController,
           overlayChildBuilder: (context) => Stack(
             children: <Widget>[
               if (widget.onUnpin != null)
                 _editFollower(
-                  center: Offset(referenceWidth, 0) * referenceScale,
+                  center: Offset(corner.dx, 0),
                   visualSize: _editButtonDiameter * referenceScale,
                   semanticLabel: _editLabel('Unpin', effectiveLabel),
                   foregroundColor: theme.foregroundColor,
@@ -140,8 +146,7 @@ class _WpTileState extends State<WpTile> {
                 ),
               if (widget.onResize != null)
                 _editFollower(
-                  center:
-                      Offset(referenceWidth, referenceHeight) * referenceScale,
+                  center: corner,
                   visualSize: _editButtonDiameter * referenceScale,
                   semanticLabel: _editLabel('Resize', effectiveLabel),
                   foregroundColor: theme.foregroundColor,

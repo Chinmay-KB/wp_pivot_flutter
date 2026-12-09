@@ -1,3 +1,8 @@
+## Unreleased
+
+* Fixed: during a resize in `WpTileGrid` the edit buttons of `WpTile` no
+  longer flash up to about twice their size. They take their size from the
+  grid's scale and sit on the tile's corners as laid out.
 ## 2.7.0
 
 * Changed: `wpStartReflow` moves tiles up as WP8.1 does (new emulator
