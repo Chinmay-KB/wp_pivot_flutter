@@ -1,4 +1,4 @@
-## Unreleased
+## 2.9.0
 
 * `wpStartReflow`: after a drop, rows close up as on WP8.1. Wherever every
   tile below a row boundary fits a row higher, they all move up together,
