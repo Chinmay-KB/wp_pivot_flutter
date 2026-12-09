@@ -26,8 +26,9 @@ timestamp per grab, from the Glance XDE bridge, in
   `live_tiles_people_wide_flips-01/frames/001098.png`).
 - **Placeholders are three tints**, not one: `3e65ff` (the accent), `6e8bff`
   and `9eb2ff`, which are 25 % and 50 % of the way from the accent to white
-  (`Color.lerp` rounds the green channel one level away from these; a
-  truncating blend gives them exactly). The package drew all of them in the
+  (the package blends with truncating integer arithmetic, which gives
+  them exactly; `Color.lerp` rounds a level away, and differently between
+  Flutter versions). The package drew all of them in the
   flat accent. After the photos leave (about 22 s), the rest state is:
 
   | row | c0 | c1 | c2 | c3 | c4 | c5 |
