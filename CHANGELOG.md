@@ -1,5 +1,9 @@
 ## Unreleased
 
+* `WpContextMenu` and `WpContextMenuArea`: the Windows Phone 8.1 hold menu,
+  as in the app list. It opens full-width under or over the held item with
+  the 8.1 `MenuFlyout` look and motion, while the page behind recedes to
+  0.94 and dims (Windows Phone Toolkit `ContextMenu`). Portrait only.
 * `WpCycleTileContent.frameAspectRatio`: a cycle tile whose images are
   wider or taller than the tile pans each image slowly across the tile, as
   the WP8.1 Photos and Music tiles do (#130). Overscan, inset and pan speed
