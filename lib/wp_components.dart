@@ -17,6 +17,7 @@ export 'src/start_edit/reflow.dart' hide wpStartMovePreview;
 export 'src/wp_alphabet_grid.dart';
 export 'src/wp_app_list.dart';
 export 'src/wp_application_bar.dart';
+export 'src/wp_auto_suggest_box.dart' show WpAutoSuggestBox;
 export 'src/wp_buttons.dart'
     show WpButton, WpCheckBox, WpHyperlinkButton, WpRadioButton, WpToggleButton;
 export 'src/wp_context_menu.dart'
@@ -39,7 +40,13 @@ export 'src/wp_split_surface_view.dart';
 export 'src/wp_staggered_scene_transition.dart';
 export 'src/wp_start_turnstile.dart';
 export 'src/wp_swivel_transition.dart' show WpSwivelMode, WpSwivelTransition;
-export 'src/wp_text_box.dart';
+export 'src/wp_text_box.dart'
+    hide
+        WpTextBoxColors,
+        WpTextBoxGeometry,
+        WpTextBoxMotion,
+        WpTextFieldCore,
+        WpTextFieldCoreState;
 export 'src/wp_tile.dart';
 export 'src/wp_tile_grid.dart';
 export 'src/wp_tilt_effect.dart';

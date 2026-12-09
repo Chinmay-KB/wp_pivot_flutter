@@ -75,6 +75,22 @@
   Provisional, with no capture yet: the header (the Toolkit sample's subtle
   20-pixel line), the caret width, and every Toolkit value.
 
+* Added `WpAutoSuggestBox`. Its API is the WP8.1 SDK `AutoSuggestBox`'s:
+  the app supplies `suggestions` as `onTextChanged` reports what the user
+  types, and `onSuggestionChosen` reports the pick. It draws and behaves like
+  the Toolkit's `AutoCompleteBox`:
+  - The box is a `WpTextBox` with its text 7 pixels in.
+  - Once the text reaches `minimumPrefixLength`, a white pop-up with a
+    3-pixel accent border opens over the box's bottom border. It opens below
+    the box, or above it when there is more room there, and is capped by
+    that room and `maxDropDownHeight`.
+  - Items are 48 pixels apart; the highlighted one is in the accent colour.
+  - Tapping a suggestion takes it and keeps the focus.
+  - Down and Up preview suggestions, Enter takes one and Escape goes back to
+    the typed text.
+
+  Provisional, with no capture yet: every value.
+
 ## 2.9.0
 
 * `wpStartReflow`: after a drop, rows close up as on WP8.1. Wherever every
