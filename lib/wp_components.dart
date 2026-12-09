@@ -5,15 +5,12 @@
 library;
 
 export 'src/live_tile/content.dart';
-export 'src/live_tile/controller.dart';
-export 'src/live_tile/cycle_tile.dart';
-export 'src/live_tile/flip_tile.dart';
-export 'src/live_tile/iconic_tile.dart';
+export 'src/live_tile/controller.dart' hide WpLiveTileControllerBinding;
 export 'src/live_tile/live_tile.dart';
-export 'src/live_tile/notification_queue_tile.dart';
-export 'src/live_tile/people_tile.dart';
-export 'src/live_tile/scheduler.dart';
-export 'src/live_tile/start_background.dart';
+export 'src/live_tile/notification_queue_tile.dart' show WpTileBadge;
+export 'src/live_tile/scheduler.dart' hide WpLiveTileSchedulerCore;
+export 'src/live_tile/start_background.dart'
+    show WpStartBackground, WpStartBackgroundScope;
 export 'src/live_tile/tile_size.dart';
 export 'src/start_edit/edit_scope.dart';
 export 'src/start_edit/reflow.dart';
