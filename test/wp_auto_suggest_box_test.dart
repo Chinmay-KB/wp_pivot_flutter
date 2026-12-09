@@ -18,7 +18,14 @@ class _Harness extends StatefulWidget {
     this.focusNode,
     this.chosen,
     this.typed,
+    this.header,
+    this.enabled = true,
+    this.light = false,
   });
+
+  final String? header;
+  final bool enabled;
+  final bool light;
 
   final double top;
   final double maxDropDownHeight;
@@ -37,9 +44,14 @@ class _HarnessState extends State<_Harness> {
   @override
   Widget build(BuildContext context) => MaterialApp(
         home: WpPhoneTheme(
-          data: const WpPhoneThemeData.dark().copyWith(accentColor: _accent),
+          data: (widget.light
+                  ? const WpPhoneThemeData(
+                      backgroundColor: Color(0xffffffff),
+                      foregroundColor: Color(0xff000000),
+                    )
+                  : const WpPhoneThemeData.dark())
+              .copyWith(accentColor: _accent),
           child: Scaffold(
-            resizeToAvoidBottomInset: false,
             body: Stack(children: [
               Positioned(
                 left: 0,
@@ -47,6 +59,8 @@ class _HarnessState extends State<_Harness> {
                 top: widget.top,
                 child: WpAutoSuggestBox<String>(
                   key: const Key('box'),
+                  header: widget.header,
+                  enabled: widget.enabled,
                   focusNode: widget.focusNode,
                   suggestions: _suggestions,
                   maxDropDownHeight: widget.maxDropDownHeight,
@@ -149,22 +163,84 @@ void main() {
     expect(r.left, 12);
   });
 
-  testWidgets('capped by the room and by MaxDropDownHeight', (tester) async {
+  testWidgets('capped by MaxDropDownHeight and by the room', (tester) async {
     _surface(tester);
     await tester.pumpWidget(const _Harness(top: 100, maxDropDownHeight: 100));
     await _type(tester, 's');
     expect(tester.getSize(_popup).height, 100);
 
-    // Box at 300: control at 312, room below 800 - 48 - 312 - 2 = 438.
+    // A 400-high surface, box at 160: the control is at 172, with 172
+    // above against 400 - 48 - 172 = 180 below, so the pop-up goes below
+    // and the room, 180 - 2, binds (the four items need 214).
     await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(const _Harness(top: 300));
+    tester.view.physicalSize = const Size(480, 400);
+    await tester.pumpWidget(const _Harness(top: 160));
     await _type(tester, 's');
-    expect(tester.getSize(_popup).height, 3 + 8 + 4 * 48 + 8 + 3);
+    expect(tester.getRect(_popup).top, 160 + 12 + 48 + 2 - 6);
+    expect(tester.getSize(_popup).height, 178);
+  });
+
+  testWidgets('the keyboard takes room: the pop-up stays above it',
+      (tester) async {
+    _surface(tester);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+    // Default Scaffold, which removes the inset from its body.
+    await tester.pumpWidget(const _Harness(top: 200));
+    await _type(tester, 's');
+    // Display 800 - 336 = 464: 212 above against 464 - 48 - 212 = 204
+    // below, so above, room 210.
+    final r = tester.getRect(_popup);
+    expect(r.bottom, 200 + 12 - 2 + 6);
+    expect(r.height, 210);
     await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(const _Harness(top: 500));
+    await tester.pumpWidget(const _Harness(top: 100));
     await _type(tester, 's');
-    // Above: room 512 - 2 = 510 is more than the list needs.
+    // 112 above against 464 - 48 - 112 = 304 below: below, room 302.
+    expect(tester.getRect(_popup).top, 100 + 12 + 48 + 2 - 6);
     expect(tester.getSize(_popup).height, 3 + 8 + 4 * 48 + 8 + 3);
+    expect(tester.getRect(_popup).bottom, lessThanOrEqualTo(464));
+  });
+
+  testWidgets('the list padding does not scroll', (tester) async {
+    _surface(tester);
+    await tester.pumpWidget(const _Harness(top: 100, maxDropDownHeight: 120));
+    await _type(tester, 's');
+    final popup = tester.getRect(_popup);
+    final list = tester.getRect(
+        find.descendant(of: _popup, matching: find.byType(Scrollable)));
+    expect(list.top, popup.top + 3 + 8);
+    expect(list.bottom, popup.bottom - 3 - 8);
+  });
+
+  testWidgets('placed against the box under a header', (tester) async {
+    _surface(tester);
+    await tester.pumpWidget(const _Harness(top: 100, header: 'City'));
+    await _type(tester, 'se');
+    expect(tester.getRect(_popup).top, 100 + 27 + 12 + 48 + 2 - 6);
+  });
+
+  testWidgets('a press outside closes it and goes no further; focus stays',
+      (tester) async {
+    _surface(tester);
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(_Harness(focusNode: focus));
+    await _type(tester, 'se');
+    expect(_popup, findsOneWidget);
+    await tester.tapAt(const Offset(240, 700));
+    await tester.pump();
+    await tester.pump();
+    expect(_popup, findsNothing);
+    expect(focus.hasFocus, isTrue);
+  });
+
+  testWidgets('light theme items', (tester) async {
+    _surface(tester);
+    await tester.pumpWidget(const _Harness(light: true));
+    await _type(tester, 'se');
+    expect(_itemColor(tester, 0), const Color(0xde000000));
+    final deco = tester.widget<Container>(_popup).decoration! as BoxDecoration;
+    expect(deco.color, const Color(0xffffffff));
   });
 
   testWidgets('MinimumPrefixLength', (tester) async {
@@ -245,19 +321,42 @@ void main() {
     expect(_popup, findsNothing);
   });
 
-  testWidgets('disabled: no pop-up, no input', (tester) async {
+  testWidgets('disabling closes it', (tester) async {
     _surface(tester);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: WpAutoSuggestBox<String>(
-          suggestions: _cities,
-          enabled: false,
-          onTextChanged: (_) {},
-        ),
-      ),
-    ));
-    await tester.tap(find.byType(EditableText), warnIfMissed: false);
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(_Harness(focusNode: focus));
+    await _type(tester, 'se');
+    expect(_popup, findsOneWidget);
+    await tester.pumpWidget(_Harness(focusNode: focus, enabled: false));
     await tester.pump();
     expect(_popup, findsNothing);
+  });
+
+  testWidgets(
+      'keyboard: Down and F4 open it, Enter with none highlighted '
+      'closes it', (tester) async {
+    _surface(tester);
+    final chosen = <String>[];
+    await tester.pumpWidget(_Harness(chosen: chosen));
+    await _type(tester, 'se');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump();
+    expect(_popup, findsNothing);
+    expect(chosen, isEmpty);
+    expect(_text(tester), 'se');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    await tester.pump();
+    expect(_popup, findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.f4);
+    await tester.pump();
+    await tester.pump();
+    expect(_popup, findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.f4);
+    await tester.pump();
+    await tester.pump();
+    expect(_popup, findsOneWidget);
   });
 }

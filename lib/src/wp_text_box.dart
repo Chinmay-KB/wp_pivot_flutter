@@ -804,15 +804,19 @@ class WpTextFieldCoreState extends State<WpTextFieldCore>
     // SDK: the template's root Grid has a transparent background, so a tap
     // anywhere on the control (overhang included) focuses it. The text's own
     // gestures and the action icon win inside their areas.
-    control = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: widget.enabled
-          ? () {
-              _focusNode.requestFocus();
-              editableTextKey.currentState?.requestKeyboard();
-            }
-          : null,
-      child: control,
+    // Inside the text field's tap region, so a press on the overhang is not
+    // a tap outside the field (which unfocuses it on desktop and web).
+    control = TextFieldTapRegion(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.enabled
+            ? () {
+                _focusNode.requestFocus();
+                editableTextKey.currentState?.requestKeyboard();
+              }
+            : null,
+        child: control,
+      ),
     );
 
     // Disabled: no input and no focus.

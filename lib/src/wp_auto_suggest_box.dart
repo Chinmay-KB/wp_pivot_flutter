@@ -13,13 +13,15 @@ import 'wp_text_box.dart';
 //   under the Microsoft Public License (MS-PL). See licenses/MS-PL.txt in the
 //   package source distribution. Values are 480-wide pixels, "from the
 //   Toolkit" until a capture confirms them.
-// - SDK: the WP8.1 Silverlight `TextBox`/`ListBoxItem` templates and
-//   `ThemeResources.xaml` (via WpTextBox), and the shape of the WP8.1
-//   Windows Runtime `AutoSuggestBox` API: the app supplies the suggestions
-//   as the text changes, and is told which one was chosen. Its template
-//   (view pixels) agrees with the Toolkit's pop-up to within the 1.2 scale
-//   (2.5 border: 3; items 6.5,9.5 in: 7.8,11.4; light pop-up on a dark
-//   theme) but is not used for geometry.
+// - SDK: the WP8.1 Silverlight `TextBox`, `ListBox`, `ScrollViewer` and
+//   `ListBoxItem` templates and `ThemeResources.xaml` (via WpTextBox), and
+//   the shape of the WP8.1 Windows Runtime `AutoSuggestBox` API: the app
+//   supplies the suggestions as the text changes, and is told which one was
+//   chosen. Its template (view pixels) is not used for geometry. Like the
+//   Toolkit's, it draws a white pop-up with an accent border on the dark
+//   theme; its 2.5 border and 6.5 item inset would be the Toolkit's 3 and
+//   about 8 at a 1.2 scale (unverified), but its items have a 9.5 margin on
+//   top only, against the Toolkit's 7 above and below.
 
 /// Geometry of [WpAutoSuggestBox]'s suggestions pop-up, in 480-unit pixels.
 @visibleForTesting
@@ -39,7 +41,9 @@ abstract final class WpAutoSuggestBoxGeometry {
   /// `PhoneTextBoxEditBorderBrush` (the accent colour).
   static const border = WpTextBoxGeometry.border;
 
-  /// TK `Selector` `Padding` 0,8.
+  /// TK `Selector` `Padding` 0,8. The SDK `ListBox` hands it to its
+  /// `ScrollViewer`, which puts it around the scrolling content, so it does
+  /// not scroll.
   static const listPadding = 8.0;
 
   /// TK `ItemTemplate`: `ContentControl` margin 8,7 around a 25.333-pixel
@@ -125,6 +129,10 @@ class WpAutoSuggestBox<T extends Object> extends StatefulWidget {
 
   @visibleForTesting
   static const popupKey = ValueKey<String>('wp-auto-suggest-popup');
+
+  /// Key of the transparent layer behind the pop-up that closes it.
+  @visibleForTesting
+  static const barrierKey = ValueKey<String>('wp-auto-suggest-barrier');
 
   /// Key of the suggestion at [index] in the pop-up.
   @visibleForTesting
@@ -212,7 +220,10 @@ class _WpAutoSuggestBoxState<T extends Object>
 
   void _focusChanged() {
     // TK FocusChanged: losing focus closes the drop-down.
-    if (!_focusNode.hasFocus) _open = false;
+    if (!_focusNode.hasFocus) {
+      _open = false;
+      _highlight = -1;
+    }
     setState(_syncPortal);
   }
 
@@ -277,11 +288,17 @@ class _WpAutoSuggestBoxState<T extends Object>
         return KeyEventResult.handled;
       }
     } else if (key == LogicalKeyboardKey.arrowDown) {
+      _typed = _controller.text;
+      _highlight = -1;
       setState(() => _open = true);
       _syncPortal();
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.f4) {
+      if (!_visible) {
+        _typed = _controller.text;
+        _highlight = -1;
+      }
       setState(() => _open = !_visible);
       _syncPortal();
       return KeyEventResult.handled;
@@ -320,8 +337,11 @@ class _WpAutoSuggestBoxState<T extends Object>
     final controlY = topLeft.dy + overhang;
     final controlWidth = region.size.width - 2 * overhang;
     final controlHeight = region.size.height - 2 * overhang;
+    // The keyboard's inset as the overlay sees it (a Scaffold removes it
+    // from its body's MediaQuery).
+    final overlayContext = Overlay.of(context).context;
     final display = overlay.size.height -
-        (MediaQuery.maybeViewInsetsOf(context)?.bottom ?? 0);
+        (MediaQuery.maybeViewInsetsOf(overlayContext)?.bottom ?? 0);
     final below = display - controlHeight - controlY;
     final above = controlY > below;
     final room = above
@@ -354,11 +374,12 @@ class _WpAutoSuggestBoxState<T extends Object>
           width: WpAutoSuggestBoxGeometry.border,
         ),
       ),
+      padding: const EdgeInsets.symmetric(
+        vertical: WpAutoSuggestBoxGeometry.listPadding,
+      ),
       child: ListView.builder(
         shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(
-          vertical: WpAutoSuggestBoxGeometry.listPadding,
-        ),
+        padding: EdgeInsets.zero,
         itemCount: widget.suggestions.length,
         itemBuilder: (context, index) {
           final text =
@@ -393,25 +414,51 @@ class _WpAutoSuggestBoxState<T extends Object>
     );
 
     final left = topLeft.dx + overhang;
-    final popup = TextFieldTapRegion(child: list);
+    final Widget placed;
     if (above) {
       final bottom = controlY -
           WpAutoSuggestBoxGeometry.popupOffset +
           WpAutoSuggestBoxGeometry.borderOverlap;
-      return Positioned(
+      placed = Positioned(
         left: left,
         bottom: overlay.size.height - bottom,
-        child: popup,
+        child: list,
+      );
+    } else {
+      placed = Positioned(
+        left: left,
+        top: controlY +
+            controlHeight +
+            WpAutoSuggestBoxGeometry.popupOffset -
+            WpAutoSuggestBoxGeometry.borderOverlap,
+        child: list,
       );
     }
-    return Positioned(
-      left: left,
-      top: controlY +
-          controlHeight +
-          WpAutoSuggestBoxGeometry.popupOffset -
-          WpAutoSuggestBoxGeometry.borderOverlap,
-      child: popup,
+    // TK PopupHelper: a transparent canvas over the whole frame, behind the
+    // list, closes the pop-up on any press outside it and takes that press
+    // (the box keeps its focus). Inside the text field's tap region, so the
+    // field does not see it as a tap outside.
+    return TextFieldTapRegion(
+      child: Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: Listener(
+              key: WpAutoSuggestBox.barrierKey,
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (_) => _close(),
+            ),
+          ),
+          placed,
+        ],
+      ),
     );
+  }
+
+  void _close() {
+    if (!_open) return;
+    _highlight = -1;
+    setState(() => _open = false);
+    _syncPortal();
   }
 
   @override
