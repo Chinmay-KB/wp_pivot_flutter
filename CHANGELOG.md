@@ -1,5 +1,10 @@
-## Unreleased
+## 2.5.0
 
+* `WpTileGrid` edit mode moves as WP8.1 does, from emulator trials: the
+  grid plane scales to 0.9 about its centre, the lifted tile pops and
+  settles, the other tiles float, and resizes animate over 260 ms. Taps in
+  edit mode lift another tile, or leave edit mode on the lifted tile or on
+  empty space. Values are provisional where the trials are sparse.
 * `wp_components.dart` exports only the live-tile API meant for callers:
   template widgets, the scheduler core, the controller binding and the
   Start background's render internals stay in `src/`.
