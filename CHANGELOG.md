@@ -1,5 +1,10 @@
 ## Unreleased
 
+* `WpStartTurnstile`: a tile cut by the bottom or right screen edge now
+  leaves with the lowest whole row instead of ahead of it. The stagger is
+  measured from the lowest, rightmost fully visible tile. Against three
+  emulator launches, the exit's fall time (first tile gone to last tile
+  gone) drops from about 295 ms to 200 ms; native is 160–195 ms.
 * `WpCycleTileContent.frameAspectRatio`: a cycle tile whose images are
   wider or taller than the tile pans each image slowly across the tile, as
   the WP8.1 Photos and Music tiles do (#130). Overscan, inset and pan speed
