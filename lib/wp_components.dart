@@ -37,6 +37,7 @@ export 'src/wp_date_time_picker.dart'
         wpEnglishMonthNames,
         wpShortDate,
         wpShortTime;
+export 'src/wp_gestures.dart';
 export 'src/wp_looping_selector.dart'
     show
         WpLoopingSelector,

@@ -14,6 +14,8 @@ class PivotMotion {
     this.commitFraction = .5,
     this.flingVelocity = 500,
     this.flingStopTimeout = const Duration(milliseconds: 75),
+    this.lockDuration = const Duration(milliseconds: 200),
+    this.lockHeaderOffset = 20,
   })  : assert(dragThreshold >= 0),
         assert(commitFraction > 0 && commitFraction <= 1),
         assert(flingVelocity > 0);
@@ -27,6 +29,16 @@ class PivotMotion {
 
   /// A held endpoint must not retain the speed of an earlier movement sample.
   final Duration flingStopTimeout;
+
+  /// [WpPivotView.isLocked]: how long the other headers take to fade out (or
+  /// back in), linearly. Toolkit `LockablePivot._animTime`, 200 ms, with no
+  /// easing function (from the Toolkit).
+  final Duration lockDuration;
+
+  /// [WpPivotView.isLocked]: how far right the other headers move as they
+  /// fade, in reference-width pixels. Toolkit `LockablePivot._animOffset`
+  /// (from the Toolkit).
+  final double lockHeaderOffset;
 }
 
 class PivotPowerCurve extends Curve {
