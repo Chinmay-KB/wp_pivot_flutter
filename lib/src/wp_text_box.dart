@@ -211,14 +211,14 @@ class WpTextBox extends StatefulWidget {
     this.actionIconSemanticLabel,
     this.hidesActionIconWhenEmpty = false,
     this.accentColor,
-  }) : assert(lengthIndicatorThreshold >= 0),
-       assert(maxLength == null || maxLength > 0),
-       assert(
-         displayedMaxLength == null ||
-             maxLength == null ||
-             displayedMaxLength <= maxLength,
-         'TK: the displayed maximum length cannot be greater than maxLength',
-       );
+  })  : assert(lengthIndicatorThreshold >= 0),
+        assert(maxLength == null || maxLength > 0),
+        assert(
+          displayedMaxLength == null ||
+              maxLength == null ||
+              displayedMaxLength <= maxLength,
+          'TK: the displayed maximum length cannot be greater than maxLength',
+        );
 
   final TextEditingController? controller;
   final FocusNode? focusNode;
@@ -329,47 +329,47 @@ class WpPasswordBox extends StatefulWidget {
 class _WpPasswordBoxState extends State<WpPasswordBox> {
   @override
   Widget build(BuildContext context) => _WpTextField(
-    controller: widget.controller,
-    focusNode: widget.focusNode,
-    header: widget.header,
-    hint: widget.hint,
-    enabled: widget.enabled,
-    readOnly: false,
-    autofocus: widget.autofocus,
-    onChanged: widget.onChanged,
-    onSubmitted: widget.onSubmitted,
-    keyboardType: TextInputType.visiblePassword,
-    textInputAction: widget.textInputAction,
-    maxLength: widget.maxLength,
-    obscuringCharacter: widget.obscuringCharacter,
-    accentColor: widget.accentColor,
-  );
+        controller: widget.controller,
+        focusNode: widget.focusNode,
+        header: widget.header,
+        hint: widget.hint,
+        enabled: widget.enabled,
+        readOnly: false,
+        autofocus: widget.autofocus,
+        onChanged: widget.onChanged,
+        onSubmitted: widget.onSubmitted,
+        keyboardType: TextInputType.visiblePassword,
+        textInputAction: widget.textInputAction,
+        maxLength: widget.maxLength,
+        obscuringCharacter: widget.obscuringCharacter,
+        accentColor: widget.accentColor,
+      );
 }
 
 class _WpTextBoxState extends State<WpTextBox> {
   @override
   Widget build(BuildContext context) => _WpTextField(
-    controller: widget.controller,
-    focusNode: widget.focusNode,
-    header: widget.header,
-    hint: widget.hint,
-    enabled: widget.enabled,
-    readOnly: widget.readOnly,
-    autofocus: widget.autofocus,
-    onChanged: widget.onChanged,
-    onSubmitted: widget.onSubmitted,
-    keyboardType: widget.keyboardType,
-    textInputAction: widget.textInputAction,
-    maxLength: widget.maxLength,
-    lengthIndicatorVisible: widget.lengthIndicatorVisible,
-    lengthIndicatorThreshold: widget.lengthIndicatorThreshold,
-    displayedMaxLength: widget.displayedMaxLength,
-    actionIcon: widget.actionIcon,
-    onActionIconTap: widget.onActionIconTap,
-    actionIconSemanticLabel: widget.actionIconSemanticLabel,
-    hidesActionIconWhenEmpty: widget.hidesActionIconWhenEmpty,
-    accentColor: widget.accentColor,
-  );
+        controller: widget.controller,
+        focusNode: widget.focusNode,
+        header: widget.header,
+        hint: widget.hint,
+        enabled: widget.enabled,
+        readOnly: widget.readOnly,
+        autofocus: widget.autofocus,
+        onChanged: widget.onChanged,
+        onSubmitted: widget.onSubmitted,
+        keyboardType: widget.keyboardType,
+        textInputAction: widget.textInputAction,
+        maxLength: widget.maxLength,
+        lengthIndicatorVisible: widget.lengthIndicatorVisible,
+        lengthIndicatorThreshold: widget.lengthIndicatorThreshold,
+        displayedMaxLength: widget.displayedMaxLength,
+        actionIcon: widget.actionIcon,
+        onActionIconTap: widget.onActionIconTap,
+        actionIconSemanticLabel: widget.actionIconSemanticLabel,
+        hidesActionIconWhenEmpty: widget.hidesActionIconWhenEmpty,
+        accentColor: widget.accentColor,
+      );
 }
 
 class _WpTextField extends StatefulWidget {
@@ -478,9 +478,8 @@ class _WpTextFieldState extends State<_WpTextField>
     _lastText = _controller.text;
     _hintShown = _controller.text.isEmpty;
     _indicatorShown = _indicatorWanted;
-    _indicatorFrom = _indicatorTo = _indicatorShown
-        ? WpTextBoxGeometry.lengthIndicatorTravel
-        : 0;
+    _indicatorFrom = _indicatorTo =
+        _indicatorShown ? WpTextBoxGeometry.lengthIndicatorTravel : 0;
     _indicator.value = 1;
   }
 
@@ -504,6 +503,7 @@ class _WpTextFieldState extends State<_WpTextField>
       }
       _focusNode.addListener(_focusChanged);
     }
+    if (!widget.enabled && _focusNode.hasFocus) _focusNode.unfocus();
     _updateIndicator();
   }
 
@@ -558,7 +558,9 @@ class _WpTextFieldState extends State<_WpTextField>
       !(widget.hidesActionIconWhenEmpty && _controller.text.isEmpty);
 
   String get _indicatorText {
-    final max = widget.displayedMaxLength ?? widget.maxLength ?? 0;
+    // TK: DisplayedMaxLength when above 0, else MaxLength (0: no limit).
+    final displayed = widget.displayedMaxLength ?? 0;
+    final max = displayed > 0 ? displayed : widget.maxLength ?? 0;
     return '${_controller.text.length}/$max';
   }
 
@@ -609,9 +611,8 @@ class _WpTextFieldState extends State<_WpTextField>
     final inset = password
         ? WpTextBoxGeometry.passwordInset
         : WpTextBoxGeometry.textInset;
-    final endPad = _actionIconShown
-        ? WpTextBoxGeometry.actionIconTextPadding
-        : 0.0;
+    final endPad =
+        _actionIconShown ? WpTextBoxGeometry.actionIconTextPadding : 0.0;
     final textStyle = _style(theme, WpTextBoxGeometry.fontSize, textColor);
 
     Widget editable = EditableText(
@@ -647,8 +648,7 @@ class _WpTextFieldState extends State<_WpTextField>
       child: editable,
     );
 
-    final hintVisible =
-        _hintShown &&
+    final hintVisible = _hintShown &&
         widget.enabled &&
         widget.hint != null &&
         widget.hint!.isNotEmpty;
@@ -722,9 +722,8 @@ class _WpTextFieldState extends State<_WpTextField>
         final indicatorPainted = _indicatorShown || running;
         return Padding(
           padding: EdgeInsets.only(
-            bottom: _indicatorShown
-                ? WpTextBoxGeometry.lengthIndicatorReserve
-                : 0,
+            bottom:
+                _indicatorShown ? WpTextBoxGeometry.lengthIndicatorReserve : 0,
           ),
           child: Stack(
             clipBehavior: Clip.none,
@@ -788,6 +787,20 @@ class _WpTextFieldState extends State<_WpTextField>
       child: MergeSemantics(
         child: Semantics(label: widget.header, hint: widget.hint, child: box),
       ),
+    );
+
+    // SDK: the template's root Grid has a transparent background, so a tap
+    // anywhere on the control (overhang included) focuses it. The text's own
+    // gestures and the action icon win inside their areas.
+    control = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.enabled
+          ? () {
+              _focusNode.requestFocus();
+              editableTextKey.currentState?.requestKeyboard();
+            }
+          : null,
+      child: control,
     );
 
     // Disabled: no input and no focus.

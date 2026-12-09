@@ -102,10 +102,12 @@ void main() {
       expect(_box(tester).color, const Color(0xffffffff));
       expect(_borderColor(tester), _accent);
 
-      await tester
-          .pumpWidget(_host(WpTextBox(focusNode: focus, enabled: false)));
+      await tester.pumpWidget(
+          _host(WpTextBox(focusNode: focus, enabled: false, header: 'h')));
       await tester.pump();
       expect(focus.hasFocus, isFalse);
+      expect(tester.widget<Text>(find.byKey(WpTextBox.headerKey)).style!.color,
+          const Color(0x66ffffff));
       expect(_box(tester).color, const Color(0x00000000));
       expect(_borderColor(tester), const Color(0x66ffffff));
       expect(_textColor(tester), const Color(0x66ffffff));
@@ -133,6 +135,54 @@ void main() {
       await tester.pump();
       expect(_box(tester).color, const Color(0x00000000));
       expect(_borderColor(tester), _accent);
+    });
+
+    testWidgets('a tap anywhere on the control focuses it', (tester) async {
+      for (final password in [false, true]) {
+        final focus = FocusNode();
+        addTearDown(focus.dispose);
+        await tester.pumpWidget(_host(password
+            ? WpPasswordBox(key: const Key('box'), focusNode: focus)
+            : WpTextBox(key: const Key('box'), focusNode: focus)));
+        // The overhang's corner, outside the border.
+        await tester.tapAt(tester.getTopLeft(find.byKey(const Key('box'))) +
+            const Offset(2, 2));
+        await tester.pump();
+        expect(focus.hasFocus, isTrue, reason: 'password: $password');
+        focus.unfocus();
+        await tester.pump();
+        await tester.tap(find.byType(EditableText));
+        await tester.pump();
+        expect(focus.hasFocus, isTrue, reason: 'password: $password');
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('light theme: read only, disabled, header', (tester) async {
+      const light = WpPhoneThemeData(
+        backgroundColor: Color(0xffffffff),
+        foregroundColor: Color(0xff000000),
+      );
+      await tester.pumpWidget(
+          _host(const WpTextBox(readOnly: true, header: 'h'), theme: light));
+      expect(_textColor(tester), const Color(0x2e000000));
+      expect(tester.widget<Text>(find.byKey(WpTextBox.headerKey)).style!.color,
+          const Color(0x66000000));
+      await tester.pumpWidget(
+          _host(const WpTextBox(enabled: false, header: 'h'), theme: light));
+      expect(_textColor(tester), const Color(0x4d000000));
+      expect(_borderColor(tester), const Color(0x4d000000));
+      expect(tester.widget<Text>(find.byKey(WpTextBox.headerKey)).style!.color,
+          const Color(0x4d000000));
+      await tester.pumpWidget(_host(
+          const WpTextBox(lengthIndicatorVisible: true, maxLength: 9),
+          theme: light));
+      expect(
+          tester
+              .widget<Text>(find.byKey(WpTextBox.lengthIndicatorKey))
+              .style!
+              .color,
+          const Color(0xde000000));
     });
 
     testWidgets('a tap focuses; disabled boxes take no input', (tester) async {
@@ -263,6 +313,10 @@ void main() {
       expect(r.bottom - o.dy, 72 - 12 + 32);
       expect(o.dx + _width - r.right, 12);
       expect(r.height, 27);
+      final style =
+          tester.widget<Text>(find.byKey(WpTextBox.lengthIndicatorKey)).style!;
+      expect(style.fontSize, 20);
+      expect(style.color, const Color(0xffffffff));
     });
 
     testWidgets('hiding: reserve goes at once, text slides back then goes',
@@ -297,6 +351,10 @@ void main() {
           lengthIndicatorVisible: true, displayedMaxLength: 500)));
       expect(tester.widget<Text>(find.byKey(WpTextBox.lengthIndicatorKey)).data,
           '0/500');
+      await tester.pumpWidget(_host(const WpTextBox(
+          lengthIndicatorVisible: true, maxLength: 40, displayedMaxLength: 0)));
+      expect(tester.widget<Text>(find.byKey(WpTextBox.lengthIndicatorKey)).data,
+          '0/40');
     });
 
     testWidgets('maxLength limits the text', (tester) async {

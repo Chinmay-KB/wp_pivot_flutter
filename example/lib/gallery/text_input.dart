@@ -46,7 +46,8 @@ class _TextInputDemoState extends State<_TextInputDemo> {
             WpTextBox(
               hint: 'Search',
               controller: _search,
-              actionIcon: const Icon(Icons.search, size: 26),
+              actionIcon:
+                  const Icon(Icons.search, size: 26, color: Color(0xff000000)),
               actionIconSemanticLabel: 'search',
               onActionIconTap: () =>
                   setState(() => _status = 'search: ${_search.text}'),
