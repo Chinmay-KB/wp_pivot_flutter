@@ -214,24 +214,35 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
   // runs 0 -> 1 when the lifted tile changes from [_liftedBefore] to
   // [_lifted]; [_pop] plays editLiftPop after entry; [_floatTime] is the
   // time since entry, for the float.
-  late final AnimationController _lift = AnimationController(
-    vsync: this,
-    duration: WpLiveTileMotion.editLiftDuration.value,
-  )..addStatusListener(_liftStatus);
-  late final AnimationController _select = AnimationController(
-    vsync: this,
-    duration: WpLiveTileMotion.editLiftDuration.value,
-    value: 1,
-  );
-  late final AnimationController _pop = AnimationController(
-    vsync: this,
-    duration:
-        Duration(milliseconds: WpLiveTileMotion.editLiftPop.value.last.$1),
-    value: 1,
-  );
+  // Created in initState, not lazily: a lazy controller first touched in
+  // dispose (when a build assert fired before any use) would create its
+  // ticker in an unmounted state.
+  late final AnimationController _lift;
+  late final AnimationController _select;
+  late final AnimationController _pop;
   final ValueNotifier<Duration> _floatTime = ValueNotifier(Duration.zero);
-  late final Listenable _tileMotion =
-      Listenable.merge([_lift, _select, _pop, _floatTime]);
+  late final Listenable _tileMotion;
+
+  @override
+  void initState() {
+    super.initState();
+    _lift = AnimationController(
+      vsync: this,
+      duration: WpLiveTileMotion.editLiftDuration.value,
+    )..addStatusListener(_liftStatus);
+    _select = AnimationController(
+      vsync: this,
+      duration: WpLiveTileMotion.editLiftDuration.value,
+      value: 1,
+    );
+    _pop = AnimationController(
+      vsync: this,
+      duration:
+          Duration(milliseconds: WpLiveTileMotion.editLiftPop.value.last.$1),
+      value: 1,
+    );
+    _tileMotion = Listenable.merge([_lift, _select, _pop, _floatTime]);
+  }
   Ticker? _floatTicker;
   bool _editing = false;
   LocalKey? _lifted;
