@@ -464,6 +464,9 @@ class _CountedState extends State<_Counted> {
   @override
   void initState() {
     super.initState();
+    // Faces on screen only: a cycle tile also builds its next face, hidden
+    // (Offstage), so the image loads before the slide; that copy isn't one.
+    if (context.findAncestorWidgetOfExactType<Offstage>() != null) return;
     widget.counts[widget.id] = (widget.counts[widget.id] ?? 0) + 1;
   }
 

@@ -83,6 +83,7 @@ class LiveTilePlane extends StatelessWidget {
     required this.fromFace,
     required this.progress,
     required this.reducedMotion,
+    this.warmFace,
   });
 
   final LiveTileTemplate template;
@@ -93,6 +94,12 @@ class LiveTilePlane extends StatelessWidget {
   final int? fromFace;
   final Animation<double> progress;
   final bool reducedMotion;
+
+  /// The face the next change brings in, or null. A slide builds it, hidden,
+  /// while the tile rests, so its images are decoded by the time it slides
+  /// in: the native slide has the new image right behind the old one, with
+  /// no gap. Ignored by the other transitions and under reduced motion.
+  final int? warmFace;
 
   @override
   Widget build(BuildContext context) {
@@ -145,6 +152,11 @@ class LiveTilePlane extends StatelessWidget {
           slots = [_Slot(edgeOn ? face : from, turn: (from, face, t))];
       }
     }
+    final warm = warmFace;
+    final warming = warm != null &&
+        from == null &&
+        !reducedMotion &&
+        template.transition == LiveTileTransition.slideUp;
     return ClipRect(
       clipBehavior: clip ? Clip.hardEdge : Clip.none,
       child: Transform(
@@ -172,6 +184,25 @@ class LiveTilePlane extends StatelessWidget {
                         size: size,
                         index: slot.index,
                         turn: slot.turn,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            // Not a face: no face key, nothing painted, no pointer. It is
+            // built so the face's images load, and is gone when the slide
+            // builds the face for real, which finds them in the image cache.
+            // Its own motion holds still, as under reduced motion.
+            if (warming)
+              KeyedSubtree(
+                key: const ValueKey<String>('wp-live-tile-warm'),
+                child: Offstage(
+                  child: LiveTileMotionScope(
+                    reducedMotion: true,
+                    child: KeyedSubtree(
+                      key: ValueKey<int>(warm),
+                      child: SizedBox.expand(
+                        child: _FaceContent(template: template, size: size, index: warm),
                       ),
                     ),
                   ),

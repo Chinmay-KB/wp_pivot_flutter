@@ -10,7 +10,9 @@ import 'tile_size.dart';
 /// Renders [WpCycleTileContent]: face `i` is frame `i`.
 ///
 /// What spike S0 (#126) saw on a medium tile, and what this does:
-/// - the next image slides up from the bottom, pushing the old one out;
+/// - the next image slides up from the bottom, pushing the old one out,
+///   edge to edge with no gap (the tile builds the next face hidden while it
+///   rests, so its images are decoded when the slide starts);
 /// - frames are drawn about 20 % darker
 ///   (`WpLiveTileMotion.cycleFrameBrightness`, on every frame);
 /// - each image pans: it is drawn taller than the tile and moves up inside

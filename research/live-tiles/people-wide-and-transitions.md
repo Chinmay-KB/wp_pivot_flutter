@@ -119,6 +119,52 @@ whole stack moves up together, so `s = 210 (1 - f(t))`.
   `WpLiveTileMotion.cycleInterval` (12.75 s, medium) is unchanged. The medium
   slide and the old image's own motion are not separately measured.
 
+## 4. Cycle slide: no gap between the old and the new image
+
+A phone check of 2.8.2 saw the old image leave an accent-coloured gap about a
+third of the tile tall for about 50 ms before the new image arrived. Does
+WP8.1 do that?
+
+**No.** Native pushes edge to edge: the new image's top edge follows the old
+image's bottom edge with nothing between them.
+
+- `live_tiles_photos_wide-01`, frames 62, 63 and 64 (the first slide, 5.54,
+  5.61 and 5.68 s): the old image on top, the new one directly under it, with
+  no band between them at any of the three.
+- `fits/cycle_gap_check.py <capture folder>` looks for a run of flat-coloured
+  rows (standard deviation under 3 across the tile) in the 187 saved frames
+  within 0.15 s before to 0.9 s after each of the 14 bursts, on the tile's
+  rows that are on screen (600-799). **No frame has one**: the longest run is
+  0 rows. (Over 600-807 the longest is 8, the black rows below the 800 px
+  screen edge.)
+- Limit: each frame is 59-67 ms, so one slide catches a 50 ms gap in about
+  80 % of its phases. None of the 14 shows one, and that is what rules out a
+  gap that is always there, not one that sometimes is. The frames are not
+  timing-qualified (see above).
+- The S0 spike frames (`s0_pin_cycle`, about 8 fps, medium) were not used:
+  their saved frames show the tile-entry animation, not a slide. S1 is the
+  People tile. Neither is published.
+
+**Why 2.8.2 had one anyway.** The slide's geometry was already edge to edge
+(the two faces move as one plane, with no space between them). But the
+incoming face was built on the slide's first frame, so an `Image` in it had
+not decoded yet and painted nothing: the tile's background showed where the
+new image belongs, for the first frames of the slide, as long as the decode
+took. This reproduces without any custom `frameBuilder`
+(`test/live_tile/cycle_incoming_test.dart`): at 0 ms of the slide the
+incoming `RawImage` has no image, on master, and the geometry is edge to
+edge. The old image's travel is what the gap measures (45 % of the tile after
+66 ms, 66 % after 116 ms), so the report's "a third" fits when the slide's
+start is a frame or two before the first visible movement. That is a
+reconstruction: the phone app's frames are not in this repository, so it is
+unconfirmed until re-checked.
+
+**Fix.** At rest, a cycle tile builds its next face off-screen and hidden
+(`Offstage`, no face key, no pan of its own), so the images load during the
+hold. The slide then builds the face for real and finds them in the image
+cache. Content that does not go through `ImageCache` (a network image with
+its own cache, a `FutureBuilder`) gets no help.
+
 ## What would turn these into `measured`
 
 Three repeats with r03 held out at 40 fps or better with the interval

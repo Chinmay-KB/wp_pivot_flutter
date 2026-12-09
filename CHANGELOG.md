@@ -1,3 +1,16 @@
+## Unreleased
+
+* Fixed: the Cycle (Photos) slide no longer leaves a gap. The incoming
+  image was built on the slide's first frame, so an `Image` in it hadn't
+  decoded yet and the tile's background showed where it belongs for the first
+  frames (about 50 ms on a phone). The tile now builds its next face hidden
+  while it rests, so the image is in the cache when the slide starts. WP8.1
+  has no gap there: the new image follows the old one edge to edge (187
+  frames over 14 slides of the wide tile, none with a flat band; see
+  `research/live-tiles/people-wide-and-transitions.md`). Content whose
+  images don't go through Flutter's image cache is not helped. The slide's
+  geometry, timing and the face keys are unchanged.
+
 ## 2.8.2
 
 * Fixed: `WpContextMenu` next to a `WpAppListRow` now sits where WP8.1 puts
