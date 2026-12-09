@@ -34,6 +34,11 @@ Widget _galleryAppBuilder(
     style: wpPhoneDefaultTextStyle,
     child: wrapped,
   );
+  // Keep every page clear of the status bar, cutouts and gesture bar.
+  wrapped = ColoredBox(
+    color: const Color(0xff000000),
+    child: SafeArea(child: _WpDesignViewport(child: wrapped)),
+  );
   // View.didChangeViewFocus (web "Enable accessibility") uses
   // ReadingOrderTraversalPolicy.findFirstFocus → FocusNode.rect → RenderBox.size.
   // Hub ListView rows below the fold are in the tree but not laid out.
@@ -58,6 +63,45 @@ Widget _galleryAppBuilder(
       ),
     ),
   );
+}
+
+/// Lays the gallery out in WP8's 480-wide reference space and scales it to
+/// the screen, as a Windows Phone did on every resolution. Narrower screens
+/// (most Android phones are 360-412 dp) scale down; wider ones never scale up.
+class _WpDesignViewport extends StatelessWidget {
+  const _WpDesignViewport({required this.child});
+
+  static const double referenceWidth = 480;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          if (!width.isFinite || width >= referenceWidth) return child;
+          final scale = width / referenceWidth;
+          final media = MediaQuery.of(context);
+          final size = Size(referenceWidth, constraints.maxHeight / scale);
+          return FittedBox(
+            fit: BoxFit.fill,
+            alignment: Alignment.topLeft,
+            child: SizedBox.fromSize(
+              size: size,
+              child: MediaQuery(
+                data: media.copyWith(
+                  size: size,
+                  padding: media.padding / scale,
+                  viewPadding: media.viewPadding / scale,
+                  viewInsets: media.viewInsets / scale,
+                  systemGestureInsets: media.systemGestureInsets / scale,
+                ),
+                child: child,
+              ),
+            ),
+          );
+        },
+      );
 }
 
 /// Run with `flutter run -t lib/components.dart` from the example directory.
@@ -114,28 +158,30 @@ class _GalleryHomeBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scope = WpPhoneFeatherScope.maybeOf(context)!;
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
       children: [
-        scope.featherLayer(
-          key: const ValueKey('wp-phone-intro'),
-          index: 2,
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Experimental Flutter controls. Gallery list-to-detail uses '
-                'Toolkit TurnstileFeather (RotationY, sequential out then in); '
-                'clocks are source parameters, not a 21 fps curve fit.',
-                style: TextStyle(
-                  color: Color(0x99ffffff),
-                  fontSize: 18,
-                  decoration: TextDecoration.none,
+        WpPhoneAutoFeather(
+          layerKey: const ValueKey('wp-phone-intro'),
+          // ContentPanel 12 + PhoneTextSubtleStyle's own 12 px margin.
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Experimental Flutter controls. Gallery list-to-detail uses '
+                  'Toolkit TurnstileFeather (RotationY, sequential out then in); '
+                  'clocks are source parameters, not a 21 fps curve fit.',
+                  style: TextStyle(
+                    color: Color(0x99ffffff),
+                    fontSize: 18,
+                    decoration: TextDecoration.none,
+                  ),
                 ),
-              ),
-              SizedBox(height: 24),
-            ],
+                SizedBox(height: 24),
+              ],
+            ),
           ),
         ),
         WpPhoneListEntry(
@@ -230,7 +276,8 @@ class _GalleryHomeBody extends StatelessWidget {
           subtitle: 'LoopingSelector date and time',
           onPressed: () => pushWpPhonePage(
             context,
-            _GalleryDemoPage(title: 'date and time pickers', child: buildPickersDemo()),
+            _GalleryDemoPage(
+                title: 'date and time pickers', child: buildPickersDemo()),
             featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
           ),
         ),
@@ -239,7 +286,8 @@ class _GalleryHomeBody extends StatelessWidget {
           subtitle: 'ComboBox in place or full screen',
           onPressed: () => pushWpPhonePage(
             context,
-            _GalleryDemoPage(title: 'list picker', child: buildListPickerDemo()),
+            _GalleryDemoPage(
+                title: 'list picker', child: buildListPickerDemo()),
             featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
           ),
         ),
@@ -248,7 +296,8 @@ class _GalleryHomeBody extends StatelessWidget {
           subtitle: 'ExpanderView and MultiselectList',
           onPressed: () => pushWpPhonePage(
             context,
-            _GalleryDemoPage(title: 'expander and multiselect', child: buildListsDemo()),
+            _GalleryDemoPage(
+                title: 'expander and multiselect', child: buildListsDemo()),
             featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
           ),
         ),
@@ -257,7 +306,8 @@ class _GalleryHomeBody extends StatelessWidget {
           subtitle: 'Indeterminate busy indicator',
           onPressed: () => pushWpPhonePage(
             context,
-            _GalleryDemoPage(title: 'progress ring', child: buildProgressRingDemo()),
+            _GalleryDemoPage(
+                title: 'progress ring', child: buildProgressRingDemo()),
             featherMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
           ),
         ),

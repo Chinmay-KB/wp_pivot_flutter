@@ -233,24 +233,29 @@ class WpPhonePage extends StatelessWidget {
                 layer(
                   key: const ValueKey('wp-phone-header'),
                   index: 0,
-                  child: Text(
-                    applicationTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: wpPivotFontFamily,
-                      fontSize: 20,
-                      height: 1.2,
-                      color: Color(0x99ffffff),
-                      decoration: TextDecoration.none,
+                  // PhoneTextNormalStyle carries PhoneHorizontalMargin (12,0).
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      applicationTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: wpPivotFontFamily,
+                        fontSize: 20,
+                        height: 1.2,
+                        color: Color(0x99ffffff),
+                        decoration: TextDecoration.none,
+                      ),
                     ),
                   ),
                 ),
                 layer(
                   key: const ValueKey('wp-phone-title'),
                   index: 1,
+                  // WP8 page template: PageTitle Margin 9,-7,0,0.
                   child: Padding(
-                    padding: const EdgeInsets.only(left: 9, top: 0),
+                    padding: const EdgeInsets.only(left: 9),
                     child: Text(
                       pageTitle,
                       maxLines: 2,
@@ -855,10 +860,10 @@ class _WpPhoneListEntryState extends State<WpPhoneListEntry> {
         ),
       ],
     );
-    final body = widget.featherIndex != null && scope != null
-        ? scope.featherLayer(
-            key: ValueKey('wp-phone-entry-${widget.featherIndex}'),
-            index: widget.featherIndex!,
+    final body = scope != null
+        ? WpPhoneAutoFeather(
+            layerKey: ValueKey(
+                'wp-phone-entry-${widget.featherIndex ?? widget.title}'),
             child: labels,
           )
         : labels;
@@ -899,6 +904,123 @@ class _WpPhoneListEntryState extends State<WpPhoneListEntry> {
   }
 }
 
+/// Ranks a page's scrolling feather targets by where they are on screen.
+///
+/// Toolkit TurnstileFeatherEffect animates only the targets inside the
+/// viewport when a transition starts, staggered in their on-screen order. A
+/// list scrolled down therefore feathers the rows the user can see, starting
+/// from the top one, rather than fixed list positions that may be off screen.
+class _FeatherRanker extends ChangeNotifier {
+  static final _byRoute = Expando<_FeatherRanker>();
+
+  static _FeatherRanker of(ModalRoute<dynamic> route) =>
+      _byRoute[route] ??= _FeatherRanker();
+
+  static _FeatherRanker? maybeOf(ModalRoute<dynamic>? route) =>
+      route == null ? null : _byRoute[route];
+
+  /// Indices 0 and 1 belong to the fixed title panel.
+  static const firstIndex = 2;
+
+  final Set<_WpPhoneAutoFeatherState> _members = {};
+  final Map<_WpPhoneAutoFeatherState, int> _ranks = {};
+  int _lastIndex = firstIndex;
+
+  int indexOf(_WpPhoneAutoFeatherState member) => _ranks[member] ?? _lastIndex;
+
+  void add(_WpPhoneAutoFeatherState member) => _members.add(member);
+
+  void remove(_WpPhoneAutoFeatherState member) {
+    _members.remove(member);
+    _ranks.remove(member);
+  }
+
+  /// Ranks the members that intersect their scroll viewport, top to bottom,
+  /// and returns the highest feather index in use. Members off screen share
+  /// the last index so they are hidden with the rest.
+  int rank() {
+    final visible = <(double, _WpPhoneAutoFeatherState)>[];
+    for (final member in _members) {
+      final box = member.context.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) continue;
+      final rect = box.localToGlobal(Offset.zero) & box.size;
+      final viewportBox =
+          Scrollable.maybeOf(member.context)?.context.findRenderObject();
+      final viewport = viewportBox is RenderBox && viewportBox.hasSize
+          ? viewportBox.localToGlobal(Offset.zero) & viewportBox.size
+          : null;
+      if (viewport != null && !viewport.overlaps(rect)) continue;
+      visible.add((rect.top, member));
+    }
+    visible.sort((a, b) => a.$1.compareTo(b.$1));
+    _ranks
+      ..clear()
+      ..addEntries([
+        for (var i = 0; i < visible.length; i++)
+          MapEntry(visible[i].$2, firstIndex + i),
+      ]);
+    _lastIndex = firstIndex + math.max(visible.length - 1, 0);
+    notifyListeners();
+    return _lastIndex;
+  }
+}
+
+/// A feather layer whose index is its on-screen rank when a transition
+/// starts (see [_FeatherRanker]). Use it for content that scrolls.
+class WpPhoneAutoFeather extends StatefulWidget {
+  const WpPhoneAutoFeather({
+    super.key,
+    required this.layerKey,
+    required this.child,
+  });
+
+  final Key layerKey;
+  final Widget child;
+
+  @override
+  State<WpPhoneAutoFeather> createState() => _WpPhoneAutoFeatherState();
+}
+
+class _WpPhoneAutoFeatherState extends State<WpPhoneAutoFeather> {
+  _FeatherRanker? _ranker;
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    final ranker = route == null ? null : _FeatherRanker.of(route);
+    if (ranker == _ranker) return;
+    _ranker?.removeListener(_changed);
+    _ranker?.remove(this);
+    _ranker = ranker
+      ?..add(this)
+      ..addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    _ranker?.removeListener(_changed);
+    _ranker?.remove(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = WpPhoneFeatherScope.maybeOf(context);
+    final ranker = _ranker;
+    if (scope == null || ranker == null) return widget.child;
+    return scope.featherLayer(
+      key: widget.layerKey,
+      index: ranker.indexOf(this),
+      child: widget.child,
+    );
+  }
+}
+
 void pushWpPhonePage(
   BuildContext context,
   Widget page, {
@@ -908,8 +1030,10 @@ void pushWpPhonePage(
   if (below != null) {
     WpRevealTracker.markObscured(below);
   }
-  final outgoingMax =
-      WpPhoneFeatherScope.maybeOf(context)?.maxIndex ?? featherMaxIndex;
+  final ranker = _FeatherRanker.maybeOf(below);
+  final outgoingMax = ranker != null
+      ? ranker.rank()
+      : WpPhoneFeatherScope.maybeOf(context)?.maxIndex ?? featherMaxIndex;
   final timing = WpTurnstileFeatherTiming(
     outgoingMaxIndex: outgoingMax,
     incomingMaxIndex: featherMaxIndex,
