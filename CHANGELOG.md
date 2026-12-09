@@ -1,5 +1,15 @@
 ## Unreleased
 
+* Fixed: `WpContextMenu` now looks like the WP8.1 app list's hold menu,
+  measured on the emulator (nine trials). In the dark theme it is a white,
+  full-width panel with black text, not a black one (the 8.1 SDK
+  `MenuFlyout` it followed is not what the shell draws). Items are 64
+  pixels apart with 26-pixel text from x=25, inside 18 and 26 pixels of
+  padding; the SDK sizes, scaled by a provisional 1.2, made it larger. The
+  colours follow the theme (Toolkit `ContextMenu`). The line grows across
+  in 300 ms, then the panel unfolds in 180 ms (was 380 + 120 ms). The page
+  behind scales to 0.95 (was 0.94) and dims to 0.4 (was 0.3) over 460 ms,
+  accelerating, and returns over 300 ms.
 * `WpAlphabetGrid` can animate like WP8.1: with the new `animated: true`,
   rows swivel in top to bottom when it opens and keep turning out when
   `open` becomes false, then `onClosed` fires so the app can remove it.
