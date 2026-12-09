@@ -192,9 +192,7 @@ enum _Phase { opening, open, closing, closed }
 
 class _WpAlphabetGridState extends State<WpAlphabetGrid>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _clock = AnimationController(vsync: this)
-    ..addListener(_tick)
-    ..addStatusListener(_status);
+  late final AnimationController _clock;
   late _Phase _phase;
 
   int get _rows => widget.letters.isEmpty
@@ -204,6 +202,9 @@ class _WpAlphabetGridState extends State<WpAlphabetGrid>
   @override
   void initState() {
     super.initState();
+    _clock = AnimationController(vsync: this)
+      ..addListener(_tick)
+      ..addStatusListener(_status);
     if (!widget.open) {
       _phase = _Phase.closed;
     } else if (widget.animated) {
