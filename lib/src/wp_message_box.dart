@@ -230,15 +230,10 @@ class WpMessageBox extends StatelessWidget {
       final action = isEnabled ? onPressed : null;
       return Padding(
         padding: padding,
-        // WpButton's semantics have no tap action (#187), so a screen
-        // reader could not press it; this merges one into its node.
-        child: Semantics(
-          onTap: action,
-          child: WpButton(
-            key: key,
-            onPressed: action,
-            child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
+        child: WpButton(
+          key: key,
+          onPressed: action,
+          child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
       );
     }

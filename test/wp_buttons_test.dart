@@ -2,6 +2,8 @@
 // does not exist on 3.22, the package minimum.
 // ignore_for_file: deprecated_member_use
 
+import 'dart:ui' show SemanticsAction;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -644,6 +646,125 @@ void main() {
         host(const WpHyperlinkButton(onPressed: null, child: Text('more'))),
       );
       expect(textColor(tester, 'more'), const Color(0x66ffffff));
+    });
+  });
+
+  group('screen reader tap', () {
+    // A screen reader activates a control through the semantics tap action
+    // of the control's own node, not through the gesture.
+    Future<void> semanticTap(WidgetTester tester, Finder finder) async {
+      final node = tester.getSemantics(finder);
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      node.owner!.performAction(node.id, SemanticsAction.tap);
+      await tester.pump();
+    }
+
+    void expectNoTap(WidgetTester tester, Finder finder) {
+      final data = tester.getSemantics(finder).getSemanticsData();
+      expect(data.hasAction(SemanticsAction.tap), isFalse);
+    }
+
+    testWidgets('WpButton', (tester) async {
+      final handle = tester.ensureSemantics();
+      var taps = 0;
+      await tester.pumpWidget(
+        host(WpButton(onPressed: () => taps++, child: const Text('ok'))),
+      );
+      await semanticTap(tester, find.byType(WpButton));
+      expect(taps, 1);
+      await tester.pumpWidget(
+        host(const WpButton(onPressed: null, child: Text('ok'))),
+      );
+      expectNoTap(tester, find.byType(WpButton));
+      handle.dispose();
+    });
+
+    testWidgets('WpToggleButton', (tester) async {
+      final handle = tester.ensureSemantics();
+      bool? requested;
+      await tester.pumpWidget(
+        host(
+          WpToggleButton(
+            value: false,
+            onChanged: (v) => requested = v,
+            child: const Text('mute'),
+          ),
+        ),
+      );
+      await semanticTap(tester, find.byType(WpToggleButton));
+      expect(requested, isTrue);
+      await tester.pumpWidget(
+        host(
+          const WpToggleButton(
+            value: false,
+            onChanged: null,
+            child: Text('mute'),
+          ),
+        ),
+      );
+      expectNoTap(tester, find.byType(WpToggleButton));
+      handle.dispose();
+    });
+
+    testWidgets('WpCheckBox', (tester) async {
+      final handle = tester.ensureSemantics();
+      bool? requested = true;
+      await tester.pumpWidget(
+        host(WpCheckBox(value: false, onChanged: (v) => requested = v)),
+      );
+      await semanticTap(tester, find.byType(WpCheckBox));
+      expect(requested, isTrue);
+      await tester.pumpWidget(
+        host(const WpCheckBox(value: false, onChanged: null)),
+      );
+      expectNoTap(tester, find.byType(WpCheckBox));
+      handle.dispose();
+    });
+
+    testWidgets('WpRadioButton', (tester) async {
+      final handle = tester.ensureSemantics();
+      int? requested;
+      await tester.pumpWidget(
+        host(
+          WpRadioButton<int>(
+            value: 2,
+            groupValue: 1,
+            onChanged: (v) => requested = v,
+            label: const Text('two'),
+          ),
+        ),
+      );
+      await semanticTap(tester, find.byType(WpRadioButton<int>));
+      expect(requested, 2);
+      await tester.pumpWidget(
+        host(
+          const WpRadioButton<int>(
+            value: 2,
+            groupValue: 1,
+            onChanged: null,
+            label: Text('two'),
+          ),
+        ),
+      );
+      expectNoTap(tester, find.byType(WpRadioButton<int>));
+      handle.dispose();
+    });
+
+    testWidgets('WpHyperlinkButton', (tester) async {
+      final handle = tester.ensureSemantics();
+      var taps = 0;
+      await tester.pumpWidget(
+        host(
+          WpHyperlinkButton(onPressed: () => taps++, child: const Text('more')),
+        ),
+      );
+      await semanticTap(tester, find.byType(WpHyperlinkButton));
+      expect(taps, 1);
+      await tester.pumpWidget(
+        host(const WpHyperlinkButton(onPressed: null, child: Text('more'))),
+      );
+      expectNoTap(tester, find.byType(WpHyperlinkButton));
+      handle.dispose();
     });
   });
 }
