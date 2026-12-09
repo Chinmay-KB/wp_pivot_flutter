@@ -38,6 +38,7 @@ export 'src/wp_date_time_picker.dart'
         wpShortDate,
         wpShortTime;
 export 'src/wp_gestures.dart';
+export 'src/wp_list_picker.dart' show WpComboBox, WpListPicker;
 export 'src/wp_looping_selector.dart'
     show
         WpLoopingSelector,
