@@ -89,7 +89,7 @@ void main() {
       expect(c.faceCount, 8);
       c.advance();
       await tester.pump();
-      await tester.pump(WpLiveTileMotion.flipDuration.value * 0.25);
+      await tester.pump(WpLiveTileMotion.peopleTurnDuration.value * 0.1);
       final turning = find.descendant(
           of: find.byKey(const ValueKey<String>('wp-live-tile-people-cell-0')),
           matching: find.byType(Transform));
