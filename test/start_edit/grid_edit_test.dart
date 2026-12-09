@@ -436,26 +436,27 @@ void main() {
       ];
       await tester.pumpWidget(scoped(placements, scrollable: true, onChange: changes.add));
       final scroll = tester.state<ScrollableState>(find.byType(Scrollable)).position;
-      controller.enter(const ValueKey('l0'));
+      controller.enter(const ValueKey('l4'));
       await _settle(tester);
-      expect(_opacityOf(tester, 'l0'), 1.0);
+      expect(_opacityOf(tester, 'l4'), 1.0);
 
-      final gesture = await tester.startGesture(_rect(tester, 'l0').center);
+      // Up: a move Start could scroll by, had the drag not won.
+      final gesture = await tester.startGesture(_rect(tester, 'l4').center);
       await tester.pump();
-      expect(_opacityOf(tester, 'l0'), 1.0, reason: 'touch-down alone is not a drag');
+      expect(_opacityOf(tester, 'l4'), 1.0, reason: 'touch-down alone is not a drag');
       for (var i = 0; i < 10; i++) {
-        await gesture.moveBy(const Offset(0, 22.2));
+        await gesture.moveBy(const Offset(0, -22.2));
         await tester.pump(const Duration(milliseconds: 16));
       }
-      expect(controller.dragging, const ValueKey('l0'));
+      expect(controller.dragging, const ValueKey('l4'));
       expect(scroll.pixels, 0, reason: 'the drag wins over scrolling');
-      expect(_opacityOf(tester, 'l0'), closeTo(0.85, 1e-9));
+      expect(_opacityOf(tester, 'l4'), closeTo(0.85, 1e-9));
       expect(_opacityOf(tester, 'r0'), closeTo(0.6, 1e-9), reason: 'the others stay receded');
       await gesture.up();
       await tester.pump();
-      expect(_opacityOf(tester, 'l0'), 1.0, reason: 'a step back at release');
+      expect(_opacityOf(tester, 'l4'), 1.0, reason: 'a step back at release');
       final move = changes.single as WpStartMove;
-      expect((move.key, move.row, move.column), (const ValueKey('l0'), 2, 0));
+      expect((move.key, move.row, move.column), (const ValueKey('l4'), 2, 0));
       expect(scroll.pixels, 0);
     });
 

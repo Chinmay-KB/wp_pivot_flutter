@@ -174,13 +174,16 @@ final class WpStartSetColumns extends WpStartChange {
 ///     move down their own columns to the first free row, and tiles they
 ///     then overlap follow; tiles below space the move vacated, in the same
 ///     columns, slide up while they fit, but not above the top of that
-///     space.
+///     space. One accidental trial agrees at rest (`restore2_onenote_r01`:
+///     medium Kid's Corner moved up two rows onto two smalls in columns 2-3;
+///     they ended a row below it and Calendar, in columns 0-1, stayed).
 /// - [WpStartPin] (provisional): at the first place it fits at or after the
 ///   last tile in reading order (S0 saw it land at the end), or at the top
 ///   left of an empty Start.
 /// - [WpStartUnpin] (provisional): removes the tile, then tiles below the
-///   hole slide up as for a move. The shrink evidence suggests unpin may
-///   instead leave the hole and only collapse empty rows; unobserved.
+///   hole, in its columns, slide up while they fit. The shrink evidence
+///   suggests unpin may instead leave the hole and only collapse empty
+///   rows; unobserved.
 /// - [WpStartSetColumns] (provisional): unchanged when [columns] already
 ///   matches; otherwise every tile, in reading order, goes to the first
 ///   place it fits at or after the previous tile, which keeps reading order.
