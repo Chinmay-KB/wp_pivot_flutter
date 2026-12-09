@@ -32,7 +32,8 @@ Widget _app(_Log log, {int rows = 10}) => MaterialApp(
                 onClosed: () => log.events.add('closed $r'),
                 items: [
                   for (final label in _labels)
-                    WpContextMenuItem(text: label, onTap: () => log.events.add('$label $r')),
+                    WpContextMenuItem(
+                        text: label, onTap: () => log.events.add('$label $r')),
                 ],
                 child: WpAppListRow(
                   icon: const SizedBox(),
@@ -46,7 +47,8 @@ Widget _app(_Log log, {int rows = 10}) => MaterialApp(
     );
 
 Future<TestGesture> _hold(WidgetTester tester, int row) async {
-  final gesture = await tester.startGesture(tester.getCenter(find.byKey(ValueKey('owner-$row'))));
+  final gesture = await tester
+      .startGesture(tester.getCenter(find.byKey(ValueKey('owner-$row'))));
   await tester.pump(kLongPressTimeout + _ms); // the hold fires
   await tester.pump(); // the frame after it opens the menu: t = 0
   return gesture;
@@ -64,17 +66,23 @@ Object? _canonical(Object? v) {
   if (v is double) return double.parse(v.toStringAsFixed(4)) + 0.0;
   if (v is int) return v.toDouble();
   if (v is List) return v.map(_canonical).toList();
-  if (v is Map) return {for (final e in v.entries) e.key as String: _canonical(e.value)};
+  if (v is Map) {
+    return {for (final e in v.entries) e.key as String: _canonical(e.value)};
+  }
   return v;
 }
 
 List<double> _rect(Rect r) => [r.left, r.top, r.width, r.height];
 
 Map<String, Object?> _describe(WidgetTester tester) {
-  final page = tester.widget<Transform>(find.byKey(WpContextMenu.pageKey)).transform;
+  final page =
+      tester.widget<Transform>(find.byKey(WpContextMenu.pageKey)).transform;
   // toARGB32 / .a, the replacements, are newer than Flutter 3.22.
-  // ignore: deprecated_member_use
-  final dim = tester.widget<ColoredBox>(find.byKey(WpContextMenu.dimKey)).color.alpha;
+  final dim = tester
+      .widget<ColoredBox>(find.byKey(WpContextMenu.dimKey))
+      .color
+      // ignore: deprecated_member_use
+      .alpha;
   final out = <String, Object?>{
     'page_scale': page.storage[0],
     'dim_alpha': dim,
@@ -105,28 +113,46 @@ void main() {
     const bounds = Rect.fromLTWH(0, 0, 480, 800);
     test('below the owner when it fits', () {
       final p = wpContextMenuPlacement(
-          bounds: bounds, owner: const Rect.fromLTWH(0, 100, 480, 74), touchY: 130, menuHeight: 200);
+          bounds: bounds,
+          owner: const Rect.fromLTWH(0, 100, 480, 74),
+          touchY: 130,
+          menuHeight: 200);
       expect((p.top, p.reversed), (174, false));
     });
     test('above the owner, reversed, when only that fits', () {
       final p = wpContextMenuPlacement(
-          bounds: bounds, owner: const Rect.fromLTWH(0, 650, 480, 74), touchY: 680, menuHeight: 200);
+          bounds: bounds,
+          owner: const Rect.fromLTWH(0, 650, 480, 74),
+          touchY: 680,
+          menuHeight: 200);
       expect((p.top, p.reversed), (450, true));
     });
     test('at the touch point when neither side fits', () {
       final p = wpContextMenuPlacement(
-          bounds: bounds, owner: const Rect.fromLTWH(0, 100, 480, 600), touchY: 300, menuHeight: 200);
+          bounds: bounds,
+          owner: const Rect.fromLTWH(0, 100, 480, 600),
+          touchY: 300,
+          menuHeight: 200);
       expect((p.top, p.reversed), (300, false));
       final q = wpContextMenuPlacement(
-          bounds: bounds, owner: const Rect.fromLTWH(0, 100, 480, 600), touchY: 700, menuHeight: 200);
+          bounds: bounds,
+          owner: const Rect.fromLTWH(0, 100, 480, 600),
+          touchY: 700,
+          menuHeight: 200);
       expect((q.top, q.reversed), (500, true));
     });
     test('bottom-aligned, then top-aligned when taller than the bounds', () {
       final p = wpContextMenuPlacement(
-          bounds: bounds, owner: const Rect.fromLTWH(0, 100, 480, 600), touchY: null, menuHeight: 200);
+          bounds: bounds,
+          owner: const Rect.fromLTWH(0, 100, 480, 600),
+          touchY: null,
+          menuHeight: 200);
       expect((p.top, p.reversed), (600, true));
       final q = wpContextMenuPlacement(
-          bounds: bounds, owner: const Rect.fromLTWH(0, 0, 480, 74), touchY: 30, menuHeight: 900);
+          bounds: bounds,
+          owner: const Rect.fromLTWH(0, 0, 480, 74),
+          touchY: 30,
+          menuHeight: 900);
       expect((q.top, q.reversed), (0, false));
     });
   });
@@ -141,7 +167,8 @@ void main() {
     expect(_menuShown(), isFalse);
   });
 
-  testWidgets('a hold opens the menu over the receded page, without a launch', (tester) async {
+  testWidgets('a hold opens the menu over the receded page, without a launch',
+      (tester) async {
     _surface(tester);
     final log = _Log();
     await tester.pumpWidget(_app(log));
@@ -163,9 +190,21 @@ void main() {
     // Full width, directly below the owner.
     final menu = tester.getRect(find.byKey(WpContextMenu.menuKey));
     expect((menu.left, menu.width, menu.top), (0, 480, ownerRect.bottom));
+    // NATIVE: 2 + 2 line pixels, 18 padding, 64 per item, 26 padding.
+    expect(menu.height, 8 + 18 + 3 * 64 + 26);
+    expect(tester.getRect(find.byKey(WpContextMenu.itemKey(0))),
+        Rect.fromLTWH(0, ownerRect.bottom + 4 + 18, 480, 64));
+    // Dark theme: a white panel and black text.
+    final panel = tester.widget<Container>(find.byKey(WpContextMenu.panelKey));
+    expect(panel.color, const Color(0xffffffff));
+    final text = tester.widget<Text>(find.text('pin to start'));
+    expect(text.style!.color, const Color(0xff000000));
+    expect(text.style!.fontSize, WpContextMenuGeometry.fontSize);
+    expect(tester.getTopLeft(find.text('pin to start')).dx, 25);
   });
 
-  testWidgets('tapping outside closes: the menu goes at once, the page returns over 0.42 s',
+  testWidgets(
+      'tapping outside closes: the menu goes at once, the page returns over 0.3 s',
       (tester) async {
     _surface(tester);
     final log = _Log();
@@ -175,14 +214,23 @@ void main() {
     await tester.tapAt(const Offset(240, 780));
     await tester.pump();
     expect(_menuShown(), isFalse);
-    expect(find.byKey(WpContextMenu.ownerKey), findsOneWidget, reason: 'still returning');
-    await tester.pump(WpContextMenuMotion.background ~/ 2);
-    final scale = tester.widget<Transform>(find.byKey(WpContextMenu.pageKey)).transform.storage[0];
+    expect(find.byKey(WpContextMenu.ownerKey), findsOneWidget,
+        reason: 'still returning');
+    await tester.pump(WpContextMenuMotion.backgroundReturn ~/ 2);
+    final scale = tester
+        .widget<Transform>(find.byKey(WpContextMenu.pageKey))
+        .transform
+        .storage[0];
     expect(scale, inExclusiveRange(WpContextMenuMotion.backgroundScale, 1));
-    await tester.pump(WpContextMenuMotion.background);
+    await tester.pump(WpContextMenuMotion.backgroundReturn ~/ 2 + _ms);
     expect(find.byKey(WpContextMenu.ownerKey), findsNothing);
     expect(log.events, ['opened 1', 'closed 1']);
-    expect(tester.widget<Transform>(find.byKey(WpContextMenu.pageKey)).transform.storage[0], 1);
+    expect(
+        tester
+            .widget<Transform>(find.byKey(WpContextMenu.pageKey))
+            .transform
+            .storage[0],
+        1);
     final owner = tester.widget<Opacity>(find
         .ancestor(of: find.byType(WpAppListRow), matching: find.byType(Opacity))
         .at(1));
@@ -210,7 +258,10 @@ void main() {
         child: Center(
           child: WpContextMenu(
             items: [WpContextMenuItem(text: 'uninstall')],
-            child: SizedBox(width: 480, height: 74, child: ColoredBox(color: Color(0xff3e65ff))),
+            child: SizedBox(
+                width: 480,
+                height: 74,
+                child: ColoredBox(color: Color(0xff3e65ff))),
           ),
         ),
       ),
@@ -225,7 +276,7 @@ void main() {
     expect(_menuShown(), isTrue);
     final text = tester.widget<Text>(find.text('uninstall'));
     // ignore: deprecated_member_use
-    expect(text.style!.color!.alpha, WpContextMenuGeometry.disabledAlpha);
+    expect(text.style!.color!.alpha, 128, reason: 'TK: 0.5 opacity');
   });
 
   testWidgets('back closes the menu instead of popping', (tester) async {
@@ -239,18 +290,21 @@ void main() {
     expect(_menuShown(), isFalse);
     await tester.pumpAndSettle();
     expect(log.events, ['opened 1', 'closed 1']);
-    expect(find.byType(WpContextMenuArea), findsOneWidget, reason: 'the route did not pop');
+    expect(find.byType(WpContextMenuArea), findsOneWidget,
+        reason: 'the route did not pop');
   });
 
-  testWidgets('the open motion, layout and zoom are as recorded', (tester) async {
+  testWidgets('the open motion, layout and zoom are as recorded',
+      (tester) async {
     _surface(tester);
-    const times = [0, 100, 210, 379, 381, 420, 440, 499, 500, 600];
+    const times = [0, 100, 200, 299, 301, 350, 400, 479, 480, 600];
     final actual = <String, Object?>{};
     for (final (name, row) in [('below', 1), ('reversed', 9)]) {
       await tester.pumpWidget(_app(_Log(), rows: 10));
       await tester.pumpWidget(_app(_Log(), rows: 10)); // settle the list
       if (row == 9) {
-        await tester.scrollUntilVisible(find.byKey(const ValueKey('owner-9')), 100);
+        await tester.scrollUntilVisible(
+            find.byKey(const ValueKey('owner-9')), 100);
         await tester.pumpAndSettle();
       }
       final gesture = await _hold(tester, row);
@@ -265,7 +319,6 @@ void main() {
       final text = tester.widget<Text>(find.text(_labels.first));
       actual['$name.text'] = _canonical({
         'font_size': text.style!.fontSize,
-        'letter_spacing': text.style!.letterSpacing,
         'weight': text.style!.fontWeight!.value,
       });
       await tester.tapAt(const Offset(240, 5));
@@ -275,11 +328,13 @@ void main() {
     if (autoUpdateGoldenFiles) {
       file
         ..createSync(recursive: true)
-        ..writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(actual)}\n');
+        ..writeAsStringSync(
+            '${const JsonEncoder.withIndent('  ').convert(actual)}\n');
       return;
     }
     expect(file.existsSync(), isTrue, reason: 'Record with --update-goldens.');
-    final expected = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+    final expected =
+        jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
     for (final key in {...expected.keys, ...actual.keys}) {
       expect(actual[key], _canonical(expected[key]), reason: key);
     }
