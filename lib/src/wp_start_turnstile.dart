@@ -22,9 +22,13 @@ import 'silverlight_easing.dart';
 /// - **Windows Phone Toolkit** (Ms-PL, `TurnstileFeatherEffect`), consistent
 ///   with the fit but not measurable at 15 fps: the angles, durations and
 ///   the exponential easing with exponent 6.
-/// - **Provisional**: [tappedLag]; the whole entry ([enterAngle],
-///   [enterDuration], entry order). The recordings show the page also
-///   settles from about 5–10 % depth on entry, which is not modelled.
+/// - **Fitted** for the entry, from three emulator returns to Start (coverage
+///   over time and frame-by-frame order): [enterDuration] and the entry
+///   delays [enterRowDelay] and [enterColumnDelay], 0.7 of the exit's (lower
+///   rows first, as on exit).
+/// - **Provisional**: [tappedLag] and [enterAngle]. The recordings show the
+///   page also settles from about 5–10 % depth on entry, which is not
+///   modelled.
 @immutable
 class WpStartTurnstileSpec {
   const WpStartTurnstileSpec({
@@ -37,13 +41,15 @@ class WpStartTurnstileSpec {
       mode: SilverlightEasingMode.easeIn,
     ),
     this.enterAngle = -80,
-    this.enterDuration = const Duration(milliseconds: 350),
+    this.enterDuration = const Duration(milliseconds: 300),
     this.enterCurve = const SilverlightEasing.exponential(
       exponent: 6,
       mode: SilverlightEasingMode.easeOut,
     ),
     this.rowDelay = 0.32,
     this.columnDelay = 0.14,
+    this.enterRowDelay = 0.224,
+    this.enterColumnDelay = 0.098,
     this.tappedLag = const Duration(milliseconds: 80),
     this.referenceWidth = 480,
   });
@@ -74,6 +80,15 @@ class WpStartTurnstileSpec {
   /// Milliseconds of delay per reference pixel an item's centre sits left
   /// of the rightmost visible item's centre (fitted: about 15 ms per column).
   final double columnDelay;
+
+  /// [rowDelay] for the entry. Fitted with [enterDuration] against three
+  /// returns to Start (calculator-home-confirmation-01 r01–r03): 0.7 of the
+  /// exit's rate with a 300 ms turn cuts the coverage error to a third of
+  /// the exit's rate with 350 ms.
+  final double enterRowDelay;
+
+  /// [columnDelay] for the entry; the same 0.7 of the exit's rate.
+  final double enterColumnDelay;
 
   /// How long after the last other item the tapped item starts.
   final Duration tappedLag;
@@ -217,12 +232,15 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
       maxX = math.max(maxX, e.value.dx);
       maxY = math.max(maxY, e.value.dy);
     }
+    final entering = phase == _Phase.entering;
+    final rowDelay = entering ? spec.enterRowDelay : spec.rowDelay;
+    final columnDelay = entering ? spec.enterColumnDelay : spec.columnDelay;
     var last = 0.0;
     for (final e in others) {
       final d = _reduced
           ? 0.0
-          : spec.rowDelay * math.max(0.0, maxY - e.value.dy) / k +
-              spec.columnDelay * math.max(0.0, maxX - e.value.dx) / k;
+          : rowDelay * math.max(0.0, maxY - e.value.dy) / k +
+              columnDelay * math.max(0.0, maxX - e.value.dx) / k;
       _timing[e.key] = _ItemTiming(d);
       last = math.max(last, d);
     }

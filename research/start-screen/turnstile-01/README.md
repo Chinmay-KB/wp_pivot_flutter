@@ -71,6 +71,17 @@ depth, and the per-tile order flips between trials. So the return uses the
 Toolkit's forward-in values and the exit's position order, and the depth
 settle is a known unmodelled gap until a faster capture.
 
+### Entry timing fit
+
+Rendering `enter()` over the r02 rest frame every 20 ms and fitting the
+lit-area curve to `app_to_start_home_r01..r03` (free onset per trial)
+over a grid of stagger scale (0.4–1.0 of the exit's) and turn duration
+(250–400 ms): 0.7 × with 300 ms has an error of 0.011, against 0.035 for
+the exit's rates with 350 ms. The fit alone trades stagger against
+duration (0.85 × with 250 ms scores the same). Frame by frame, native rows
+arrive closer together than the exit's stagger, which favours the smaller
+scale. The order is the exit's: lower rows first.
+
 ## Open
 
 - Fit duration, easing and stagger with a ≥ 40 fps capture (Glance or the
