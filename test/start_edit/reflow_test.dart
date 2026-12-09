@@ -533,6 +533,21 @@ void main() {
         expect(_at(wpStartMovePreview(l3, const WpStartMove(ValueKey('messaging'), row: 1, column: 2))),
             {..._at(l3), 'mail': (1, 0, _s), 'music': (1, 1, _s), 'messaging': (1, 2, _s)});
       });
+      // A slide that leaves the moved tile's row empty: the row goes after
+      // release, as for every other move (provisional: no trial shows it).
+      test('a slide that empties a row removes it after release (provisional)', () {
+        final start = [
+          _slot('a', 0, 0, _m),
+          _slot('m', 0, 3, _s),
+          _slot('t', 1, 3, _s),
+          _slot('x', 3, 3, _s),
+          _slot('b', 4, 0, _m),
+        ];
+        const move = WpStartMove(ValueKey('x'), row: 1, column: 3);
+        expect(_at(wpStartMovePreview(start, move)), {..._at(start), 't': (1, 2, _s), 'x': (1, 3, _s)});
+        expect(_at(wpStartReflow(start, move)), {..._at(start), 't': (1, 2, _s), 'x': (1, 3, _s), 'b': (3, 0, _m)});
+      });
+
       test('visit_xbox_onto_store r01-r03: the same from the last cell of the row', () {
         expect(_at(wpStartMovePreview(l3, const WpStartMove(ValueKey('xbox'), row: 1, column: 3))),
             {..._at(l3), 'mail': (1, 0, _s), 'music': (1, 1, _s), 'store': (1, 2, _s), 'xbox': (1, 3, _s)});

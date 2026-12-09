@@ -257,7 +257,8 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
 
   // Edit mode: [_lift] runs 0 -> 1 on entry and back on exit; [_select]
   // runs 0 -> 1 when the lifted tile changes from [_liftedBefore] to
-  // [_lifted]; [_pop] plays editLiftPop after entry; [_floatTime] is the
+  // [_lifted]; [_pop] plays [_popFrames]: editLiftPop after entry,
+  // editSelectPop after a change of lifted tile; [_floatTime] is the
   // time since entry, for the float.
   // Created in initState, not lazily: a lazy controller first touched in
   // dispose (when a build assert fired before any use) would create its
@@ -267,6 +268,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
   late final CurvedAnimation _liftEased;
   late final AnimationController _select;
   late final AnimationController _pop;
+  List<(int, double)> _popFrames = WpLiveTileMotion.editLiftPop.value;
   final ValueNotifier<Duration> _floatTime = ValueNotifier(Duration.zero);
   late final Listenable _tileMotion;
 
@@ -356,7 +358,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
           _pop.value = 1;
         } else {
           _lift.forward();
-          _pop.forward(from: 0);
+          _playPop(WpLiveTileMotion.editLiftPop.value);
           _startFloat();
         }
       } else {
@@ -366,13 +368,26 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     } else if (editing && lifted != _lifted) {
       _liftedBefore = _lifted;
       _lifted = lifted;
-      jump ? _select.value = 1 : _select.forward(from: 0);
+      if (jump) {
+        _select.value = 1;
+      } else {
+        _select.forward(from: 0);
+        if (lifted != null) _playPop(WpLiveTileMotion.editSelectPop.value);
+      }
     }
   }
 
+  void _playPop(List<(int, double)> frames) {
+    _popFrames = frames;
+    _pop.duration = Duration(milliseconds: frames.last.$1);
+    _pop.forward(from: 0);
+  }
+
   // A tap outside the grid in edit mode, seen through a global pointer
-  // route: no widget of the grid is under it.
+  // route: a down the plane didn't see ([_planeDowns], recorded by a
+  // Listener on it, which runs before global routes).
   bool _routed = false;
+  final Set<int> _planeDowns = {};
   int? _outsidePointer;
   Offset _outsideDown = Offset.zero;
 
@@ -380,23 +395,21 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     if (on == _routed) return;
     _routed = on;
     _outsidePointer = null;
+    _planeDowns.clear();
     final router = GestureBinding.instance.pointerRouter;
     on
         ? router.addGlobalRoute(_outsideEvent)
         : router.removeGlobalRoute(_outsideEvent);
   }
 
-  /// A tap (released within the touch slop) that went down where the grid
-  /// isn't hit, the page's margins included, leaves edit mode
-  /// (`tap_outside_grid_r01`-`r03`). Inside the grid, tiles and empty grid
-  /// space handle their own taps.
+  /// A tap (released within the touch slop) that went down outside the
+  /// grid's scaled plane, the page's margins and a scroll view's space below
+  /// the last row included, leaves edit mode (`tap_outside_grid_r01`-`r03`).
+  /// Inside the plane, tiles and empty grid space handle their own taps.
   void _outsideEvent(PointerEvent event) {
     if (event is PointerDownEvent) {
+      if (_planeDowns.remove(event.pointer)) return;
       if (_outsidePointer != null) return;
-      final box = context.findRenderObject();
-      if (box is! RenderBox || !box.attached || !box.hasSize) return;
-      final local = box.globalToLocal(event.position);
-      if (box.hitTest(BoxHitTestResult(), position: local)) return;
       _outsidePointer = event.pointer;
       _outsideDown = event.position;
     } else if (event.pointer == _outsidePointer) {
@@ -935,7 +948,12 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
                 position: Scrollable.maybeOf(context)?.position,
                 child: child!,
               ),
-              child: WpTileGridScale(scale: scale, child: stack),
+              child: Listener(
+                onPointerDown: (event) {
+                  if (_routed) _planeDowns.add(event.pointer);
+                },
+                child: WpTileGridScale(scale: scale, child: stack),
+              ),
             ),
           ),
         );
@@ -1068,7 +1086,8 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     if (dragged && key != null && _edit?.dragging == key) {
       opacity *= WpLiveTileMotion.editDraggedOpacity.value;
     }
-    final pop = key != null && key == _lifted ? _popScale(_pop.value) : 1.0;
+    final pop =
+        key != null && key == _lifted ? _popScale(_popFrames, _pop.value) : 1.0;
     var offset = dragged ? _dragOffset : Offset.zero;
     if (key != null && recede > 0 && _floatTime.value > Duration.zero) {
       offset += _floatOffset(key, _floatTime.value) * (scale * recede);
@@ -1117,8 +1136,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
 
 /// The lifted tile's [WpLiveTileMotion.editLiftPop] scale at [progress]
 /// (0 to 1) of its keyframes, interpolated linearly.
-double _popScale(double progress) {
-  final frames = WpLiveTileMotion.editLiftPop.value;
+double _popScale(List<(int, double)> frames, double progress) {
   final ms = progress * frames.last.$1;
   for (var i = 1; i < frames.length; i++) {
     final (t1, s1) = frames[i];

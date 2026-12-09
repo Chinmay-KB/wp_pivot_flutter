@@ -353,6 +353,18 @@ void main() {
       expect(controller.isEditing, isFalse);
     });
 
+    testWidgets('a tap outside the grid leaves edit mode in its own scroll view too', (tester) async {
+      await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 2, 2)], scrollable: true));
+      controller.enter(const ValueKey('a'));
+      await _settle(tester);
+      await tester.dragFrom(const Offset(10, 100), const Offset(0, 100));
+      await _settle(tester);
+      expect(controller.isEditing, isTrue, reason: 'a drag is not a tap');
+      await tester.tapAt(const Offset(10, 100));
+      await _settle(tester);
+      expect(controller.isEditing, isFalse);
+    });
+
     testWidgets('Back leaves edit mode instead of popping (back_in_edit r01-r03)', (tester) async {
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(MaterialApp(navigatorKey: navigator, home: const SizedBox()));
@@ -407,6 +419,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
       expect((lifted - _rect(tester, 'a').width) / (lifted - receded), closeTo(eased(60, 190), 0.02));
+      // b, newly lifted, pops to about 1.04 at 100 ms (editSelectPop;
+      // tap_other_tile_r01-r02: 216-218 px against 210 lifted).
+      await tester.pump(const Duration(milliseconds: 40));
+      final size = 1 - (1 - eased(100, 190)) * (1 - WpLiveTileMotion.editRecededScale.value);
+      expect(_rect(tester, 'b').width, closeTo(210 * size * 1.04, 0.5));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_rect(tester, 'b').width, closeTo(210, 0.01));
       controller.exit();
       await tester.pumpAndSettle();
     });

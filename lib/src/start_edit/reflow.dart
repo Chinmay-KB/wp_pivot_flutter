@@ -207,7 +207,8 @@ final class WpStartSetColumns extends WpStartChange {
 ///     the drag's preview). One exception, below: `restore2_office_r01`.
 ///   - *Evidence, push:* otherwise, the tiles the moved tile overlaps, and
 ///     every tile that starts at or below its top row, move down together
-///     by the rows that clear the overlap, leaving holes, as for a grow
+///     by the rows that clear the overlap, leaving holes (a grow, still
+///     unverified, pushes in reading order instead)
 ///     (`dwell_visit_row1_r01` and `slow_drag_across_tiles_r01` frame 30:
 ///     medium Phone at row 0 held at row 1 moved People, Calendar and Kid's
 ///     Corner, and the smalls of rows 1-3, down one row; Messaging and IE in
@@ -215,7 +216,9 @@ final class WpStartSetColumns extends WpStartChange {
 ///     keeps that layout (`drop_row1_phone_r01`-`r03`, the frame before
 ///     release and at rest). By row, not reading order: Messaging landing
 ///     at (4,2) pushed Phone at (4,0) down too
-///     (`rest_drop_messaging_to_row3_r01`, at rest). Rows the move leaves
+///     (`rest_drop_messaging_to_row3_r01`, at rest), and IE landing at (2,3)
+///     pushed People at (2,0), during the hold and at rest
+///     (`rest_drop_ie_to_row2_r01`). Rows the move leaves
 ///     completely empty stay during the hold and are removed after release,
 ///     as onto empty cells (`rest_drop_ie_to_row2_r01`: IE, alone in row
 ///     0, pushed the tiles from row 2; row 0 went within 150 ms of release;
@@ -376,7 +379,7 @@ List<WpStartSlot> _move(
     // left into the nearest free cell of the row; otherwise they move up by
     // the moved tile's height, out of the grid if need be.
     if (_slideLeft(boxes, box, occupants)) {
-      return [for (final box in boxes) box.slot];
+      return _settled(boxes, occupied, removeRows: removeRows);
     }
     _liftAway(boxes, box, occupants);
     return _settled(boxes, occupied, removeRows: removeRows);

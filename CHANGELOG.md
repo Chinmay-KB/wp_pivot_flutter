@@ -8,24 +8,33 @@
 * `WpTileGrid` leaves edit mode faster and eased out: new
   `WpLiveTileMotion.editExitDuration` (360 ms) instead of
   `editLiftDuration` played backwards (600 ms, starting slowly). A change
-  of lifted tile takes the new `editSelectDuration` (190 ms).
+  of lifted tile takes the new `editSelectDuration` (190 ms), and the
+  newly lifted tile pops to about 1.04 and back in 200 ms
+  (`editSelectPop`, provisional).
+* Fixed: with `scrollable: true`, a tap in the grid's own scroll view
+  outside the tiles' plane leaves edit mode too.
 * Changed: `wpStartReflow` pushes by row: when a move pushes, every tile
   that starts at or below the moved tile's top row moves down, not only
-  the tiles after it in reading order (a drop read at rest).
+  the tiles after it in reading order (two drops read at rest, one trial
+  each, also during the hold).
 * Changed: `wpStartReflow` slides tiles left: a small tile dropped up its
   column onto a small one, with only small tiles between that one and a
   free cell to its left in the row, moves them one cell left into it
-  instead of moving the target tile up (a drop at rest, and two emulator
-  previews, three trials each).
-* Drops read at rest now confirm the upward lift of several tiles, a
-  landing below a straddled tile, and the removal, after release, of a row
-  a push empties.
+  instead of moving the target tile up (one drop, and two emulator
+  previews, three trials each). At rest after that drop, natively three
+  tiles below also moved up a row; `wpStartReflow` does not reproduce
+  that (the condition is unknown). Whether a medium tile slides, and the
+  lift of a small onto a small with no free cell, remain unverified.
+* Drops read at rest (one trial each) now back the upward lift of several
+  tiles, a landing below a straddled tile, and the removal, after release,
+  of a row a push empties. An upward straddle is still not dropped.
 
 ## 2.7.1
 
 * Fixed: during a resize in `WpTileGrid` the edit buttons of `WpTile` no
   longer flash up to about twice their size. They take their size from the
   grid's scale and sit on the tile's corners as laid out.
+
 ## 2.7.0
 
 * Changed: `wpStartReflow` moves tiles up as WP8.1 does (new emulator

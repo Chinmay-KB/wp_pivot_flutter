@@ -417,6 +417,21 @@ abstract final class WpLiveTileMotion {
         'except the first 100 ms (bridge; not a tracked pack)',
   );
 
+  /// The newly lifted tile's own scale after a change of lifted tile (a tap
+  /// on another tile), as (milliseconds after the change, scale)
+  /// keyframes, on top of [editSelectDuration]. Measured from Kid's
+  /// Corner's width in `tap_other_tile_r01`-`r02` (r03 unreadable): 204-214
+  /// px at about +40 ms of motion, 216-218 at about +100, 211-212 at about
+  /// +160, 210 (lifted) from about +220; net of the recede, about 1.04 at
+  /// 100 ms and 1.0 by 200 ms, with no dip below 1.0 as after entry.
+  static const editSelectPop = WpMotionValue<List<(int, double)>>(
+    [(0, 1.0), (100, 1.04), (200, 1.0)],
+    name: 'edit.select.pop',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 '
+        'edit_interactions_taps-tap_other_tile r01-r02 (not a tracked pack)',
+  );
+
   /// The float: in edit mode each receded tile oscillates along one line.
   /// Fitted from 29 tile traces (residuals from the scaled rest position) in
   /// `resize_people_r01`, `resize_people_wide_r02`,
@@ -533,6 +548,7 @@ abstract final class WpLiveTileMotion {
     editPlaneScale,
     editPlanePivot,
     editLiftPop,
+    editSelectPop,
     editFloatPeriod,
     editFloatAmplitude,
   ];
