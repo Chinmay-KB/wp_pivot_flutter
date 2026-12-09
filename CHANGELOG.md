@@ -38,6 +38,19 @@
   and `flickVelocity` (500 px/s, the Pivot's) are provisional. Existing
   controls keep their own values.
 
+* Added `WpListPicker` (also `WpComboBox`) (`wp_components.dart`), the WP8.1
+  SDK `ComboBox` and the Toolkit's `ListPicker`, single selection. With up to
+  five items it expands in place: the box turns white with an accent border
+  and grows over 250 ms (closing over 200 ms) with the SDK's `ExponentialEase`
+  (EaseInOut, exponent 6). Tapping an item picks it; tapping elsewhere or
+  Back collapses it. With more items it opens a full-screen list (SDK
+  `ListPickerFlyoutPresenter`): an upper-case title and 30.6 px SemiLight
+  items, the selected one in the accent colour. The title and items turn in
+  one after another as the Toolkit's `ListPickerPage` does. Header,
+  placeholder, pressed and disabled states, light theme, accent colour,
+  keyboard, semantics and reduced motion are supported. The closed height,
+  the closed offset of the items and the full-screen motion are provisional.
+
 * Added `WpProgressRing` (`wp_components.dart`), the WP8.1 SDK
   `ProgressRing`: accent dots on a 69 px ring, each starting 167 ms after
   the last, turning through the template's `SplineDoubleKeyFrame` angles
