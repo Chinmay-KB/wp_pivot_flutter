@@ -281,6 +281,36 @@ void main() {
       }
     });
 
+    // dwell_visit_row1_r01 and slow_drag_across_tiles_r01 frame 30 (before
+    // release): the medium tile at row 0 held at row 1 moves every tile
+    // from row 1 on, in reading order, down one row, both columns pairs,
+    // and leaves its own place and row 1 of columns 2-3 empty.
+    test('move: overlapping a tile pushes it and every later tile down', () {
+      final start = [
+        _slot('phone', 0, 0, _m),
+        _slot('messaging', 0, 2, _s),
+        _slot('ie', 0, 3, _s),
+        _slot('mail', 1, 2, _s),
+        _slot('store', 1, 3, _s),
+        _slot('people', 2, 0, _m),
+        _slot('music', 2, 2, _s),
+        _slot('xbox', 2, 3, _s),
+        _slot('office', 3, 2, _s),
+        _slot('onenote', 3, 3, _s),
+        _slot('calendar', 4, 0, _m),
+        _slot('kids', 4, 2, _m),
+        _slot('photos', 6, 0, _w),
+      ];
+      final after = _at(wpStartReflow(start, const WpStartMove(ValueKey('phone'), row: 1, column: 0)));
+      expect(after['phone'], (1, 0, _m));
+      expect(after['messaging'], (0, 2, _s));
+      expect(after['ie'], (0, 3, _s));
+      for (final slot in start.where((s) => s.row >= 1)) {
+        expect(after[(slot.key as ValueKey<String>).value], (slot.row + 1, slot.column, slot.size),
+            reason: '${slot.key}');
+      }
+    });
+
     // resize_phone_r01, resize_people_r01, resize_people_wide_r02: one tap each.
     test('resize cycle: medium, small, wide, medium', () {
       expect(wpStartNextSize(_m), _s);
@@ -357,12 +387,20 @@ void main() {
       expect(after['b'], (6, 0, _m));
     });
 
-    test('move: onto a different size pushes down and closes up', () {
+    test('move: onto a different size pushes it and later tiles down', () {
       final after = _at(wpStartReflow(
           _start, const WpStartMove(ValueKey('s4'), row: 2, column: 2)));
       expect(after['s4'], (2, 2, _s));
       expect(after['b'], (3, 2, _m));
       expect(after['c'], (5, 2, _m));
+    });
+
+    test('move: rows the move leaves empty are removed (assumed, from shrink)', () {
+      // a fills rows 0-1 alone; moved below b, rows 0-1 are empty.
+      final after = _at(wpStartReflow(
+          [_slot('a', 0, 0, _w), _slot('b', 2, 0, _m)], const WpStartMove(ValueKey('a'), row: 4, column: 0)));
+      expect(after['b'], (0, 0, _m));
+      expect(after['a'], (2, 0, _w));
     });
 
     test('move: a row below the others is pulled up to their bottom', () {

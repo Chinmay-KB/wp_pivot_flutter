@@ -136,13 +136,24 @@ final class WpStartSetColumns extends WpStartChange {
 ///   - *Evidence, swap:* landing exactly on one other tile of the same size
 ///     swaps the two (`live_reorder_phone_to_people_r01`-`r03`: medium Phone
 ///     at row 0 dropped on medium People at row 2; People ends at row 0,
-///     Phone at row 2, Calendar at row 4 unmoved, in all three trials. Push
-///     down and close up would have moved Calendar, so it doesn't fit). A
+///     Phone at row 2, Calendar at row 4 unmoved, in all three trials; the
+///     same layout appears before release in `dwell_reorder_phone_to_people`
+///     `r01`-`r04`). Observed only for the tile directly below the moved
+///     tile's place. A candidate counter-example: in
+///     `dwell_visit_row3_r01`, a medium tile held over Calendar (same size,
+///     two rows lower) pushed Calendar down instead, but Start also
+///     scrolled by about a row there, so that reading is not certain. A
 ///     swap with a different-size tile is unobserved.
-///   - Otherwise (provisional): tiles the moved tile overlaps move down their
-///     own columns to the first free row, and tiles they then overlap
-///     follow; tiles below space the move vacated, in the same columns,
-///     slide up while they fit, but not above the top of that space.
+///   - *Evidence, push:* otherwise, the tiles the moved tile overlaps, and
+///     every tile after it in reading order, move down together by the rows
+///     that clear the overlap, leaving holes, as for a grow
+///     (`dwell_visit_row1_r01` and `slow_drag_across_tiles_r01` frame 30:
+///     medium Phone at row 0 held at row 1 moved People, Calendar and Kid's
+///     Corner, and the smalls of rows 1-3, down one row; Messaging and IE in
+///     row 0 stayed, and Phone's place stayed empty). Those layouts were seen
+///     before release (the drag's preview, `WpTileGrid`); that a drop there
+///     gives the same layout is an assumption, as is removing rows the move
+///     leaves empty (taken from the shrink evidence).
 /// - [WpStartPin] (provisional): at the first place it fits at or after the
 ///   last tile in reading order (S0 saw it land at the end), or at the top
 ///   left of an empty Start.
@@ -204,6 +215,7 @@ List<WpStartSlot> wpStartReflow(
             'moved to r$row c$column is outside the grid of $columns columns');
       }
       final old = box.rect;
+      final occupied = _occupiedRows(boxes);
       var bottom = 0;
       for (final other in boxes) {
         if (other != box) {
@@ -226,7 +238,8 @@ List<WpStartSlot> wpStartReflow(
           ..column = old.left;
         return [for (final box in boxes) box.slot];
       }
-      _settle(boxes, box, old);
+      _growPush(boxes, box);
+      _collapseRows(boxes, occupied);
       return [for (final box in boxes) box.slot];
     case WpStartSetColumns(columns: final next):
       if (next == columns) return List.of(slots);
@@ -240,27 +253,6 @@ List<WpStartSlot> wpStartReflow(
       }
       return [for (final box in boxes) box.slot];
   }
-}
-
-/// Places [anchor] (already at its new place, which was [old]) among
-/// [boxes]: pushes the tiles it overlaps down, then closes the space that
-/// was vacated.
-void _settle(List<_Box> boxes, _Box anchor, _Cells old) {
-  final placed = <_Box>[anchor];
-  final vacated = <_Cells>[old];
-  final others = [
-    for (final box in boxes)
-      if (box != anchor) box,
-  ]..sort(_readingOrder);
-  for (final box in others) {
-    final from = box.rect;
-    while (placed.any((other) => other.rect.overlaps(box.rect))) {
-      box.row++;
-    }
-    if (box.row != from.top) vacated.add(from);
-    placed.add(box);
-  }
-  _closeUp(boxes, vacated, anchor: anchor);
 }
 
 /// Moves the tiles [anchor] now overlaps, and every tile after it in reading

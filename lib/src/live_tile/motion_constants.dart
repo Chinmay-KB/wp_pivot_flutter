@@ -268,6 +268,54 @@ abstract final class WpLiveTileMotion {
         'edit_interactions_reflow-01/resize_phone_r01 (not a tracked pack)',
   );
 
+  /// How long the other tiles take to make room for a dragged tile, before
+  /// release, with [editPlacementCurve]. Fitted from the displaced tile in
+  /// `dwell_reorder_phone_to_people_r01`-`r04` (a medium tile held still
+  /// over another for about 1.7 s): one time constant for the four trials,
+  /// 60 ms with frames timed at their mid-point and 59 ms at their start,
+  /// so ExponentialEase out (exponent 6) over 6 x 60 ms. Faster than a drop
+  /// or a collapse (470 ms).
+  static const editMakeRoomDuration = WpMotionValue<Duration>(
+    Duration(milliseconds: 360),
+    name: 'edit.makeRoom.duration',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 '
+        'dwell_reorder_phone_to_people_r01-r04 (not a tracked pack)',
+  );
+
+  /// How long a dragged tile must hover before the other tiles make room:
+  /// they move once the finger has stayed within [editMakeRoomHoverSlop] of
+  /// one point for this long, and while it stays there, each move shows the
+  /// new target at once. In `dwell_reorder_phone_to_people_r01`-`r04` the
+  /// displaced tile started 122-174 ms after the finger stopped (fitted
+  /// onsets, host clock; the finger had moved about 11 px every 75 ms
+  /// until then, and nothing moved). In `slow_drag_across_tiles_r01` (about
+  /// 4 px every 75 ms) the tiles moved while the finger kept moving: this
+  /// rule with 150 ms and 10 px predicts those three onsets within one
+  /// frame (about 50 ms).
+  static const editMakeRoomHoverDelay = WpMotionValue<Duration>(
+    Duration(milliseconds: 150),
+    name: 'edit.makeRoom.hoverDelay',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 '
+        'dwell_reorder_phone_to_people_r01-r04 and slow_drag_across_tiles_r01 '
+        '(not a tracked pack)',
+  );
+
+  /// How far, in reference pixels (480-wide screen), the finger may move
+  /// and still count as hovering ([editMakeRoomHoverDelay]). Chosen, not
+  /// fitted: the trials only bracket the speed below which tiles make room
+  /// between about 55 px/s (they did) and 150 px/s (they didn't); 10 px in
+  /// 150 ms is about 67 px/s.
+  static const editMakeRoomHoverSlop = WpMotionValue<double>(
+    10,
+    name: 'edit.makeRoom.hoverSlop',
+    provenance: WpMotionProvenance.provisional,
+    source: 'chosen within the bracket of start-screen-interactions-02 '
+        'dwell_reorder_phone_to_people_r01-r04 and slow_drag_across_tiles_r01 '
+        '(not a tracked pack)',
+  );
+
   /// How long entering or leaving edit mode takes: the recede, the opacity,
   /// the plane scale ([editPlaneScale]), and a change of lifted tile. Fitted
   /// from entry (`edit_entry_phone_r01`-`r03`): Calendar's edge was 0.39-0.61
@@ -428,6 +476,9 @@ abstract final class WpLiveTileMotion {
     editRecededScale,
     editRecededOpacity,
     editResizeDuration,
+    editMakeRoomDuration,
+    editMakeRoomHoverDelay,
+    editMakeRoomHoverSlop,
     editLiftCurve,
     editPlaneScale,
     editPlanePivot,

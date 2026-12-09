@@ -52,6 +52,9 @@ WpTilePlacement _p(String id, int row, int column, {WpTileSize size = WpTileSize
 
 late DateTime entered;
 
+WpTileSize _sizeOf(WpTilePlacement p) =>
+    WpTileSize.values.firstWhere((s) => s.rowSpan == p.rowSpan && s.columnSpan == p.columnSpan);
+
 /// The edit-mode opacity the grid gives tile [id] (read from its render
 /// object, which is private to the grid).
 double _opacityOf(WidgetTester tester, String id) {
@@ -684,6 +687,202 @@ void main() {
       final move = (_rect(tester, 'b').top - 56) / 222;
       expect(move, closeTo(0.63, 0.05));
       await tester.pumpAndSettle();
+    });
+
+    // --- make room before release (start-screen-interactions-02, dwell
+    // and slow trials). Pointer streams are the delivered events of the
+    // native trials: (ms after touch-down, y), x = 129 throughout. The native
+    // trials drag the selected tile without a new hold; the grid needs one,
+    // so each replay holds 600 ms first and then replays from its first move.
+
+    // dwell_reorder_phone_to_people_r01: Phone onto People, still from
+    // 1453 ms, released at 3203 ms.
+    const dwellR01 = <(int, int)>[
+      (99, 171), (181, 182), (253, 193), (323, 205), (388, 216), (445, 227), (523, 238), //
+      (599, 249), (670, 260), (733, 272), (804, 283), (866, 294), (942, 305), (1016, 316),
+      (1088, 327), (1151, 338), (1225, 350), (1302, 361), (1375, 372), (1453, 383),
+    ];
+    const dwellR01Up = 3203;
+    // slow_drag_across_tiles_r01, the first 3.4 s (down to y 346).
+    const slowR01 = <(int, int)>[
+      (74, 164), (149, 168), (225, 172), (300, 176), (372, 180), (448, 184), (523, 188), //
+      (599, 192), (661, 196), (734, 200), (812, 204), (885, 209), (960, 213), (1020, 217),
+      (1092, 221), (1165, 225), (1240, 229), (1305, 233), (1373, 237), (1442, 241),
+      (1510, 245), (1588, 249), (1657, 253), (1720, 257), (1781, 261), (1856, 265),
+      (1928, 269), (2006, 273), (2067, 277), (2124, 281), (2187, 285), (2259, 289),
+      (2345, 294), (2417, 298), (2490, 302), (2582, 306), (2638, 310), (2697, 314),
+      (2773, 318), (2848, 322), (2946, 326), (3025, 330), (3113, 334), (3196, 338),
+      (3312, 342), (3385, 346),
+    ];
+
+    // People's centre on screen at rest in edit mode (row 2), and where the
+    // previews put it: row 3 (target row 1) and row 0 (target row 2, swap).
+    const peopleRow2 = 384.7, peopleRow3 = 484.6, peopleRow0 = 184.9;
+
+    /// The native Start in a 480x800 screen whose caller applies each
+    /// WpStartMove with wpStartReflow (when [apply]).
+    Future<List<WpStartChange>> mutable(WidgetTester tester, {bool apply = true, bool reduceMotion = false}) async {
+      tester.view
+        ..physicalSize = const Size(480, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final changes = <WpStartChange>[];
+      var slots = [
+        for (final p in start()) WpStartSlot(key: p.key!, row: p.row, column: p.column, size: _sizeOf(p)),
+      ];
+      await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(size: const Size(480, 800), disableAnimations: reduceMotion),
+          child: StatefulBuilder(
+            builder: (context, setState) => WpStartEditScope(
+              controller: controller,
+              onChange: (change) {
+                changes.add(change);
+                if (apply) setState(() => slots = wpStartReflow(slots, change));
+              },
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 56),
+                  child: WpTileGrid(placements: [
+                    for (final slot in slots)
+                      _p((slot.key as ValueKey<String>).value, slot.row, slot.column, size: slot.size),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      return changes;
+    }
+
+    /// Holds on Phone, then replays [stream]; calls [sample] after each move
+    /// with the stream time.
+    Future<TestGesture> replay(WidgetTester tester, List<(int, int)> stream, {void Function(int ms)? sample}) async {
+      controller.enter(const ValueKey('phone'));
+      await _settle(tester);
+      final gesture = await tester.startGesture(const Offset(129, 160));
+      await tester.pump(const Duration(milliseconds: 600));
+      var last = 0;
+      for (final (ms, y) in stream) {
+        await tester.pump(Duration(milliseconds: ms - last));
+        await gesture.moveTo(Offset(129, y.toDouble()));
+        last = ms;
+        sample?.call(ms);
+      }
+      return gesture;
+    }
+
+    double peopleY(WidgetTester tester) => _rect(tester, 'people').center.dy;
+
+    testWidgets('a fast drag makes no room; holding still makes room after 150 ms (dwell r01-r04)', (tester) async {
+      await mutable(tester);
+      final before = <double>[];
+      final gesture = await replay(tester, dwellR01, sample: (_) => before.add(peopleY(tester)));
+      // While moving at about 150 px/s nothing made room, although the
+      // target was People's cell from 942 ms on.
+      for (final y in before) {
+        expect(y, closeTo(peopleRow2, 8));
+      }
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(peopleY(tester), closeTo(peopleRow2, 8), reason: 'still under the tile at +100 ms');
+      await tester.pump(const Duration(milliseconds: 50));
+      // The timer fired at +150 ms; the move starts with this frame.
+      final start = peopleY(tester);
+      await tester.pump(const Duration(milliseconds: 60));
+      // editMakeRoomDuration: 1 - e^(-t / 60 ms), so 0.63 at +60 ms.
+      final progress = (start - peopleY(tester)) / (peopleRow2 - peopleRow0);
+      expect(progress, closeTo(0.63, 0.06));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(peopleY(tester), closeTo(peopleRow0, 8), reason: 'in Phone\'s place before release');
+      await tester.pump(Duration(milliseconds: dwellR01Up - 1453 - 810));
+      final held = _rect(tester, 'people');
+      await gesture.up();
+      await tester.pump();
+      // The caller applied the swap: People doesn't move at release.
+      expect((_rect(tester, 'people').center - held.center).distance, lessThan(1));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(peopleY(tester), closeTo(peopleRow0, 8));
+      controller.exit();
+      await tester.pumpAndSettle();
+      expect(_rect(tester, 'people').top, 56, reason: 'People now at row 0');
+    });
+
+    testWidgets('a slow drag makes room as it goes (slow_drag_across_tiles_r01)', (tester) async {
+      await mutable(tester);
+      final samples = <(int, double)>[];
+      final gesture = await replay(tester, slowR01, sample: (ms) => samples.add((ms, peopleY(tester))));
+      Iterable<double> between(int from, int to) => [
+            for (final (ms, y) in samples)
+              if (ms >= from && ms <= to) y,
+          ];
+      // Target row 0 (its own cell) until y 210 (960 ms): nothing moves.
+      for (final y in between(0, 950)) {
+        expect(y, closeTo(peopleRow2, 8));
+      }
+      // Target row 1 from 960 ms: everything from row 1 down moves a row.
+      // Natively it started 0-40 ms after the crossing (host clock).
+      expect(between(960, 1240).any((y) => y > (peopleRow2 + peopleRow3) / 2), isTrue);
+      for (final y in between(1500, 2600)) {
+        expect(y, closeTo(peopleRow3, 8));
+      }
+      // Target row 2 (People's cell) from 2638 ms: the swap; natively
+      // 50-120 ms after the crossing, the finger still moving.
+      expect(between(2638, 2946).any((y) => y < (peopleRow3 + peopleRow0) / 2), isTrue);
+      expect(between(3196, 3385).last, closeTo(peopleRow0, 8));
+      // Moving back to its own cell: the others go back.
+      await gesture.moveTo(const Offset(129, 160));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(peopleY(tester), closeTo(peopleRow2, 8));
+      await gesture.up();
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('an unapplied drop, and a cancel, put the others back', (tester) async {
+      final changes = await mutable(tester, apply: false);
+      var gesture = await replay(tester, dwellR01);
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 650));
+      expect(peopleY(tester), closeTo(peopleRow0, 8));
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(changes, hasLength(1));
+      expect(peopleY(tester), closeTo(peopleRow2, 8));
+
+      gesture = await replay(tester, dwellR01);
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 650));
+      expect(peopleY(tester), closeTo(peopleRow0, 8));
+      await gesture.cancel();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(changes, hasLength(1));
+      expect(peopleY(tester), closeTo(peopleRow2, 8));
+    });
+
+    testWidgets('with reduced motion the others jump; no float', (tester) async {
+      await mutable(tester, reduceMotion: true);
+      final gesture = await replay(tester, dwellR01);
+      await tester.pump(const Duration(milliseconds: 149));
+      expect(peopleY(tester), closeTo(peopleRow2, 0.5));
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump();
+      expect(peopleY(tester), closeTo(peopleRow0, 0.5));
+      await gesture.up();
+      await tester.pump();
+    });
+
+    testWidgets('nothing makes room unless every placement is a keyed Start tile', (tester) async {
+      await native(tester, [...start(), _p('u', 8, 0, keyed: false)], reduceMotion: false);
+      final gesture = await replay(tester, dwellR01);
+      // Frames at +150 ms (when it would start) and later.
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 650));
+      expect(peopleY(tester), closeTo(peopleRow2, 8));
+      await gesture.up();
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('unkeyed tiles recede too', (tester) async {

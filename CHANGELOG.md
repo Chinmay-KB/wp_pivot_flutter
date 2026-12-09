@@ -4,6 +4,17 @@
   new `enterRowDelay` and `enterColumnDelay` (0.7 of the exit's stagger) and
   a 300 ms turn instead of 350 ms. The coverage error against the
   recordings drops to a third.
+* `WpTileGrid` makes room during a drag, before release, as WP8.1 does
+  (new emulator trials): once the dragged tile hovers (the finger within
+  10 reference px for 150 ms), the other tiles move over 360 ms to the
+  layout the drop would give, and back if the target goes back. Quick
+  drops behave as before.
+* Changed: `wpStartReflow` moves a tile onto anything but one same-size
+  tile by pushing the tiles it overlaps, and every later tile in reading
+  order, down until they clear it, leaving holes (as a grow does), instead
+  of pushing within the same columns and closing up. Emulator previews
+  show this layout; that a drop gives it too is assumed. Rows a move
+  leaves empty are removed.
 
 ## 2.5.0
 
