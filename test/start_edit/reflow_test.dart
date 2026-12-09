@@ -18,6 +18,23 @@ Map<Object, (int, int, WpTileSize)> _at(List<WpStartSlot> slots) => {
         (slot.key as ValueKey<Object?>).value!: (slot.row, slot.column, slot.size),
     };
 
+/// The calibration Start of the WP8.1 trials (start-screen-interactions-02).
+List<WpStartSlot> _nativeStart() => [
+      _slot('phone', 0, 0, _m),
+      _slot('messaging', 0, 2, _s),
+      _slot('ie', 0, 3, _s),
+      _slot('mail', 1, 2, _s),
+      _slot('store', 1, 3, _s),
+      _slot('people', 2, 0, _m),
+      _slot('music', 2, 2, _s),
+      _slot('xbox', 2, 3, _s),
+      _slot('office', 3, 2, _s),
+      _slot('onenote', 3, 3, _s),
+      _slot('calendar', 4, 0, _m),
+      _slot('kids', 4, 2, _m),
+      _slot('photos', 6, 0, _w),
+    ];
+
 /// A typical Start: a wide tile, two mediums, a block of four smalls, a medium.
 final _start = <WpStartSlot>[
   _slot('wide', 0, 0, _w),
@@ -281,6 +298,19 @@ void main() {
       }
     });
 
+    // drop_phone_on_calendar_r01: the same layout before release (from stop
+    // +180 ms) and at rest after Home.
+    test('drop_phone_on_calendar_r01: down onto a same-size tile shifts the tiles between up', () {
+      final start = _nativeStart();
+      final after = _at(wpStartReflow(start, const WpStartMove(ValueKey('phone'), row: 4, column: 0)));
+      expect(after, {
+        ..._at(start),
+        'people': (0, 0, _m),
+        'calendar': (2, 0, _m),
+        'phone': (4, 0, _m),
+      });
+    });
+
     // dwell_visit_row1_r01 and slow_drag_across_tiles_r01 frame 30 (before
     // release): the medium tile at row 0 held at row 1 moves every tile
     // from row 1 on, in reading order, down one row, both columns pairs,
@@ -309,6 +339,30 @@ void main() {
         expect(after[(slot.key as ValueKey<String>).value], (slot.row + 1, slot.column, slot.size),
             reason: '${slot.key}');
       }
+    });
+
+    // drop_row1_phone_r01 (released at row 1), then drop_row1_phone_inverse_r01,
+    // restore_mail_up_r01 and restore_store_up_r01, each read at rest after
+    // Home (after-*-rest.png beside each run): a move onto empty cells leaves
+    // every other tile where it is, holes included; a move that empties a row
+    // removes it.
+    test('move: native drop sequence, at rest after each', () {
+      final start = _nativeStart();
+      var now = wpStartReflow(start, const WpStartMove(ValueKey('phone'), row: 1, column: 0));
+      expect(_at(now), {
+        for (final slot in start)
+          (slot.key as ValueKey<String>).value: slot.key == const ValueKey('phone')
+              ? (1, 0, _m)
+              : (slot.row + (slot.row >= 1 ? 1 : 0), slot.column, slot.size),
+      });
+      final dropped = _at(now);
+      now = wpStartReflow(now, const WpStartMove(ValueKey('phone'), row: 0, column: 0));
+      expect(_at(now), {...dropped, 'phone': (0, 0, _m)});
+      final back = _at(now);
+      now = wpStartReflow(now, const WpStartMove(ValueKey('mail'), row: 1, column: 2));
+      expect(_at(now), {...back, 'mail': (1, 2, _s)});
+      now = wpStartReflow(now, const WpStartMove(ValueKey('store'), row: 1, column: 3));
+      expect(_at(now), _at(start));
     });
 
     // resize_phone_r01, resize_people_r01, resize_people_wide_r02: one tap each.
@@ -385,6 +439,24 @@ void main() {
           _start, const WpStartMove(ValueKey('d'), row: 2, column: 2)));
       expect(after['d'], (2, 2, _m));
       expect(after['b'], (6, 0, _m));
+    });
+
+    test('move: up onto a same-size tile swaps (moving up is unresolved)', () {
+      final after = _at(wpStartReflow(
+          _nativeStart(), const WpStartMove(ValueKey('calendar'), row: 0, column: 0)));
+      expect(after['calendar'], (0, 0, _m));
+      expect(after['phone'], (4, 0, _m));
+      expect(after['people'], (2, 0, _m));
+    });
+
+    test('move: down onto a same-size tile with a tile straddling the columns swaps', () {
+      final slots = [
+        _slot('a', 0, 0, _m),
+        _slot('wide', 2, 0, _w),
+        _slot('b', 4, 0, _m),
+      ];
+      expect(_at(wpStartReflow(slots, const WpStartMove(ValueKey('a'), row: 4, column: 0))),
+          {'a': (4, 0, _m), 'wide': (2, 0, _w), 'b': (0, 0, _m)});
     });
 
     test('move: onto a different size pushes it and later tiles down', () {

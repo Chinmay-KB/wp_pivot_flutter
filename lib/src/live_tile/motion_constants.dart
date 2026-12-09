@@ -381,7 +381,8 @@ abstract final class WpLiveTileMotion {
     [(0, 1.0), (100, 1.05), (260, 1.05), (350, 0.98), (600, 0.98), (700, 1.0)],
     name: 'edit.lift.pop',
     provenance: WpMotionProvenance.provisional,
-    source: 'fitted from start-screen-interactions-02 edit_entry_phone_r01-r03, '
+    source:
+        'fitted from start-screen-interactions-02 edit_entry_phone_r01-r03, '
         'except the first 100 ms (bridge; not a tracked pack)',
   );
 
@@ -447,6 +448,21 @@ abstract final class WpLiveTileMotion {
         '(not a tracked pack)',
   );
 
+  /// Opacity of the tile being dragged, over black: accent (62, 101, 255)
+  /// renders (53, 86, 216), 0.85 on each channel, from the first frame after
+  /// the drag's first move to the last before release, and full again in
+  /// the next frame, a step each way (`dwell_reorder_phone_to_people_r01`
+  /// frames 8 and 57, `r03` frames 8 and 56; the frame at touch-down is
+  /// still at full opacity). Whether the step comes at touch-down or at
+  /// the first move is not resolved: they are one frame apart.
+  static const editDraggedOpacity = WpMotionValue<double>(
+    0.85,
+    name: 'edit.dragged.opacity',
+    provenance: WpMotionProvenance.provisional,
+    source: 'measured in start-screen-interactions-02 '
+        'dwell_reorder_phone_to_people_r01, r03 (not a tracked pack)',
+  );
+
   /// Every constant above. Add new entries here too.
   static const all = <WpMotionValue<Object>>[
     reducedMotionCrossfade,
@@ -475,6 +491,7 @@ abstract final class WpLiveTileMotion {
     editLiftedScale,
     editRecededScale,
     editRecededOpacity,
+    editDraggedOpacity,
     editResizeDuration,
     editMakeRoomDuration,
     editMakeRoomHoverDelay,

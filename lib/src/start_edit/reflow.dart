@@ -133,26 +133,41 @@ final class WpStartSetColumns extends WpStartChange {
 /// - [WpStartMove]: rows are unbounded, so a row below the other tiles is
 ///   inside the grid; it is pulled up to the bottom of the other tiles
 ///   before the change (provisional).
-///   - *Evidence, swap:* landing exactly on one other tile of the same size
-///     swaps the two (`live_reorder_phone_to_people_r01`-`r03`: medium Phone
-///     at row 0 dropped on medium People at row 2; People ends at row 0,
-///     Phone at row 2, Calendar at row 4 unmoved, in all three trials; the
-///     same layout appears before release in `dwell_reorder_phone_to_people`
-///     `r01`-`r04`). Observed only for the tile directly below the moved
-///     tile's place. A candidate counter-example: in
-///     `dwell_visit_row3_r01`, a medium tile held over Calendar (same size,
-///     two rows lower) pushed Calendar down instead, but Start also
-///     scrolled by about a row there, so that reading is not certain. A
-///     swap with a different-size tile is unobserved.
+///   - *Evidence, onto empty cells:* when the moved tile overlaps no other
+///     tile, nothing else moves, holes included, and rows the move leaves
+///     completely empty are removed as for a shrink
+///     (`drop_row1_phone_inverse_r01`-`r03`, `restore_mail_up_r01`-`r03`,
+///     `restore_store_up_r01`-`r03`, `restore2_messaging_r01` to
+///     `restore2_xbox_r01`, read at rest; the removal followed release, not
+///     the drag's preview). One exception, unexplained: in
+///     `restore2_office_r01` two tiles below moved up a row after release.
+///   - *Evidence, down onto a tile of its size:* landing exactly on one
+///     other tile of the same size, further down the same columns, moves
+///     the tiles between (all within those columns) up by the moved tile's
+///     height, and the moved tile takes the target
+///     (`drop_phone_on_calendar_r01`: medium Phone at row 0 dropped on medium
+///     Calendar at row 4; People went from row 2 to row 0, Calendar to row
+///     2, Kid's Corner and the smalls stayed; one trial, the same layout
+///     before release and at rest). For the tile directly below this is a
+///     swap (`live_reorder_phone_to_people_r01`-`r03`, and before release
+///     `dwell_reorder_phone_to_people_r01`-`r04`: People to row 0, Phone to
+///     row 2, Calendar unmoved).
+///   - Otherwise, landing exactly on one tile of the same size swaps the
+///     two (provisional): moving up, onto other columns, or with a tile
+///     straddling those columns. Moving up is unresolved: held over Phone,
+///     Calendar from row 4 made Phone move up and out of the grid's top
+///     (`dwell_calendar_over_phone_r01`-`r03`), and Phone dropped from row 4
+///     on People at row 0 ended at row 2 with the other column two rows
+///     lower (`drop_phone_on_people_up_r01`, Start scrolled during it).
 ///   - *Evidence, push:* otherwise, the tiles the moved tile overlaps, and
 ///     every tile after it in reading order, move down together by the rows
 ///     that clear the overlap, leaving holes, as for a grow
 ///     (`dwell_visit_row1_r01` and `slow_drag_across_tiles_r01` frame 30:
 ///     medium Phone at row 0 held at row 1 moved People, Calendar and Kid's
 ///     Corner, and the smalls of rows 1-3, down one row; Messaging and IE in
-///     row 0 stayed, and Phone's place stayed empty). Those layouts were seen
-///     before release (the drag's preview, `WpTileGrid`); that a drop there
-///     gives the same layout is an assumption.
+///     row 0 stayed, and Phone's place stayed empty). Dropped there, Start
+///     keeps that layout (`drop_row1_phone_r01`-`r03`, the frame before
+///     release and at rest).
 ///   - Otherwise, when that push would leave a row empty (for example a wide
 ///     tile, alone in its rows, moved onto the tile below), which no trial
 ///     shows (provisional, the 2.5.0 rule): tiles the moved tile overlaps
@@ -236,12 +251,19 @@ List<WpStartSlot> wpStartReflow(
         for (final other in boxes)
           if (other != box && other.rect.overlaps(target)) other,
       ];
+      if (occupants.isEmpty) {
+        // Onto empty cells: nothing else moves; rows the move emptied go.
+        _collapseRows(boxes, occupied);
+        return [for (final box in boxes) box.slot];
+      }
       if (occupants.length == 1 &&
           occupants.single.size == box.size &&
           occupants.single.rect == target) {
-        occupants.single
-          ..row = old.top
-          ..column = old.left;
+        if (!_shiftUp(boxes, box, old)) {
+          occupants.single
+            ..row = old.top
+            ..column = old.left;
+        }
         return [for (final box in boxes) box.slot];
       }
       final before = [
@@ -272,6 +294,26 @@ List<WpStartSlot> wpStartReflow(
       }
       return [for (final box in boxes) box.slot];
   }
+}
+
+/// For [anchor] moved down its own columns from [old] onto a tile of its
+/// size: moves the tiles between, which must lie within those columns, up
+/// by its height, and returns true. Returns false, moving nothing, when the
+/// move isn't down its own columns or a tile there straddles them.
+bool _shiftUp(List<_Box> boxes, _Box anchor, _Cells old) {
+  final target = anchor.rect;
+  if (target.left != old.left || target.top <= old.top) return false;
+  final band = _Cells(old.top, old.left, target.bottom - old.top, old.width);
+  final between = <_Box>[];
+  for (final box in boxes) {
+    if (box == anchor || !box.rect.overlaps(band)) continue;
+    if (!band.contains(box.rect)) return false;
+    between.add(box);
+  }
+  for (final box in between) {
+    box.row -= old.height;
+  }
+  return true;
 }
 
 /// Moves the tiles [anchor] now overlaps, and every tile after it in reading
