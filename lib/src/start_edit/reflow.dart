@@ -140,10 +140,15 @@ final class WpStartSetColumns extends WpStartChange {
 ///   which an empty row below Calendar was removed) and from single drops
 ///   read at rest, where named.
 ///   - *Evidence, next to its home:* landing directly above its home, in
-///     its columns, moves the tiles there (all within those columns) down
-///     into the home, closing up within it; directly below, they move up
-///     into it. For one tile of its size this is a swap
-///     (`up_visit_phone_to_row0`, `up_visit_music_to_row1`,
+///     its columns, on one tile of its size with free cells beside it,
+///     slides that tile aside as further up (below): medium Phone onto
+///     Calendar, with both rows free to Calendar's right, moved Calendar
+///     right, during the hold and at rest (`edge-srest-phone-up-r01`, one
+///     trial). Otherwise it moves the tiles there (all within those columns)
+///     down into the home, closing up within it; directly below, they move
+///     up into it. For one tile of its size this is a swap
+///     (`edge-s2-phone-up` r02-r03: Phone onto Calendar with smalls beside
+///     it; `up_visit_phone_to_row0`, `up_visit_music_to_row1`,
 ///     `live_reorder_phone_to_people_r01`-`r03`, and before release
 ///     `dwell_reorder_phone_to_people_r01`-`r04`). Medium Kid's Corner over
 ///     the four smalls above it moved them into its place
@@ -176,14 +181,21 @@ final class WpStartSetColumns extends WpStartChange {
 ///     Kid's Corner dropped over the four smalls left them two rows above it
 ///     at rest (`rest_drop_kids_to_row0_r01`, Photos read from scrolled
 ///     shots).
-///     A small onto a small, though, when the cells left of the target in
-///     that row hold only smalls up to a free cell, slides the occupant and
-///     those smalls one cell left into it instead, during the hold and at
-///     rest (`rest_drop_music_to_row1_r01`: Mail into the free cell beside
-///     it, not up into the free cell above; `visit_messaging_onto_music` and
+///     One tile of its size, though, slides aside into free cells of its
+///     rows instead, during the hold and at rest. A small onto a small,
+///     when the cells left of the target in that row hold only smalls up to
+///     a free cell, slides the occupant and those smalls one cell left into
+///     it (`rest_drop_music_to_row1_r01`: Mail into the free cell beside it,
+///     not up into the free cell above; `visit_messaging_onto_music` and
 ///     `visit_xbox_onto_store`, 3 trials each: the smalls between slid
-///     too). Whether a medium slides, and whether a free cell to the right
-///     counts, is unobserved.
+///     too); in a row of four smalls nothing slides and the occupant goes
+///     up as above (`edit_interactions_edge-edge-nofree-messaging-onto-music`
+///     r01-r03). A medium onto a medium slides it two columns left when
+///     both rows are free there (`edge-med-people-onto-kids` r01-r03: People
+///     from (5,2) onto Kid's Corner at (1,2), which went to (1,0); nothing
+///     else moved), else two columns right (directly above its home, below).
+///     A small sliding right, a chain of mediums, and which side wins when
+///     both are free are unobserved.
 ///   - Otherwise, landing exactly on one tile of the same size swaps the
 ///     two (provisional): onto other columns, or down with a tile
 ///     straddling the columns between.
@@ -380,6 +392,10 @@ List<WpStartSlot> _move(
   // up into it.
   if (target.left == old.left && target.width == old.width) {
     if (target.bottom == old.top &&
+        _slideAside(boxes, box, _occupants(boxes, box), columns)) {
+      return _settled(boxes, occupied, removeRows: removeRows);
+    }
+    if (target.bottom == old.top &&
         _shiftBand(boxes, box, target, old.height)) {
       _closeUp(boxes, [old], anchor: box);
       return _settled(boxes, occupied, removeRows: removeRows);
@@ -396,10 +412,11 @@ List<WpStartSlot> _move(
       occupants.isNotEmpty &&
       occupants.every((other) => target.contains(other.rect))) {
     // Up its own columns, not directly above, onto tiles that lie within
-    // the target: a small onto a small slides it, and the smalls between,
-    // left into the nearest free cell of the row; otherwise they move up by
-    // the moved tile's height, out of the grid if need be.
-    if (_slideLeft(boxes, box, occupants)) {
+    // the target: one tile of its size slides aside into free cells of its
+    // rows (a small with the smalls between it and a free cell to the left;
+    // a medium two columns left, else right); otherwise they move up by the
+    // moved tile's height, out of the grid if need be.
+    if (_slideAside(boxes, box, occupants, columns)) {
       return _settled(boxes, occupied, removeRows: removeRows);
     }
     _liftAway(boxes, box, occupants);
@@ -539,18 +556,40 @@ bool _shiftBand(List<_Box> boxes, _Box anchor, _Cells band, int rows) {
   return true;
 }
 
-/// For small [anchor] on one small occupant: when the row's cells left of
-/// the target hold only smalls up to a free cell, moves the occupant and
-/// those smalls one cell left, into it, and returns true. Returns false,
-/// moving nothing, otherwise.
-bool _slideLeft(List<_Box> boxes, _Box anchor, List<_Box> occupants) {
-  if (anchor.size != WpTileSize.small ||
-      occupants.length != 1 ||
-      occupants.single.size != WpTileSize.small) {
+/// For [anchor] on exactly one occupant of its size: slides the occupant
+/// aside into free cells of its rows and returns true; returns false, moving
+/// nothing, when it can't. A small occupant moves one cell left, with the
+/// smalls between it and the nearest free cell of the row, when the cells
+/// left of it hold only smalls up to that free cell. A medium occupant moves
+/// two columns left when both are free in both its rows, else two columns
+/// right when those are free.
+bool _slideAside(
+    List<_Box> boxes, _Box anchor, List<_Box> occupants, int columns) {
+  if (occupants.length != 1) return false;
+  final occupant = occupants.single;
+  if (occupant.size != anchor.size || occupant.rect != anchor.rect) {
     return false;
   }
+  if (occupant.size == WpTileSize.medium) {
+    bool free(_Cells cells) =>
+        cells.left >= 0 &&
+        cells.right <= columns &&
+        !boxes.any((box) =>
+            box != anchor && box != occupant && box.rect.overlaps(cells));
+    final rect = occupant.rect;
+    for (final shift in const [-2, 2]) {
+      final beside =
+          _Cells(rect.top, rect.left + shift, rect.height, rect.width);
+      if (free(beside)) {
+        occupant.column += shift;
+        return true;
+      }
+    }
+    return false;
+  }
+  if (occupant.size != WpTileSize.small) return false;
   final row = anchor.row;
-  final moving = <_Box>[occupants.single];
+  final moving = <_Box>[occupant];
   for (var column = anchor.column - 1; column >= 0; column--) {
     final cell = _Cells(row, column, 1, 1);
     final here = [

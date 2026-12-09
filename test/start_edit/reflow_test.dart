@@ -777,6 +777,54 @@ void main() {
       });
     });
 
+    // L2: People from (1,0) onto empty (5,2) (edge_med_setup_people_down_r01).
+    List<WpStartSlot> l2() => [
+          for (final slot in l1())
+            if (slot.key != const ValueKey('people')) slot,
+          _slot('people', 5, 2, _m),
+        ];
+    test('edge_med_setup_people_down_r01: onto empty cells, nothing else moves', () {
+      expect(_at(wpStartReflow(l1(), const WpStartMove(ValueKey('people'), row: 5, column: 2))), _at(l2()));
+    });
+
+    // People from (5,2) up onto Kid's Corner (1,2), with columns 0-1 of rows
+    // 1-2 free: Kid's Corner slid left to (1,0), during the hold and at
+    // rest; nothing else moved (r01-r03).
+    test('edge_med_people_onto_kids r01-r03: a medium onto a medium slides it left', () {
+      const move = WpStartMove(ValueKey('people'), row: 1, column: 2);
+      final slid = {..._at(l2()), 'people': (1, 2, _m), 'kids': (1, 0, _m)};
+      expect(_at(wpStartMovePreview(l2(), move)), slid);
+      expect(_at(wpStartReflow(l2(), move)), slid);
+    });
+
+    // After the straddle (Calendar (3,0), Phone (5,0), Messaging (5,2), Xbox
+    // (5,3)): Phone directly above its home onto Calendar. With rows 3-4 of
+    // columns 2-3 free, Calendar slid right, during the hold and at rest;
+    // row 6, emptied, went after release (srest_phone_up_r01, one trial).
+    // With Messaging and Xbox moved up beside Calendar first, the two swapped
+    // (s2_phone_up r02-r03).
+    test('edge_srest_phone_up_r01 and edge_s2_phone_up r02-r03: aside when free, else a swap', () {
+      final straddled = wpStartReflow(l1(), const WpStartMove(ValueKey('calendar'), row: 2, column: 0));
+      const up = WpStartMove(ValueKey('phone'), row: 3, column: 0);
+      expect(_at(wpStartMovePreview(straddled, up)), {..._at(straddled), 'phone': (3, 0, _m), 'calendar': (3, 2, _m)});
+      expect(_at(wpStartReflow(straddled, up)), {
+        for (final MapEntry(:key, value: (row, column, size)) in _at(straddled).entries)
+          key: (row >= 7 ? row - 1 : row, column, size),
+        'phone': (3, 0, _m),
+        'calendar': (3, 2, _m),
+      });
+      final beside = [
+        for (final slot in straddled)
+          if (slot.key == const ValueKey('messaging'))
+            _slot('messaging', 3, 2, _s)
+          else if (slot.key == const ValueKey('xbox'))
+            _slot('xbox', 3, 3, _s)
+          else
+            slot,
+      ];
+      expect(_at(wpStartReflow(beside, up)), _at(l1()));
+    });
+
     // srest_xbox_up_r01 (its hold landed on Calendar): Calendar from (4,2)
     // held at (2,2), over Kid's Corner's lower half, landed at row 3 and
     // pushed by row by 2 during the hold (Phone at 6); after release Phone
