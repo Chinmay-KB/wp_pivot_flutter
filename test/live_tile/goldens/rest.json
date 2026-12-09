@@ -1061,7 +1061,7 @@
           210.0
         ],
         "colors": [
-          "ff6e8cff",
+          "ff6e8bff",
           "ff3e65ff",
           "ff00ffff",
           "ff00ff00",
@@ -1106,19 +1106,19 @@
           210.0
         ],
         "colors": [
-          "ff9fb2ff",
+          "ff9eb2ff",
           "ff3e65ff",
           "ff00ffff",
-          "ff6e8cff",
+          "ff6e8bff",
           "ff3e65ff",
           "ffffff00",
           "ff00ff00",
-          "ff9fb2ff",
-          "ff6e8cff",
+          "ff9eb2ff",
+          "ff6e8bff",
           "ff3e65ff",
-          "ff6e8cff",
+          "ff6e8bff",
           "ff3e65ff",
-          "ff9fb2ff",
+          "ff9eb2ff",
           "ffff0000",
           "ff0000ff"
         ],
@@ -1160,19 +1160,19 @@
           210.0
         ],
         "colors": [
-          "ff9fb2ff",
+          "ff9eb2ff",
           "ff3e65ff",
-          "ff6e8cff",
-          "ff6e8cff",
+          "ff6e8bff",
+          "ff6e8bff",
           "ff3e65ff",
           "ffffff00",
           "ff00ff00",
-          "ff9fb2ff",
-          "ff6e8cff",
+          "ff9eb2ff",
+          "ff6e8bff",
           "ff3e65ff",
-          "ff6e8cff",
+          "ff6e8bff",
           "ff3e65ff",
-          "ff9fb2ff",
+          "ff9eb2ff",
           "ffff0000",
           "ff0000ff"
         ],
@@ -1255,10 +1255,10 @@
         ],
         "colors": [
           "ff3e65ff",
-          "ff9fb2ff",
+          "ff9eb2ff",
           "ff3e65ff",
-          "ff9fb2ff",
-          "ff6e8cff",
+          "ff9eb2ff",
+          "ff6e8bff",
           "ff3e65ff"
         ],
         "color_filters": 0.0
@@ -1300,20 +1300,20 @@
         ],
         "colors": [
           "ff3e65ff",
-          "ff9fb2ff",
+          "ff9eb2ff",
           "ff3e65ff",
-          "ff9fb2ff",
-          "ff6e8cff",
+          "ff9eb2ff",
+          "ff6e8bff",
           "ff3e65ff",
-          "ff9fb2ff",
+          "ff9eb2ff",
           "ff3e65ff",
-          "ff9fb2ff",
-          "ff6e8cff",
+          "ff9eb2ff",
+          "ff6e8bff",
           "ff3e65ff",
-          "ff6e8cff",
+          "ff6e8bff",
           "ff3e65ff",
-          "ff9fb2ff",
-          "ff6e8cff"
+          "ff9eb2ff",
+          "ff6e8bff"
         ],
         "color_filters": 0.0
       }

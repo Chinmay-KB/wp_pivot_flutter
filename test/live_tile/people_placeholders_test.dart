@@ -19,18 +19,26 @@ WpPeopleTileContent _people(int seed, int photos) =>
 void main() {
   const accent = Color(0xff3e65ff);
 
-  test('the tints are the accent and 25 % and 50 % towards white, as measured', () {
-    const measured = [Color(0xff3e65ff), Color(0xff6e8bff), Color(0xff9eb2ff)];
-    for (var level = 0; level < 3; level++) {
-      final tint = level == 0
-          ? accent
-          : Color.lerp(accent, const Color(0xffffffff),
-              level * PeopleTileTemplate.placeholderTintStep)!;
-      final m = measured[level];
-      expect((tint.red - m.red).abs(), lessThanOrEqualTo(1), reason: 'level $level');
-      expect((tint.green - m.green).abs(), lessThanOrEqualTo(1), reason: 'level $level');
-      expect((tint.blue - m.blue).abs(), lessThanOrEqualTo(1), reason: 'level $level');
-    }
+  testWidgets('the tints are exactly the measured accent, 6e8bff and 9eb2ff',
+      (tester) async {
+    // A tile of placeholders only; the cells' colours are read back.
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: WpPhoneTheme(
+        data: const WpPhoneThemeData(accentColor: accent),
+        child: SizedBox(
+          width: 432,
+          height: 210,
+          child: WpLiveTile(size: WpTileSize.wide, content: WpPeopleTileContent()),
+        ),
+      ),
+    ));
+    final colours = {
+      for (final box in tester.widgetList<ColoredBox>(find.descendant(
+          of: find.byType(WpLiveTile), matching: find.byType(ColoredBox))))
+        box.color.value
+    };
+    expect(colours, {0xff3e65ff, 0xff6e8bff, 0xff9eb2ff});
   });
 
   group('placeholder tints', () {

@@ -94,15 +94,24 @@ class PeopleTileTemplate extends LiveTileTemplate {
     });
   }
 
-  /// [accent] lightened towards white by [level] steps of
-  /// [placeholderTintStep]: WP8.1 placeholders are the accent and two
-  /// lighter tints of it (measured 0, 25 and 50 % towards white).
-  static Color _tinted(Color accent, int level) => level == 0
-      ? accent
-      : Color.lerp(accent, const Color(0xffffffff), level * placeholderTintStep)!;
+  /// [accent] lightened towards white by [level] quarters: WP8.1
+  /// placeholders are the accent and two lighter tints of it (measured 0, 25
+  /// and 50 % towards white). Integer arithmetic that truncates, which gives
+  /// the measured `6e8bff` and `9eb2ff` from `3e65ff` on every Flutter
+  /// version (`Color.lerp` rounds differently between them).
+  static Color _tinted(Color accent, int level) {
+    if (level == 0) return accent;
+    // The channel getters are deprecated in new Flutter and the only ones
+    // in 3.22.
+    // ignore: deprecated_member_use
+    final argb = accent.value;
+    int lift(int shift) {
+      final c = (argb >> shift) & 0xff;
+      return c + (255 - c) * level ~/ 4;
+    }
 
-  /// How far each tint level moves the accent towards white.
-  static const double placeholderTintStep = 0.25;
+    return Color.fromARGB((argb >> 24) & 0xff, lift(16), lift(8), lift(0));
+  }
 
   static Widget _turning(Widget from, Widget to, double t) {
     final firstHalf = t < 0.5;
