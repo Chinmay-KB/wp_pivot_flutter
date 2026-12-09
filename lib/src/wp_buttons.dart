@@ -226,37 +226,42 @@ class _WpPressableState extends State<_WpPressable> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.enabled;
+    // The GestureDetector is excluded from semantics (the widget supplies
+    // its own node), so the tap action screen readers press is added here.
     return widget.semantics(
-      FocusableActionDetector(
-        enabled: enabled,
-        autofocus: widget.autofocus,
-        focusNode: widget.focusNode,
-        mouseCursor:
-            enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-        shortcuts: const <ShortcutActivator, Intent>{
-          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
-          SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
-          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
-        },
-        actions: <Type, Action<Intent>>{
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) {
-              if (widget.enabled) widget.onActivate();
-              return null;
-            },
-          ),
-        },
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: enabled ? widget.onActivate : null,
-          excludeFromSemantics: true,
-          child: Listener(
+      Semantics(
+        onTap: enabled ? widget.onActivate : null,
+        child: FocusableActionDetector(
+          enabled: enabled,
+          autofocus: widget.autofocus,
+          focusNode: widget.focusNode,
+          mouseCursor:
+              enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+          shortcuts: const <ShortcutActivator, Intent>{
+            SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+            SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
+            SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+          },
+          actions: <Type, Action<Intent>>{
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                if (widget.enabled) widget.onActivate();
+                return null;
+              },
+            ),
+          },
+          child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onPointerDown: _down,
-            onPointerMove: _move,
-            onPointerUp: _end,
-            onPointerCancel: _end,
-            child: widget.builder(context, _pressed),
+            onTap: enabled ? widget.onActivate : null,
+            excludeFromSemantics: true,
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: _down,
+              onPointerMove: _move,
+              onPointerUp: _end,
+              onPointerCancel: _end,
+              child: widget.builder(context, _pressed),
+            ),
           ),
         ),
       ),

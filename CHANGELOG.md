@@ -1,5 +1,9 @@
 ## Unreleased
 
+* `WpButton`, `WpToggleButton`, `WpCheckBox`, `WpRadioButton` and
+  `WpHyperlinkButton` now expose a semantics tap action while enabled, so a
+  screen reader can press them, not only focus them. `WpMessageBox` no
+  longer adds its own tap action around its buttons.
 * Added page transitions (#42): `WpPageRoute` with a per-page
   `WpPageTransition` (`turnstile`, the default; `turnstileFeather`;
   `swivel`; `slide`; `rotate`; `roll`; `continuum`). As in the Windows Phone
