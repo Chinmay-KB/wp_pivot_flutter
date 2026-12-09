@@ -62,9 +62,13 @@ from the SDK or the Toolkit; the motion is the Toolkit's.
 
 - **The motion is the Toolkit's.** The 8.1 `ContentDialog` plays a platform
   animation that is not in the SDK's XAML.
-- **Rotation direction.** RotationX maps to `Matrix4.rotateX` as
-  `WpTiltEffect` maps the Toolkit tilt's, which WP8.1 captures checked.
-  With a positive angle, the bottom edge turns toward the viewer.
+- **Rotation direction.** RotationX maps to `Matrix4.rotateX` with a −0.001
+  perspective entry, as `WpTiltEffect` maps the Toolkit tilt's
+  (`TiltEffect.cs`: `RotationX = angle × sign(y − 0.5)`). The tilt study's
+  fresh native confirmation matched corner presses' projected edges to
+  0 px with this mapping (`research/components/micro-controls/`). With a
+  positive angle, the bottom edge is drawn larger. No swivel capture has
+  checked it.
 - **Perspective depth**: −0.001 at 480 px, `WpTiltEffect`'s value, scaled
   with the width.
 - **Full-width buttons.** The buttons fill their columns, and a single
