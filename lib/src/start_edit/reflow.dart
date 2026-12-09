@@ -132,7 +132,7 @@ final class WpStartSetColumns extends WpStartChange {
 ///     check that nothing still overlaps afterwards, are assumptions.
 /// - [WpStartMove]: rows are unbounded, so a row below the other tiles is
 ///   inside the grid; it is pulled up to the bottom of the other tiles
-///   before the change (provisional).
+///   before the change (provisional), and rows close up after it (below).
 ///   The cases below are tried in order. The upward and two-tile cases are
 ///   from `edit_interactions_up-visit-*` (3 trials each, held 2.5 s, read
 ///   before release from hold frames, released at home with Start
@@ -204,7 +204,7 @@ final class WpStartSetColumns extends WpStartChange {
 ///     (`drop_row1_phone_inverse_r01`-`r03`, `restore_mail_up_r01`-`r03`,
 ///     `restore_store_up_r01`-`r03`, `restore2_messaging_r01` to
 ///     `restore2_xbox_r01`, read at rest; the removal followed release, not
-///     the drag's preview). One exception, below: `restore2_office_r01`.
+///     the drag's preview); then rows close up after release, below.
 ///   - *Evidence, push:* otherwise, the tiles the moved tile overlaps, and
 ///     every tile that starts at or below its top row, move down together
 ///     by the rows that clear the overlap, leaving holes (a grow, still
@@ -223,13 +223,31 @@ final class WpStartSetColumns extends WpStartChange {
 ///     as onto empty cells (`rest_drop_ie_to_row2_r01`: IE, alone in row
 ///     0, pushed the tiles from row 2; row 0 went within 150 ms of release;
 ///     before release, `up_visit_calendar_to_row1` too).
-///   - Not reproduced: after two drops (`restore2_office_r01`, onto empty
-///     cells, and `rest_drop_music_to_row1_r01`, a slide), tiles in the row
-///     the moved small left, and below, moved up a row into free cells
-///     within about 150 ms of release (OneNote and Kid's Corner; Phone,
-///     Xbox and Calendar). Six other drops of a small onto empty cells
-///     (`restore2_messaging_r01` to `restore2_xbox_r01`) left tiles with
-///     free cells above them where they were, so the condition is unknown.
+///   - *Evidence, after release, rows close up:* once the drop is applied,
+///     wherever every tile starting below a row boundary can move up a row
+///     without overlapping the tiles above it, they all do, together; the
+///     lowest such boundary closes first, and this repeats until none
+///     qualifies (top first would have raised the number grid in
+///     `n4_calendar_to_50_r01`, which stayed). Two boundaries never close: the
+///     one under a row the dropped tile covers, and one whose closing would
+///     move the dropped tile back over its old cells. The preview (the
+///     hold) shows none of this. Reproduced
+///     (`edit_interactions_edge-edge-block-up-*` r01-r04: Messaging or Music
+///     from row 5 up onto (0,2), its row still covered by Phone and Xbox;
+///     every tile from row 5 rose a row after release, in 4 of 4), with the
+///     dropped tile itself in the block (`nofree_restore_messaging_down`
+///     r01-r03: Messaging from (1,2) down onto (4,2); every tile from row 1,
+///     Messaging included, rose a row), and over several boundaries
+///     (`srest_xbox_up_r01`: a straddle's push of 2 closed back to 1 and 0
+///     below the dropped tile; `n4_calendar_to_50_r01`: Office and OneNote
+///     rose 2 rows after a push). It explains `restore2_office_r01` and the
+///     move after `rest_drop_music_to_row1_r01`. The two exceptions are
+///     what `restore_mail_up_r01`-`r03` and `drop_row1_phone_inverse_r01`-
+///     `r03` (a tile moved up one row: nothing else moved, though the tiles
+///     below fitted a row higher) and `drop_row1_phone_r01`-`r03` (Phone
+///     pushed down a row stayed there) need; they are fitted to those
+///     trials. The six `restore2_*` drops of a small onto empty cells left
+///     a tile blocked at every boundary, as this predicts.
 ///   - Otherwise, when removing those rows would put the moved tile back
 ///     where it was (a tile alone in its rows moved onto a wider tile
 ///     below), which no trial shows (provisional, the 2.5.0 rule): tiles the
@@ -294,8 +312,11 @@ List<WpStartSlot> wpStartReflow(
         _growPush(boxes, box);
       }
       return [for (final box in boxes) box.slot];
-    case WpStartMove():
-      return _move(boxes, change, columns, removeRows: true);
+    case WpStartMove(:final key):
+      final from = _find(boxes, key).rect;
+      _move(boxes, change, columns, removeRows: true);
+      _closeRowGaps(boxes, _find(boxes, key), from);
+      return [for (final box in boxes) box.slot];
     case WpStartSetColumns(columns: final next):
       if (next == columns) return List.of(slots);
       final ordered = List.of(boxes)..sort(_readingOrder);
@@ -441,6 +462,40 @@ List<WpStartSlot> _move(
     ..column = target.left;
   _settle(boxes, box, old);
   return [for (final box in boxes) box.slot];
+}
+
+/// After release: closes the lowest row boundary below which all tiles fit a
+/// row higher, moving them up together, and again until none does; except
+/// the boundary under a row [dropped] covers, and one whose closing would
+/// put [dropped] back over [from], where it was before the move.
+void _closeRowGaps(List<_Box> boxes, _Box dropped, _Cells from) {
+  var closed = true;
+  while (closed) {
+    closed = false;
+    final bottom = boxes.map((box) => box.rect.bottom).reduce(math.max);
+    for (var boundary = bottom - 1; boundary >= 1; boundary--) {
+      final above = boundary - 1;
+      if (dropped.row <= above && above < dropped.rect.bottom) continue;
+      final below = [
+        for (final box in boxes)
+          if (box.row >= boundary) box,
+      ];
+      if (below.isEmpty) continue;
+      if (below.contains(dropped) &&
+          dropped.rect.shifted(dropped.row - 1).overlaps(from)) {
+        continue;
+      }
+      final fits = below.every((box) => !boxes.any((other) =>
+          other.row < boundary &&
+          other.rect.overlaps(box.rect.shifted(box.row - 1))));
+      if (!fits) continue;
+      for (final box in below) {
+        box.row--;
+      }
+      closed = true;
+      break;
+    }
+  }
 }
 
 /// The tiles [box] overlaps.
