@@ -190,11 +190,11 @@ void main() {
     // Full width, directly below the owner.
     final menu = tester.getRect(find.byKey(WpContextMenu.menuKey));
     expect((menu.left, menu.width, menu.top), (0, 480, ownerRect.bottom));
-    // NATIVE: 2 + 2 line pixels, 18 padding, 62 per item, 28 padding.
-    expect(menu.height, 8 + 18 + 3 * 62 + 28);
+    // NATIVE: 2 + 2 line pixels, 18 padding, 64 per item, 26 padding.
+    expect(menu.height, 8 + 18 + 3 * 64 + 26);
     expect(tester.getRect(find.byKey(WpContextMenu.itemKey(0))),
-        Rect.fromLTWH(0, ownerRect.bottom + 4 + 18, 480, 62));
-    // Dark theme: a white panel, black text, the text baseline 43 down.
+        Rect.fromLTWH(0, ownerRect.bottom + 4 + 18, 480, 64));
+    // Dark theme: a white panel and black text.
     final panel = tester.widget<Container>(find.byKey(WpContextMenu.panelKey));
     expect(panel.color, const Color(0xffffffff));
     final text = tester.widget<Text>(find.text('pin to start'));

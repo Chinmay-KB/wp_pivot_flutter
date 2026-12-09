@@ -38,20 +38,21 @@ abstract final class WpContextMenuGeometry {
   /// package's OFL substitute at this weight.
   static const fontWeight = FontWeight.w300;
 
-  /// TK `ContextMenu.Padding` (0,18,0,28) around the items. NATIVE agrees:
-  /// one item makes a 108-pixel panel (18 + 62 + 28).
-  static const padding = EdgeInsets.fromLTRB(0, 18, 0, 28);
+  /// Padding above and below the items. NATIVE: the white starts 64 pixels
+  /// above the first baseline and ends 48 below the last (one- and two-item
+  /// menus), so top + bottom = 44 around 2-pixel lines; the split is TK's
+  /// top (18), leaving 26 below (TK 28).
+  static const padding = EdgeInsets.fromLTRB(0, 18, 0, 26);
 
-  /// Height of one item. NATIVE: 62. TK: `MenuItem.Padding` 10 above and
-  /// below a `PhoneFontSizeLarge` line (42), which also gives 62. The gap
-  /// between items is TK's (one item was captured).
-  static const itemHeight = 62.0;
+  /// Item pitch. NATIVE: baselines 64 apart in a two-item menu ("pin to
+  /// start", "uninstall"; three trials). TK: 62 (10 + 42 + 10).
+  static const itemHeight = 64.0;
 
   /// Text start. TK `MenuItem.Padding` left 25; NATIVE: ink from x=26.
   static const itemLeft = 25.0;
 
-  /// Text baseline below the item's top. NATIVE: 43.
-  static const baseline = 43.0;
+  /// Text baseline below the item's top: 64 - 2 (line) - 18 (padding).
+  static const baseline = 44.0;
 
   /// TK: each side of the panel has two 2-pixel lines: outside, the
   /// `BorderBrush` (the page background colour), then the panel colour.
@@ -204,7 +205,7 @@ class WpContextMenuArea extends StatefulWidget {
 /// Reproduces the WP8.1 app list's hold menu ("pin to start", "rate and
 /// review", "uninstall"), measured on the emulator: a full-width panel in
 /// the theme's foreground colour (white in the dark theme) with items in
-/// the background colour, 62 pixels each, text from x=25. It opens as the
+/// the background colour, 64 pixels each, text from x=25. It opens as the
 /// Toolkit's `ContextMenu` does: a line grows across from the touch point
 /// (300 ms, linear), then the panel unfolds away from the owner (180 ms).
 /// Behind it the page recedes and dims ([WpContextMenuArea]).
@@ -223,8 +224,8 @@ class WpContextMenuArea extends StatefulWidget {
 ///   about 0.7 s after the touch-down event is sent, including an unknown
 ///   input latency);
 /// - the text size (26), the unfold's length and curve (fits);
-/// - the gap between items (one-item menus were captured; the Toolkit's
-///   item height is used);
+/// - a sideloaded app's two-item menu natively has a blank 64-pixel slot
+///   after its last item (cause unknown); the menu lays out only [items];
 /// - the menu opens one frame after the hold (the owner is snapshot once
 ///   painted).
 ///
