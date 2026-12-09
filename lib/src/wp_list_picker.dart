@@ -381,11 +381,9 @@ typedef WpComboBox<T extends Object> = WpListPicker<T>;
 
 class _WpListPickerState<T extends Object> extends State<WpListPicker<T>>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _expand = AnimationController(
-    vsync: this,
-    duration: WpListPickerMotion.open,
-    reverseDuration: WpListPickerMotion.close,
-  );
+  // Created eagerly: a lazy controller would first be created in dispose()
+  // when the full-mode field never animates.
+  late final AnimationController _expand;
   bool _open = false;
   bool _pressed = false;
   bool _flyoutShowing = false;
@@ -405,6 +403,16 @@ class _WpListPickerState<T extends Object> extends State<WpListPicker<T>>
 
   bool get _reduceMotion =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    _expand = AnimationController(
+      vsync: this,
+      duration: WpListPickerMotion.open,
+      reverseDuration: WpListPickerMotion.close,
+    );
+  }
 
   @override
   void didUpdateWidget(covariant WpListPicker<T> oldWidget) {
@@ -821,7 +829,7 @@ class _ListPickerFlyout extends StatefulWidget {
 
 class _ListPickerFlyoutState extends State<_ListPickerFlyout>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _clock = AnimationController(vsync: this);
+  late final AnimationController _clock;
   ScrollController? _scroll;
   bool _started = false;
   bool _closing = false;
@@ -836,6 +844,12 @@ class _ListPickerFlyoutState extends State<_ListPickerFlyout>
 
   bool get _reduceMotion =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    _clock = AnimationController(vsync: this);
+  }
 
   @override
   void dispose() {
