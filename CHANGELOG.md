@@ -1,5 +1,9 @@
 ## Unreleased
 
+* `WpContextMenu` and `WpContextMenuArea`: the Windows Phone 8.1 hold menu,
+  as in the app list. It opens full-width under or over the held item with
+  the 8.1 `MenuFlyout` look and motion, while the page behind recedes to
+  0.94 and dims (Windows Phone Toolkit `ContextMenu`). Portrait only.
 * `WpStartTurnstile`: a tile cut by the bottom or right screen edge now
   leaves with the lowest whole row instead of ahead of it. The stagger is
   measured from the lowest, rightmost fully visible tile. Against three
