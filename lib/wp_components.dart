@@ -37,6 +37,7 @@ export 'src/wp_date_time_picker.dart'
         wpEnglishMonthNames,
         wpShortDate,
         wpShortTime;
+export 'src/wp_expander_view.dart' show WpExpanderView;
 export 'src/wp_gestures.dart';
 export 'src/wp_list_picker.dart' show WpComboBox, WpListPicker;
 export 'src/wp_looping_selector.dart'
@@ -51,6 +52,8 @@ export 'src/wp_message_box.dart'
         WpMessageBox,
         WpMessageBoxResult,
         showWpMessageBox;
+export 'src/wp_multiselect_list.dart'
+    show WpMultiselectController, WpMultiselectList;
 export 'src/wp_page_route.dart'
     show
         WpContinuumElement,
