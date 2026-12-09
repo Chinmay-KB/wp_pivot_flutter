@@ -1,13 +1,20 @@
 // WpMessageBox / showWpMessageBox: SDK ContentDialog geometry and colours
-// (8.1 view pixels × 1.2), results, keyboard and back, and the Toolkit
-// CustomMessageBox motion (BackwardIn / BackwardOut swivels, unfaded dim).
+// (8.1 view pixels × 1.2, layout-rounded; WpButton), results, keyboard and
+// back, and the Toolkit CustomMessageBox motion (BackwardIn / BackwardOut
+// swivels, unfaded dim).
+//
+// SemanticsData.hasFlag is deprecated after Flutter 3.32; its replacement
+// (flagsCollection) is not in 3.22, the package minimum.
+// ignore_for_file: deprecated_member_use
 import 'dart:math' as math;
+import 'dart:ui' show SemanticsAction, SemanticsFlag;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wp_pivot_flutter/src/silverlight_easing.dart';
+import 'package:wp_pivot_flutter/src/wp_buttons.dart';
 import 'package:wp_pivot_flutter/src/wp_message_box.dart';
 import 'package:wp_pivot_flutter/src/wp_phone_theme.dart';
 import 'package:wp_pivot_flutter/src/wp_swivel_transition.dart';
@@ -69,6 +76,12 @@ Future<void> _open(WidgetTester tester, _Host host) async {
   await tester.pump(_ms * 400); // settled
 }
 
+Finder _border(Key button) => find.descendant(
+    of: find.byKey(button), matching: find.byKey(WpButton.borderKey));
+
+Color _labelColor(WidgetTester tester, String text) =>
+    DefaultTextStyle.of(tester.element(find.text(text))).style.color!;
+
 double _panelOpacity(WidgetTester tester) => tester
     .widget<Opacity>(find.descendant(
         of: find.byType(WpSwivelTransition), matching: find.byType(Opacity)))
@@ -82,7 +95,7 @@ double _rotation(WidgetTester tester) {
 }
 
 void main() {
-  group('layout (SDK ContentDialog × 1.2)', () {
+  group('layout (SDK ContentDialog, wpViewPx)', () {
     testWidgets('title, content and two half-width buttons', (tester) async {
       _surface(tester);
       final host = _Host();
@@ -93,31 +106,33 @@ void main() {
       expect(panel.topLeft, Offset.zero);
       expect(panel.width, 480);
 
+      // 19 and 33.5 view pixels: 22.8 and 40.2, layout-rounded.
       final title = tester.getRect(find.byKey(WpMessageBox.titleKey));
-      expect(title.left, closeTo(22.8, 1e-6));
-      expect(title.top, closeTo(40.2, 1e-6));
+      expect(title.left, 23);
+      expect(title.top, 40);
 
+      // 16.5 view pixels: 19.8, rounded.
       final content = tester.getRect(find.byKey(WpMessageBox.contentKey));
-      expect(content.left, closeTo(22.8, 1e-6));
-      expect(content.top, closeTo(title.bottom + 19.8, 1e-6));
+      expect(content.left, 23);
+      expect(content.top, title.bottom + 20);
 
-      final primary = tester.getRect(
-          find.byKey(WpMessageBox.buttonBorderKey(WpMessageBoxResult.primary)));
-      final secondary = tester.getRect(find
-          .byKey(WpMessageBox.buttonBorderKey(WpMessageBoxResult.secondary)));
+      final primary = tester.getRect(_border(WpMessageBox.primaryButtonKey));
+      final secondary =
+          tester.getRect(_border(WpMessageBox.secondaryButtonKey));
       // The content row is its padding and text, and at least 42 tall.
       final buttonsTop = math.max(content.bottom, title.bottom + 42);
-      // Host padding top 28.8, then the 11.4 touch overhang.
-      expect(primary.top, closeTo(buttonsTop + 28.8 + 11.4, 1e-6));
-      // PhoneButtonMinHeight 69 minus two 11.4 overhangs.
-      expect(primary.height, closeTo(69 - 22.8, 1e-6));
-      expect(primary.left, closeTo(22.8, 1e-6));
-      expect(primary.right, closeTo(240 - 11.4, 1e-6));
-      expect(secondary.left, closeTo(240 + 11.4, 1e-6));
-      expect(secondary.right, closeTo(480 - 22.8, 1e-6));
+      // Host padding top 29 (24 view px), then WpButton's 11 overhang.
+      expect(primary.top, closeTo(buttonsTop + 29 + 11, 1e-6));
+      // WpButton: 69 minimum, less two 11 overhangs.
+      expect(primary.height, 69 - 22);
+      // Hosts: 23 | 11 · 11 | 23 (19 and 9.5 view px).
+      expect(primary.left, 23);
+      expect(primary.right, 240 - 11);
+      expect(secondary.left, 240 + 11);
+      expect(secondary.right, 480 - 23);
       expect(secondary.top, primary.top);
-      // Host padding bottom 11.4 below the overhang.
-      expect(panel.bottom, closeTo(primary.bottom + 11.4 + 11.4, 1e-6));
+      // Host padding bottom 11 below the overhang.
+      expect(panel.bottom, closeTo(primary.bottom + 11 + 11, 1e-6));
 
       final titleText = tester.widget<Text>(find.byKey(WpMessageBox.titleKey));
       expect(titleText.style!.fontSize, closeTo(30.6, 1e-9));
@@ -127,32 +142,35 @@ void main() {
           .style;
       expect(contentStyle.fontSize, closeTo(21.768, 1e-9));
       expect(contentStyle.fontWeight, FontWeight.w400);
-      final label = tester.widget<Text>(find.text('delete'));
-      expect(label.style!.fontSize, closeTo(21.768, 1e-9));
-      expect(label.style!.fontWeight, FontWeight.w600);
+      final label =
+          DefaultTextStyle.of(tester.element(find.text('delete'))).style;
+      expect(label.fontSize, closeTo(21.768, 1e-9));
+      expect(label.fontWeight, FontWeight.w600);
     });
 
-    testWidgets('no title: the title row is its 40.2 margin', (tester) async {
+    testWidgets('one button keeps its half', (tester) async {
+      _surface(tester);
+      await tester.pumpWidget(const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: WpMessageBox(title: 'title', primaryButtonText: 'ok'),
+        ),
+      ));
+      final ok = tester.getRect(_border(WpMessageBox.primaryButtonKey));
+      expect(ok.left, 23);
+      expect(ok.right, 240 - 11);
+      expect(find.byKey(WpMessageBox.secondaryButtonKey), findsNothing);
+    });
+
+    testWidgets('no title: the title row is its 40 margin', (tester) async {
       _surface(tester);
       final host = _Host();
       await tester.pumpWidget(_app(host, title: null));
       await _open(tester, host);
       expect(find.byKey(WpMessageBox.titleKey), findsNothing);
       final content = tester.getRect(find.byKey(WpMessageBox.contentKey));
-      expect(content.top, closeTo(40.2 + 19.8, 1e-6));
-    });
-
-    testWidgets('geometry scales with the width', (tester) async {
-      _surface(tester, width: 720);
-      final host = _Host();
-      await tester.pumpWidget(_app(host));
-      await _open(tester, host);
-      final title = tester.getRect(find.byKey(WpMessageBox.titleKey));
-      expect(title.left, closeTo(22.8 * 1.5, 1e-6));
-      expect(title.top, closeTo(40.2 * 1.5, 1e-6));
-      final primary = tester.getRect(
-          find.byKey(WpMessageBox.buttonBorderKey(WpMessageBoxResult.primary)));
-      expect(primary.height, closeTo((69 - 22.8) * 1.5, 1e-6));
+      expect(content.top, 40 + 20);
     });
 
     testWidgets('a top inset is coloured but not used', (tester) async {
@@ -171,8 +189,7 @@ void main() {
         ),
       ));
       expect(tester.getRect(find.byKey(WpMessageBox.panelKey)).top, 0);
-      expect(tester.getRect(find.byKey(WpMessageBox.titleKey)).top,
-          closeTo(32 + 40.2, 1e-6));
+      expect(tester.getRect(find.byKey(WpMessageBox.titleKey)).top, 32 + 40);
     });
   });
 
@@ -181,13 +198,12 @@ void main() {
         tester.widget<ColoredBox>(find.byKey(WpMessageBox.panelKey)).color;
     Color dimColor(WidgetTester tester) =>
         tester.widget<ColoredBox>(find.byKey(wpMessageBoxDimKey)).color;
-    Color borderColor(WidgetTester tester, WpMessageBoxResult which) => ((tester
-                .widget<DecoratedBox>(
-                    find.byKey(WpMessageBox.buttonBorderKey(which)))
-                .decoration as BoxDecoration)
-            .border! as Border)
-        .top
-        .color;
+    Color borderColor(WidgetTester tester, Key button) =>
+        ((tester.widget<DecoratedBox>(_border(button)).decoration
+                    as BoxDecoration)
+                .border! as Border)
+            .top
+            .color;
 
     testWidgets('dark: #1F1F1F panel, #99000000 dim', (tester) async {
       _surface(tester);
@@ -196,7 +212,7 @@ void main() {
       await _open(tester, host);
       expect(panelColor(tester), const Color(0xff1f1f1f));
       expect(dimColor(tester), const Color(0x99000000));
-      expect(borderColor(tester, WpMessageBoxResult.primary),
+      expect(borderColor(tester, WpMessageBox.primaryButtonKey),
           const Color(0xffffffff));
     });
 
@@ -207,7 +223,7 @@ void main() {
       await _open(tester, host);
       expect(panelColor(tester), const Color(0xffdddddd));
       expect(dimColor(tester), const Color(0x99ffffff));
-      expect(borderColor(tester, WpMessageBoxResult.primary),
+      expect(borderColor(tester, WpMessageBox.primaryButtonKey),
           const Color(0xff000000));
     });
 
@@ -219,12 +235,11 @@ void main() {
       final gesture = await tester.startGesture(
           tester.getCenter(find.byKey(WpMessageBox.primaryButtonKey)));
       await tester.pump(kPressTimeout);
-      final box = tester.widget<DecoratedBox>(
-          find.byKey(WpMessageBox.buttonBorderKey(WpMessageBoxResult.primary)));
+      final box =
+          tester.widget<DecoratedBox>(_border(WpMessageBox.primaryButtonKey));
       expect((box.decoration as BoxDecoration).color,
           const WpPhoneThemeData().accentColor);
-      expect(tester.widget<Text>(find.text('delete')).style!.color,
-          const Color(0xffffffff));
+      expect(_labelColor(tester, 'delete'), const Color(0xffffffff));
       await gesture.cancel();
       await tester.pump();
     });
@@ -235,10 +250,9 @@ void main() {
       final host = _Host();
       await tester.pumpWidget(_app(host, primaryEnabled: false));
       await _open(tester, host);
-      expect(borderColor(tester, WpMessageBoxResult.primary),
+      expect(borderColor(tester, WpMessageBox.primaryButtonKey),
           const Color(0x73ffffff));
-      expect(tester.widget<Text>(find.text('delete')).style!.color,
-          const Color(0x73ffffff));
+      expect(_labelColor(tester, 'delete'), const Color(0x73ffffff));
       await tester.tap(find.byKey(WpMessageBox.primaryButtonKey));
       await tester.pump(_ms * 400);
       expect(find.byKey(WpMessageBox.panelKey), findsOneWidget);
@@ -400,24 +414,20 @@ void main() {
     final host = _Host();
     await tester.pumpWidget(_app(host, primaryEnabled: false));
     await _open(tester, host);
-    expect(
-      tester.getSemantics(find.byKey(WpMessageBox.secondaryButtonKey)),
-      matchesSemantics(
-        label: 'cancel',
-        isButton: true,
-        hasEnabledState: true,
-        isEnabled: true,
-        hasTapAction: true,
-      ),
-    );
-    expect(
-      tester.getSemantics(find.byKey(WpMessageBox.primaryButtonKey)),
-      matchesSemantics(
-        label: 'delete',
-        isButton: true,
-        hasEnabledState: true,
-      ),
-    );
+    final cancel = tester
+        .getSemantics(find.byKey(WpMessageBox.secondaryButtonKey))
+        .getSemanticsData();
+    expect(cancel.label, 'cancel');
+    expect(cancel.hasFlag(SemanticsFlag.isButton), isTrue);
+    expect(cancel.hasFlag(SemanticsFlag.isEnabled), isTrue);
+    expect(cancel.hasAction(SemanticsAction.tap), isTrue);
+    final delete = tester
+        .getSemantics(find.byKey(WpMessageBox.primaryButtonKey))
+        .getSemanticsData();
+    expect(delete.label, 'delete');
+    expect(delete.hasFlag(SemanticsFlag.hasEnabledState), isTrue);
+    expect(delete.hasFlag(SemanticsFlag.isEnabled), isFalse);
+    expect(delete.hasAction(SemanticsAction.tap), isFalse);
     expect(find.bySemanticsLabel('delete?'), findsWidgets);
     handle.dispose();
   });

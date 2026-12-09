@@ -11,7 +11,9 @@ from the SDK or the Toolkit; the motion is the Toolkit's.
 - **SDK**: WP8.1 SDK `Include/abi/Xaml/Design/generic.xaml` (the default
   `ContentDialog` and `Button` styles) and `themeresources.xaml`. Values are
   8.1 view pixels. A WVGA phone shows 400 of them across 480 pixels, so the
-  package multiplies each by 1.2.
+  package multiplies lengths by 1.2 and rounds them to whole pixels, as XAML
+  layout rounding does (`wpViewPx`). Font sizes are not rounded. The
+  buttons are `WpButton`, the SDK `Button` template (#187).
 - **TK**: Windows Phone Toolkit **4.2013.8.16** (NuGet `WPtoolkit`, SHA-256
   `C54E3547…CEFD1`, the pin in `Restore-Toolkit.ps1`). The six
   `Transitions/Storyboards/Swivel*.xaml` files are copied here from the
@@ -24,18 +26,18 @@ from the SDK or the Toolkit; the motion is the Toolkit's.
 | --- | --- | --- |
 | Panel colour | #1F1F1F dark, #DDDDDD light | SDK `ContentDialogBackgroundThemeBrush` = `PhoneChromeColor` |
 | Dim layer | page background at 0x99 | SDK `ContentDialogDimmingColor` (#99000000 / #99FFFFFF); TK `PhoneBackgroundColor` at 0x99 |
-| Title margin | 22.8, 40.2, 22.8, 0 | SDK `ContentDialogTitleMargin` 19, 33.5, 19, 0 |
-| Title row min height | 22.8 | SDK `ContentDialogTitleMinHeight` 19 |
+| Title margin | 23, 40, 23, 0 | SDK `ContentDialogTitleMargin` 19, 33.5, 19, 0 |
+| Title row min height | 23 | SDK `ContentDialogTitleMinHeight` 19 |
 | Title text | 30.6 semibold | SDK `TextStyleExtraLargeFontSize` 25.5, `SemiBold` |
-| Content margin | 22.8, 19.8, 22.8, 0 | SDK `ContentDialogContentMargin` 19, 16.5, 19, 0 |
+| Content margin | 23, 20, 23, 0 | SDK `ContentDialogContentMargin` 19, 16.5, 19, 0 |
 | Content row min height | 42 | SDK `ContentDialogContentMinHeight` 35 |
 | Content text | 21.77 regular | SDK `TextStyleLargeFontSize` 18.14 |
 | Buttons row min height | 54 | SDK `ContentDialogButtonsMinHeight` 45 |
-| Primary host padding | 22.8, 28.8, 11.4, 11.4 | SDK `ContentDialogButton1HostPadding` 19, 24, 9.5, 9.5 |
-| Secondary host padding | 11.4, 28.8, 22.8, 11.4 | SDK `ContentDialogButton2HostPadding` 9.5, 24, 19, 9.5 |
-| Button min height | 69, border box 46.2 | SDK `PhoneButtonMinHeight` 57.5, `PhoneTouchTargetOverhang` 0, 9.5 |
+| Primary host padding | 23, 29, 11, 11 | SDK `ContentDialogButton1HostPadding` 19, 24, 9.5, 9.5 |
+| Secondary host padding | 11, 29, 23, 11 | SDK `ContentDialogButton2HostPadding` 9.5, 24, 19, 9.5 |
+| Button min height | 69, border box 47 (`WpButton`) | SDK `PhoneButtonMinHeight` 57.5, `PhoneTouchTargetOverhang` 0, 9.5 |
 | Button border | 3 | SDK `PhoneBorderThickness` 2.5 |
-| Button padding | 11.4, 0, 11.4, 4.2 | SDK `PhoneButtonContentPadding` 9.5, 0, 9.5, 3.5 |
+| Button padding | 11, 0, 11, 4 | SDK `PhoneButtonContentPadding` 9.5, 0, 9.5, 3.5 |
 | Button text | 21.77 semibold | SDK `TextStyleLargeFontSize`, `PhoneButtonFontWeight` |
 | Pressed button | accent fill, white text | SDK `ButtonPressedBackgroundThemeBrush`, `PhoneTextOverAccentColor` |
 | Disabled button | #73FFFFFF / #40000000 | SDK `PhoneBaseLowColor` |
@@ -70,6 +72,10 @@ from the SDK or the Toolkit; the motion is the Toolkit's.
 - **The status-bar inset.** The panel is coloured up to the top edge, as
   the Toolkit recolours the system tray, and its content starts below it.
 - **Fonts.** The text uses the package's Selawik substitute.
+- **The scale and rounding**: shared with the button family (`wpViewPx`),
+  provisional until a capture of a WinRT control confirms the 1.2 scale.
+- **Button semantics.** `WpButton`'s semantics have no tap action (#187), so
+  the dialog merges one into each button's node.
 
 ## Third-party assets
 

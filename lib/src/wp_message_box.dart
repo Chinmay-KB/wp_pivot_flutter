@@ -3,15 +3,18 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'wp_buttons.dart';
 import 'wp_phone_theme.dart';
 import 'wp_swivel_transition.dart';
-import 'wp_tilt_effect.dart';
+import 'wp_view_pixels.dart';
 
 // Sources, in the order they decide a value:
 // - SDK: the WP8.1 SDK's default `ContentDialog` and `Button` styles
 //   (Include/abi/Xaml/Design/generic.xaml and themeresources.xaml). Their
-//   values are 8.1 view pixels; a WVGA phone shows 400 of them across its
-//   480 pixels, so each is multiplied by 1.2 here (19 → 22.8).
+//   values are 8.1 view pixels: lengths are `wpViewPx` (× 1.2, the WVGA
+//   scale, rounded to whole pixels as XAML layout rounding does: 19 → 23),
+//   font sizes `wpViewPxExact`. The buttons are [WpButton], the SDK
+//   `Button` template.
 // - TK: Windows Phone Toolkit `CustomMessageBox` (CustomMessageBox.cs and
 //   Themes/Generic.xaml; WP8 build 4.2013.8.16) and its `SwivelTransition`,
 //   Copyright (c) Microsoft Corporation, distributed under the Microsoft
@@ -21,69 +24,48 @@ import 'wp_tilt_effect.dart';
 // - Provisional: anything no source pins down. No WP8.1 capture of a
 //   dialog has been made yet.
 
-/// The 8.1 view-pixel to 480-pixel factor for WVGA (480 / 400).
-const double _sdk = 1.2;
-
-/// Geometry of [WpMessageBox], in 480-unit reference pixels.
+/// Geometry of [WpMessageBox], in 480-wide pixels.
 @visibleForTesting
 abstract final class WpMessageBoxGeometry {
   /// SDK `ContentDialogTitleMargin` (19, 33.5, 19, 0).
-  static const titlePadding =
-      EdgeInsets.fromLTRB(19 * _sdk, 33.5 * _sdk, 19 * _sdk, 0);
+  static final titlePadding =
+      EdgeInsets.fromLTRB(wpViewPx(19), wpViewPx(33.5), wpViewPx(19), 0);
 
   /// SDK `ContentDialogTitleMinHeight` (19). With no title the row is its
   /// top margin (an empty `ContentControl` keeps its margin).
-  static const titleMinHeight = 19 * _sdk;
+  static final titleMinHeight = wpViewPx(19);
 
   /// SDK `TextStyleExtraLargeFontSize` (25.5), `SemiBold`.
-  static const titleFontSize = 25.5 * _sdk;
+  static final titleFontSize = wpViewPxExact(25.5);
   static const titleFontWeight = FontWeight.w600;
 
   /// SDK `ContentDialogContentMargin` (19, 16.5, 19, 0).
-  static const contentPadding =
-      EdgeInsets.fromLTRB(19 * _sdk, 16.5 * _sdk, 19 * _sdk, 0);
+  static final contentPadding =
+      EdgeInsets.fromLTRB(wpViewPx(19), wpViewPx(16.5), wpViewPx(19), 0);
 
   /// SDK `ContentDialogContentMinHeight` (35).
-  static const contentMinHeight = 35 * _sdk;
+  static final contentMinHeight = wpViewPx(35);
 
   /// SDK `TextStyleLargeFontSize` (18.14), `PhoneFontFamilyNormal`.
-  static const contentFontSize = 18.14 * _sdk;
+  static final contentFontSize = wpViewPxExact(18.14);
   static const contentFontWeight = FontWeight.w400;
 
   /// SDK `ContentDialogButtonsMinHeight` (45).
-  static const buttonsMinHeight = 45 * _sdk;
+  static final buttonsMinHeight = wpViewPx(45);
 
   /// SDK `ContentDialogButton1HostPadding` (19, 24, 9.5, 9.5): the primary
   /// button, in the left column.
-  static const primaryHostPadding =
-      EdgeInsets.fromLTRB(19 * _sdk, 24 * _sdk, 9.5 * _sdk, 9.5 * _sdk);
+  static final primaryHostPadding = EdgeInsets.fromLTRB(
+      wpViewPx(19), wpViewPx(24), wpViewPx(9.5), wpViewPx(9.5));
 
   /// SDK `ContentDialogButton2HostPadding` (9.5, 24, 19, 9.5): the
   /// secondary button, in the right column.
-  static const secondaryHostPadding =
-      EdgeInsets.fromLTRB(9.5 * _sdk, 24 * _sdk, 19 * _sdk, 9.5 * _sdk);
-
-  /// SDK `PhoneButtonMinHeight` (57.5), including the touch overhang.
-  static const buttonMinHeight = 57.5 * _sdk;
-
-  /// SDK `PhoneTouchTargetOverhang` (0, 9.5): the button's border sits this
-  /// far inside its touch target, above and below.
-  static const buttonOverhang = 9.5 * _sdk;
-
-  /// SDK `PhoneBorderThickness` (2.5).
-  static const buttonBorder = 2.5 * _sdk;
-
-  /// SDK `PhoneButtonContentPadding` (9.5, 0, 9.5, 3.5).
-  static const buttonContentPadding =
-      EdgeInsets.fromLTRB(9.5 * _sdk, 0, 9.5 * _sdk, 3.5 * _sdk);
-
-  /// SDK `Button`: `TextStyleLargeFontSize` (18.14), `PhoneButtonFontWeight`
-  /// (`Semibold`).
-  static const buttonFontSize = 18.14 * _sdk;
-  static const buttonFontWeight = FontWeight.w600;
+  static final secondaryHostPadding = EdgeInsets.fromLTRB(
+      wpViewPx(9.5), wpViewPx(24), wpViewPx(19), wpViewPx(9.5));
 }
 
-/// Colours of [WpMessageBox] (SDK theme resources).
+/// Colours of [WpMessageBox] (SDK theme resources). The buttons take
+/// theirs from [WpButton].
 @visibleForTesting
 abstract final class WpMessageBoxColors {
   /// SDK `ContentDialogBackgroundThemeBrush` = `PhoneChromeColor`.
@@ -93,15 +75,6 @@ abstract final class WpMessageBoxColors {
   /// SDK `ContentDialogDimmingColor` (#99000000 dark, #99FFFFFF light); TK
   /// builds the same layer from `PhoneBackgroundColor` at 0x99.
   static const dimAlpha = 0x99;
-
-  /// SDK `ButtonDisabledForegroundThemeBrush` and `…BorderThemeBrush` =
-  /// `PhoneBaseLowColor`.
-  static const darkDisabled = Color(0x73ffffff);
-  static const lightDisabled = Color(0x40000000);
-
-  /// SDK `ButtonPressedForegroundThemeBrush` = `PhoneTextOverAccentColor`
-  /// (white in both themes); the pressed background is the accent.
-  static const pressedForeground = Color(0xffffffff);
 }
 
 /// Motion of [showWpMessageBox].
@@ -131,8 +104,8 @@ enum WpMessageBoxResult {
 ///
 /// A full-width panel in the phone's chrome colour (#1F1F1F dark, #DDDDDD
 /// light): a semibold 30.6-pixel [title], the [content] in 21.8-pixel text,
-/// and up to two buttons sharing the width, the primary on the left (the
-/// SDK's `ContentDialog` template, scaled to 480 pixels). A button alone
+/// and up to two [WpButton]s sharing the width, the primary on the left
+/// (the SDK's `ContentDialog` template in 480-wide pixels). A button alone
 /// keeps its half of the width, as in the template.
 ///
 /// [showWpMessageBox] shows it over the page with WP8.1's dim and swivel.
@@ -183,41 +156,31 @@ class WpMessageBox extends StatelessWidget {
   static const panelKey = ValueKey<String>('wp-message-box-panel');
   static const titleKey = ValueKey<String>('wp-message-box-title');
   static const contentKey = ValueKey<String>('wp-message-box-content');
+
+  /// Keys of the two [WpButton]s.
   static const primaryButtonKey = ValueKey<String>('wp-message-box-primary');
   static const secondaryButtonKey =
       ValueKey<String>('wp-message-box-secondary');
-
-  /// Key of a button's bordered box (inside its touch overhang).
-  static ValueKey<String> buttonBorderKey(WpMessageBoxResult button) =>
-      ValueKey<String>('wp-message-box-border-${button.name}');
 
   @override
   Widget build(BuildContext context) {
     final theme = WpPhoneTheme.of(context);
     final media = MediaQuery.maybeOf(context);
-    final width = media?.size.width ?? theme.referenceWidth;
-    final u = width / theme.referenceWidth;
-    final light = _isLight(theme);
+    final light = ThemeData.estimateBrightnessForColor(theme.backgroundColor) ==
+        Brightness.light;
     final foreground = theme.foregroundColor;
-    final disabled = light
-        ? WpMessageBoxColors.lightDisabled
-        : WpMessageBoxColors.darkDisabled;
     final textScaler = media?.textScaler ?? TextScaler.noScaling;
-
-    Widget scaledPadding(EdgeInsets padding, Widget child) =>
-        Padding(padding: padding * u, child: child);
 
     final titleRow = title == null
         ? SizedBox(
             height: math.max(WpMessageBoxGeometry.titleMinHeight,
-                    WpMessageBoxGeometry.titlePadding.top) *
-                u)
+                WpMessageBoxGeometry.titlePadding.top))
         : ConstrainedBox(
-            constraints: BoxConstraints(
-                minHeight: WpMessageBoxGeometry.titleMinHeight * u),
-            child: scaledPadding(
-              WpMessageBoxGeometry.titlePadding,
-              Semantics(
+            constraints:
+                BoxConstraints(minHeight: WpMessageBoxGeometry.titleMinHeight),
+            child: Padding(
+              padding: WpMessageBoxGeometry.titlePadding,
+              child: Semantics(
                 header: true,
                 child: Text(
                   title!,
@@ -225,7 +188,7 @@ class WpMessageBox extends StatelessWidget {
                   textScaler: textScaler,
                   style: TextStyle(
                     fontFamily: theme.fontFamily,
-                    fontSize: WpMessageBoxGeometry.titleFontSize * u,
+                    fontSize: WpMessageBoxGeometry.titleFontSize,
                     fontWeight: WpMessageBoxGeometry.titleFontWeight,
                     color: foreground,
                   ),
@@ -236,15 +199,15 @@ class WpMessageBox extends StatelessWidget {
 
     final contentRow = ConstrainedBox(
       constraints:
-          BoxConstraints(minHeight: WpMessageBoxGeometry.contentMinHeight * u),
+          BoxConstraints(minHeight: WpMessageBoxGeometry.contentMinHeight),
       child: content == null
           ? const SizedBox(width: double.infinity)
-          : scaledPadding(
-              WpMessageBoxGeometry.contentPadding,
-              DefaultTextStyle.merge(
+          : Padding(
+              padding: WpMessageBoxGeometry.contentPadding,
+              child: DefaultTextStyle.merge(
                 style: TextStyle(
                   fontFamily: theme.fontFamily,
-                  fontSize: WpMessageBoxGeometry.contentFontSize * u,
+                  fontSize: WpMessageBoxGeometry.contentFontSize,
                   fontWeight: WpMessageBoxGeometry.contentFontWeight,
                   color: foreground,
                 ),
@@ -258,33 +221,31 @@ class WpMessageBox extends StatelessWidget {
       String? text,
       VoidCallback? onPressed,
       bool isEnabled,
-      WpMessageBoxResult which,
       Key key,
     ) {
       if (text == null) {
         // An empty host is just its padding.
-        return SizedBox(height: (padding.top + padding.bottom) * u);
+        return SizedBox(height: padding.vertical);
       }
-      return scaledPadding(
-        padding,
-        _WpMessageBoxButton(
-          key: key,
-          borderKey: buttonBorderKey(which),
-          text: text,
-          onPressed: isEnabled ? onPressed : null,
-          unit: u,
-          fontFamily: theme.fontFamily,
-          foreground: foreground,
-          disabled: disabled,
-          accent: accentColor ?? theme.accentColor,
-          textScaler: textScaler,
+      final action = isEnabled ? onPressed : null;
+      return Padding(
+        padding: padding,
+        // WpButton's semantics have no tap action (#187), so a screen
+        // reader could not press it; this merges one into its node.
+        child: Semantics(
+          onTap: action,
+          child: WpButton(
+            key: key,
+            onPressed: action,
+            child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
         ),
       );
     }
 
     final buttonsRow = ConstrainedBox(
       constraints:
-          BoxConstraints(minHeight: WpMessageBoxGeometry.buttonsMinHeight * u),
+          BoxConstraints(minHeight: WpMessageBoxGeometry.buttonsMinHeight),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -294,7 +255,6 @@ class WpMessageBox extends StatelessWidget {
               primaryButtonText,
               onPrimaryButtonPressed,
               isPrimaryButtonEnabled,
-              WpMessageBoxResult.primary,
               primaryButtonKey,
             ),
           ),
@@ -304,7 +264,6 @@ class WpMessageBox extends StatelessWidget {
               secondaryButtonText,
               onSecondaryButtonPressed,
               isSecondaryButtonEnabled,
-              WpMessageBoxResult.secondary,
               secondaryButtonKey,
             ),
           ),
@@ -312,7 +271,7 @@ class WpMessageBox extends StatelessWidget {
       ),
     );
 
-    return Semantics(
+    Widget panel = Semantics(
       scopesRoute: true,
       namesRoute: true,
       explicitChildNodes: true,
@@ -333,145 +292,13 @@ class WpMessageBox extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-bool _isLight(WpPhoneThemeData theme) =>
-    ThemeData.estimateBrightnessForColor(theme.backgroundColor) ==
-    Brightness.light;
-
-/// The SDK `Button` template as the dialog uses it, stretched across its
-/// column.
-class _WpMessageBoxButton extends StatefulWidget {
-  const _WpMessageBoxButton({
-    super.key,
-    required this.borderKey,
-    required this.text,
-    required this.onPressed,
-    required this.unit,
-    required this.fontFamily,
-    required this.foreground,
-    required this.disabled,
-    required this.accent,
-    required this.textScaler,
-  });
-
-  final Key borderKey;
-  final String text;
-  final VoidCallback? onPressed;
-  final double unit;
-  final String fontFamily;
-  final Color foreground;
-  final Color disabled;
-  final Color accent;
-  final TextScaler textScaler;
-
-  @override
-  State<_WpMessageBoxButton> createState() => _WpMessageBoxButtonState();
-}
-
-class _WpMessageBoxButtonState extends State<_WpMessageBoxButton> {
-  bool _pressed = false;
-  bool _focused = false;
-
-  void _setPressed(bool pressed) {
-    if (pressed != _pressed) setState(() => _pressed = pressed);
-  }
-
-  @override
-  void didUpdateWidget(_WpMessageBoxButton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.onPressed == null) _pressed = false;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final u = widget.unit;
-    final enabled = widget.onPressed != null;
-    final pressed = enabled && _pressed;
-    final textColor = !enabled
-        ? widget.disabled
-        : pressed
-            ? WpMessageBoxColors.pressedForeground
-            : widget.foreground;
-    final borderColor = enabled ? widget.foreground : widget.disabled;
-    return Semantics(
-      container: true,
-      button: true,
-      enabled: enabled,
-      label: widget.text,
-      onTap: widget.onPressed,
-      child: FocusableActionDetector(
-        enabled: enabled,
-        onShowFocusHighlight: (focused) => setState(() => _focused = focused),
-        actions: <Type, Action<Intent>>{
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) => widget.onPressed?.call(),
-          ),
-        },
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: enabled ? (_) => _setPressed(true) : null,
-          onTapUp: enabled ? (_) => _setPressed(false) : null,
-          onTapCancel: enabled ? () => _setPressed(false) : null,
-          onTap: widget.onPressed,
-          child: WpTiltEffect(
-            enabled: enabled,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: WpMessageBoxGeometry.buttonMinHeight * u,
-              ),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  vertical: WpMessageBoxGeometry.buttonOverhang * u,
-                ),
-                child: DecoratedBox(
-                  key: widget.borderKey,
-                  decoration: BoxDecoration(
-                    color: pressed ? widget.accent : null,
-                    border: Border.all(
-                      color: borderColor,
-                      width: WpMessageBoxGeometry.buttonBorder * u,
-                    ),
-                  ),
-                  position: DecorationPosition.background,
-                  child: Container(
-                    // The border's width is inside the box, as in XAML.
-                    padding: EdgeInsets.all(
-                          WpMessageBoxGeometry.buttonBorder * u,
-                        ) +
-                        WpMessageBoxGeometry.buttonContentPadding * u,
-                    alignment: Alignment.center,
-                    foregroundDecoration: _focused
-                        ? BoxDecoration(
-                            border: Border.all(
-                              color: widget.accent,
-                              width: WpMessageBoxGeometry.buttonBorder * u,
-                            ),
-                          )
-                        : null,
-                    child: ExcludeSemantics(
-                      child: Text(
-                        widget.text,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textScaler: widget.textScaler,
-                        style: TextStyle(
-                          fontFamily: widget.fontFamily,
-                          fontSize: WpMessageBoxGeometry.buttonFontSize * u,
-                          fontWeight: WpMessageBoxGeometry.buttonFontWeight,
-                          color: textColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    if (accentColor != null) {
+      panel = WpPhoneTheme(
+        data: theme.copyWith(accentColor: accentColor),
+        child: panel,
+      );
+    }
+    return panel;
   }
 }
 

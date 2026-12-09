@@ -19,8 +19,9 @@
   message box (`ContentDialog`). A full-width panel at the top of the
   screen, in the chrome colour (#1F1F1F dark, #DDDDDD light), holds a
   semibold title, the content, and up to two buttons sharing the width,
-  primary on the left. Its geometry is the SDK template's, scaled from 8.1
-  view pixels to 480 (×1.2). The page behind is covered at once by its own
+  primary on the left; the buttons are `WpButton`s. Its geometry is the SDK
+  template's, scaled from 8.1 view pixels to 480 (×1.2) and rounded to whole
+  pixels as the button family is. The page behind is covered at once by its own
   background colour at 60%. The panel swivels in as the Toolkit's
   `CustomMessageBox` does: hidden for 200 ms, then it turns flat over
   150 ms. A button, back or Escape closes it with a 250 ms swivel out and
