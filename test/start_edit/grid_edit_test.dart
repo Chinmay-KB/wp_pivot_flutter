@@ -260,7 +260,7 @@ void main() {
       expect(find.text('b:1'), findsOneWidget);
     });
 
-    testWidgets('a tap on the lifted tile leaves edit mode (provisional) and never launches; WpTile affordances still work', (tester) async {
+    testWidgets('a tap on the lifted tile leaves edit mode and never launches (tap_lifted_tile r01-r03); WpTile affordances still work', (tester) async {
       var taps = 0;
       var unpins = 0;
       await tester.pumpWidget(scoped([
@@ -287,7 +287,7 @@ void main() {
       await tester.tapAt(const Offset(120, 320));
       await _settle(tester);
       expect(taps, 1, reason: 'a tap in edit mode never launches');
-      // Provisional (no capture): a tap on the lifted tile leaves edit mode.
+      // tap_lifted_tile_r01-r03: a tap on the lifted tile leaves edit mode.
       expect(controller.isEditing, isFalse);
       await tester.pumpAndSettle();
       controller.enter(const ValueKey('t'));
@@ -297,7 +297,7 @@ void main() {
       expect(taps, 1);
     });
 
-    testWidgets('a tap on another tile lifts it and never launches it', (tester) async {
+    testWidgets('a tap on another tile lifts it and never launches it (tap_other_tile r01-r03)', (tester) async {
       final taps = <String>[];
       WpTilePlacement tile(String id, int row, int column) => WpTilePlacement.sized(
             key: ValueKey(id),
@@ -309,7 +309,7 @@ void main() {
       await tester.pumpWidget(scoped([tile('a', 0, 0), tile('b', 0, 2)]));
       controller.enter(const ValueKey('a'));
       await _settle(tester);
-      // WP8.1 behaviour (owner's report; no capture yet).
+      // tap_other_tile_r01-r03: the tapped tile is lifted, never launched.
       await tester.tapAt(_rect(tester, 'b').center);
       await _settle(tester);
       expect(controller.isEditing, isTrue);
@@ -319,7 +319,7 @@ void main() {
       expect(_rect(tester, 'b').width, closeTo(210, 0.01));
     });
 
-    testWidgets('a tap on empty grid space leaves edit mode (provisional)', (tester) async {
+    testWidgets('a tap on empty grid space leaves edit mode (tap_empty_start r01-r03)', (tester) async {
       await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 2, 2)]));
       // Outside edit mode, a tap there does nothing.
       await tester.tapAt(const Offset(129, 327));
@@ -328,6 +328,106 @@ void main() {
       await tester.tapAt(const Offset(129, 327));
       await _settle(tester);
       expect(controller.isEditing, isFalse);
+    });
+
+    testWidgets('a tap outside the grid leaves edit mode; a drag there does not (tap_outside_grid r01-r03)', (tester) async {
+      await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 2, 2)]));
+      // Outside edit mode nothing happens.
+      await tester.tapAt(const Offset(10, 100));
+      controller.enter(const ValueKey('a'));
+      await _settle(tester);
+      // In edit mode the plane is scaled to 0.9: x = 10 is in the page's
+      // margin, outside the grid.
+      expect(_rect(tester, 'a').left, greaterThan(20));
+      await tester.dragFrom(const Offset(10, 100), const Offset(0, 100));
+      await _settle(tester);
+      expect(controller.isEditing, isTrue, reason: 'a drag is not a tap');
+      await tester.tapAt(const Offset(10, 100));
+      await _settle(tester);
+      expect(controller.isEditing, isFalse);
+      // Below the grid's rows, too.
+      controller.enter(const ValueKey('a'));
+      await _settle(tester);
+      await tester.tapAt(const Offset(240, 590));
+      await _settle(tester);
+      expect(controller.isEditing, isFalse);
+    });
+
+    testWidgets('a tap outside the grid leaves edit mode in its own scroll view too', (tester) async {
+      await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 2, 2)], scrollable: true));
+      controller.enter(const ValueKey('a'));
+      await _settle(tester);
+      await tester.dragFrom(const Offset(10, 100), const Offset(0, 100));
+      await _settle(tester);
+      expect(controller.isEditing, isTrue, reason: 'a drag is not a tap');
+      await tester.tapAt(const Offset(10, 100));
+      await _settle(tester);
+      expect(controller.isEditing, isFalse);
+    });
+
+    testWidgets('Back leaves edit mode instead of popping (back_in_edit r01-r03)', (tester) async {
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(MaterialApp(navigatorKey: navigator, home: const SizedBox()));
+      navigator.currentState!.push(MaterialPageRoute<void>(
+        builder: (context) => WpStartEditScope(
+          controller: controller,
+          child: WpTileGrid(placements: [_p('a', 0, 0), _p('b', 2, 2)]),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      controller.enter(const ValueKey('a'));
+      await _settle(tester);
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(controller.isEditing, isFalse);
+      expect(find.byType(WpTileGrid), findsOneWidget, reason: 'the page stays');
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(WpTileGrid), findsNothing, reason: 'out of edit mode, Back pops');
+    });
+
+    // Exponent 6 ease-out over [ms], at [t] ms.
+    double eased(double t, int ms) => (1 - math.exp(-6 * t / ms)) / (1 - math.exp(-6));
+
+    testWidgets('leaving edit mode starts fast and takes 360 ms; a change of lifted tile 190 ms (taps r01-r03)', (tester) async {
+      await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 0, 2), _p('c', 2, 0)]));
+      controller.enter(const ValueKey('a'));
+      await _settle(tester);
+      // c recedes in edit mode. Its width, which the float doesn't move (the
+      // tile's rect leaves out the plane's scale), follows the progress p.
+      double width(double p) => 210 * (1 - p * (1 - WpLiveTileMotion.editRecededScale.value));
+      expect(_rect(tester, 'c').width, closeTo(width(1), 0.01));
+      controller.exit();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      // Calendar's edge in the exits was about 0.44 of the way one frame
+      // (about 40 ms of motion) in, 0.8 at about 100 ms: eased out, not in.
+      expect(_rect(tester, 'c').width, closeTo(width(1 - eased(60, 360)), 0.5));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(_rect(tester, 'c').width, 210);
+      // A change of lifted tile: a recedes over 190 ms.
+      controller.enter(const ValueKey('a'));
+      await _settle(tester);
+      final lifted = _rect(tester, 'a').width;
+      controller.select(const ValueKey('b'));
+      await _settle(tester);
+      final receded = _rect(tester, 'a').width;
+      controller.select(const ValueKey('a'));
+      await _settle(tester);
+      controller.select(const ValueKey('b'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect((lifted - _rect(tester, 'a').width) / (lifted - receded), closeTo(eased(60, 190), 0.02));
+      // b, newly lifted, pops to about 1.04 at 100 ms (editSelectPop;
+      // tap_other_tile_r01-r02: 216-218 px against 210 lifted).
+      await tester.pump(const Duration(milliseconds: 40));
+      final size = 1 - (1 - eased(100, 190)) * (1 - WpLiveTileMotion.editRecededScale.value);
+      expect(_rect(tester, 'b').width, closeTo(210 * size * 1.04, 0.5));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_rect(tester, 'b').width, closeTo(210, 0.01));
+      controller.exit();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('a tile is hit where it is drawn, not where its slot is', (tester) async {

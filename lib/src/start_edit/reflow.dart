@@ -172,8 +172,18 @@ final class WpStartSetColumns extends WpStartChange {
 ///     the four smalls of rows 0-1 moved all four up two rows, its own place
 ///     left empty (`up_visit_kids_to_row0`). Dropped, Phone from row 4 on
 ///     People ended at row 2 with People at 0 and the tiles on screen two
-///     rows lower (`drop_phone_on_people_up_r01`, one trial, at rest). The
-///     smalls' and Kid's Corner's case was not dropped.
+///     rows lower (`drop_phone_on_people_up_r01`, one trial, at rest), and
+///     Kid's Corner dropped over the four smalls left them two rows above it
+///     at rest (`rest_drop_kids_to_row0_r01`, Photos read from scrolled
+///     shots).
+///     A small onto a small, though, when the cells left of the target in
+///     that row hold only smalls up to a free cell, slides the occupant and
+///     those smalls one cell left into it instead, during the hold and at
+///     rest (`rest_drop_music_to_row1_r01`: Mail into the free cell beside
+///     it, not up into the free cell above; `visit_messaging_onto_music` and
+///     `visit_xbox_onto_store`, 3 trials each: the smalls between slid
+///     too). Whether a medium slides, and whether a free cell to the right
+///     counts, is unobserved.
 ///   - Otherwise, landing exactly on one tile of the same size swaps the
 ///     two (provisional): onto other columns, or down with a tile
 ///     straddling the columns between.
@@ -183,7 +193,9 @@ final class WpStartSetColumns extends WpStartChange {
 ///     half and Phone's upper half, and People from row 0 held at row 3,
 ///     over Kid's Corner's lower half and Calendar, both landed a row lower
 ///     and pushed (`up_visit_calendar_to_row1`, `down_visit_people_to_row3`,
-///     the row-3 dwell without scrolling; neither was dropped). The preview
+///     the row-3 dwell without scrolling). Dropped, small Messaging held
+///     inside Kid's Corner's lower half landed below it, at rest
+///     (`rest_drop_messaging_to_row3_r01`). The preview
 ///     draws such a layout shifted up by those rows, so the gap stays under
 ///     the finger.
 ///   - *Evidence, onto empty cells:* when the moved tile overlaps no other
@@ -192,19 +204,32 @@ final class WpStartSetColumns extends WpStartChange {
 ///     (`drop_row1_phone_inverse_r01`-`r03`, `restore_mail_up_r01`-`r03`,
 ///     `restore_store_up_r01`-`r03`, `restore2_messaging_r01` to
 ///     `restore2_xbox_r01`, read at rest; the removal followed release, not
-///     the drag's preview). One exception, unexplained: in
-///     `restore2_office_r01` two tiles below moved up a row after release.
+///     the drag's preview). One exception, below: `restore2_office_r01`.
 ///   - *Evidence, push:* otherwise, the tiles the moved tile overlaps, and
-///     every tile after it in reading order, move down together by the rows
-///     that clear the overlap, leaving holes, as for a grow
+///     every tile that starts at or below its top row, move down together
+///     by the rows that clear the overlap, leaving holes (a grow, still
+///     unverified, pushes in reading order instead)
 ///     (`dwell_visit_row1_r01` and `slow_drag_across_tiles_r01` frame 30:
 ///     medium Phone at row 0 held at row 1 moved People, Calendar and Kid's
 ///     Corner, and the smalls of rows 1-3, down one row; Messaging and IE in
 ///     row 0 stayed, and Phone's place stayed empty). Dropped there, Start
 ///     keeps that layout (`drop_row1_phone_r01`-`r03`, the frame before
-///     release and at rest). Rows the move leaves completely empty are then
-///     removed after release (provisional, as onto empty cells; before
-///     release they stay, `up_visit_calendar_to_row1`).
+///     release and at rest). By row, not reading order: Messaging landing
+///     at (4,2) pushed Phone at (4,0) down too
+///     (`rest_drop_messaging_to_row3_r01`, at rest), and IE landing at (2,3)
+///     pushed People at (2,0), during the hold and at rest
+///     (`rest_drop_ie_to_row2_r01`). Rows the move leaves
+///     completely empty stay during the hold and are removed after release,
+///     as onto empty cells (`rest_drop_ie_to_row2_r01`: IE, alone in row
+///     0, pushed the tiles from row 2; row 0 went within 150 ms of release;
+///     before release, `up_visit_calendar_to_row1` too).
+///   - Not reproduced: after two drops (`restore2_office_r01`, onto empty
+///     cells, and `rest_drop_music_to_row1_r01`, a slide), tiles in the row
+///     the moved small left, and below, moved up a row into free cells
+///     within about 150 ms of release (OneNote and Kid's Corner; Phone,
+///     Xbox and Calendar). Six other drops of a small onto empty cells
+///     (`restore2_messaging_r01` to `restore2_xbox_r01`) left tiles with
+///     free cells above them where they were, so the condition is unknown.
 ///   - Otherwise, when removing those rows would put the moved tile back
 ///     where it was (a tile alone in its rows moved onto a wider tile
 ///     below), which no trial shows (provisional, the 2.5.0 rule): tiles the
@@ -350,8 +375,12 @@ List<WpStartSlot> _move(
       occupants.isNotEmpty &&
       occupants.every((other) => target.contains(other.rect))) {
     // Up its own columns, not directly above, onto tiles that lie within
-    // the target: they move up by the moved tile's height, out of the grid
-    // if need be.
+    // the target: a small onto a small slides it, and the smalls between,
+    // left into the nearest free cell of the row; otherwise they move up by
+    // the moved tile's height, out of the grid if need be.
+    if (_slideLeft(boxes, box, occupants)) {
+      return _settled(boxes, occupied, removeRows: removeRows);
+    }
     _liftAway(boxes, box, occupants);
     return _settled(boxes, occupied, removeRows: removeRows);
   }
@@ -388,7 +417,7 @@ List<WpStartSlot> _move(
   final before = [
     for (final other in boxes) (other, other.row, other.column),
   ];
-  _growPush(boxes, box);
+  _growPush(boxes, box, byRow: true);
   final pushed = [for (final other in boxes) (other, other.row)];
   _collapseRows(boxes, occupied);
   if (box.rect != old) {
@@ -455,6 +484,36 @@ bool _shiftBand(List<_Box> boxes, _Box anchor, _Cells band, int rows) {
   return true;
 }
 
+/// For small [anchor] on one small occupant: when the row's cells left of
+/// the target hold only smalls up to a free cell, moves the occupant and
+/// those smalls one cell left, into it, and returns true. Returns false,
+/// moving nothing, otherwise.
+bool _slideLeft(List<_Box> boxes, _Box anchor, List<_Box> occupants) {
+  if (anchor.size != WpTileSize.small ||
+      occupants.length != 1 ||
+      occupants.single.size != WpTileSize.small) {
+    return false;
+  }
+  final row = anchor.row;
+  final moving = <_Box>[occupants.single];
+  for (var column = anchor.column - 1; column >= 0; column--) {
+    final cell = _Cells(row, column, 1, 1);
+    final here = [
+      for (final box in boxes)
+        if (box != anchor && box.rect.overlaps(cell)) box,
+    ];
+    if (here.isEmpty) {
+      for (final box in moving) {
+        box.column--;
+      }
+      return true;
+    }
+    if (here.single.size != WpTileSize.small) return false;
+    moving.add(here.single);
+  }
+  return false;
+}
+
 /// Moves [occupants] up by [anchor]'s height, and every tile one then
 /// overlaps up until clear of it, and so on; rows may go negative.
 void _liftAway(List<_Box> boxes, _Box anchor, List<_Box> occupants) {
@@ -494,10 +553,6 @@ bool _shiftUp(List<_Box> boxes, _Box anchor, _Cells old) {
   return true;
 }
 
-/// Moves the tiles [anchor] now overlaps, and every tile after it in reading
-/// order, down together by the rows that clear the overlap. Then, as a
-/// safeguard the evidence doesn't cover, pushes any tile that still overlaps
-/// down its own columns.
 /// Places [anchor] (already at its new place, which was [old]) among
 /// [boxes]: pushes the tiles it overlaps down, then closes the space that
 /// was vacated.
@@ -519,7 +574,12 @@ void _settle(List<_Box> boxes, _Box anchor, _Cells old) {
   _closeUp(boxes, vacated, anchor: anchor);
 }
 
-void _growPush(List<_Box> boxes, _Box anchor) {
+/// Moves the tiles [anchor] now overlaps, and every tile after it in reading
+/// order (with [byRow], every tile that starts at or below [anchor]'s top
+/// row), down together by the rows that clear the overlap. Then, as a
+/// safeguard the evidence doesn't cover, pushes any tile that still overlaps
+/// down its own columns.
+void _growPush(List<_Box> boxes, _Box anchor, {bool byRow = false}) {
   final hit = [
     for (final box in boxes)
       if (box != anchor && box.rect.overlaps(anchor.rect)) box,
@@ -531,7 +591,8 @@ void _growPush(List<_Box> boxes, _Box anchor) {
   }
   for (final box in boxes) {
     if (box != anchor &&
-        (hit.contains(box) || _readingOrder(box, anchor) > 0)) {
+        (hit.contains(box) ||
+            (byRow ? box.row >= anchor.row : _readingOrder(box, anchor) > 0))) {
       box.row += rows;
     }
   }
