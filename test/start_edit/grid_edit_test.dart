@@ -918,6 +918,55 @@ void main() {
       expect(_rect(tester, 'music').top, closeTo(musicAt - 0.9 * 111, 8));
     });
 
+    // up_visit_calendar_to_row0 r01-r03: held over People two rows up,
+    // People went up out of the grid's top by Calendar's height and nothing
+    // else moved, Photos included; after the drop People is at row 0 and the
+    // rest two rows lower (drop_phone_on_people_up_r01).
+    testWidgets('up onto a tile further up: it moves out of the grid top; the others stay (up_visit_calendar_to_row0)', (tester) async {
+      final changes = await mutable(tester, from: [
+        _p('people', 0, 0),
+        _p('messaging', 0, 2, size: WpTileSize.small),
+        _p('ie', 0, 3, size: WpTileSize.small),
+        _p('mail', 1, 2, size: WpTileSize.small),
+        _p('store', 1, 3, size: WpTileSize.small),
+        _p('phone', 2, 0),
+        _p('music', 2, 2, size: WpTileSize.small),
+        _p('xbox', 2, 3, size: WpTileSize.small),
+        _p('kids', 3, 2),
+        _p('calendar', 4, 0),
+        _p('photos', 6, 0, size: WpTileSize.wide),
+      ]);
+      controller.enter(const ValueKey('calendar'));
+      await _settle(tester);
+      final at = {for (final id in ['people', 'phone', 'mail', 'kids', 'photos']) id: _rect(tester, id).top};
+      final gesture = await tester.startGesture(_rect(tester, 'calendar').center);
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(Offset(0, -0.9 * 111 * 4 / 10));
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 600));
+      // Two rows up in the 0.9 plane: People's top above the grid's.
+      expect(_rect(tester, 'people').top, closeTo(at['people']! - 2 * 0.9 * 111, 8));
+      // Photos too: the rows Calendar leaves stay until release.
+      for (final id in ['phone', 'mail', 'kids', 'photos']) {
+        // Receded tiles float up to about 9 px; making room moves a row.
+        expect(_rect(tester, id).top, closeTo(at[id]!, 12), reason: '$id stays');
+      }
+      await gesture.up();
+      await tester.pump();
+      final move = changes.single as WpStartMove;
+      expect((move.row, move.column), (0, 0));
+      controller.exit();
+      await tester.pumpAndSettle();
+      expect(_rect(tester, 'people').top, 56, reason: 'People at row 0');
+      expect(_rect(tester, 'calendar').top, 56 + 2 * 111, reason: 'Calendar at row 2');
+      expect(_rect(tester, 'phone').top, 56 + 4 * 111, reason: 'Phone two rows lower');
+      // Calendar's old rows, now 6-7, held only Kid's Corner's lower half:
+      // row 7 goes after release (provisional).
+      expect(_rect(tester, 'photos').top, 56 + 7 * 111, reason: 'the emptied row removed after release');
+    });
+
     testWidgets('an unapplied drop, and a cancel, put the others back', (tester) async {
       final changes = await mutable(tester, apply: false);
       var gesture = await replay(tester, dwellR01);

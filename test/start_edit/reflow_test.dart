@@ -35,6 +35,33 @@ List<WpStartSlot> _nativeStart() => [
       _slot('photos', 6, 0, _w),
     ];
 
+/// Start as the earlier trials left it: the layout of the upward trials
+/// (edit_interactions_up-calibration-02).
+List<WpStartSlot> _upStart() => [
+      _slot('people', 0, 0, _m),
+      _slot('messaging', 0, 2, _s),
+      _slot('ie', 0, 3, _s),
+      _slot('mail', 1, 2, _s),
+      _slot('store', 1, 3, _s),
+      _slot('phone', 2, 0, _m),
+      _slot('music', 2, 2, _s),
+      _slot('xbox', 2, 3, _s),
+      _slot('kids', 3, 2, _m),
+      _slot('calendar', 4, 0, _m),
+      _slot('photos', 6, 0, _w),
+    ];
+
+/// [slots] by key, every tile [rows] lower except [except], then [changes].
+Map<Object, (int, int, WpTileSize)> _shifted(List<WpStartSlot> slots, int rows,
+        {Set<String> except = const {}, Map<String, (int, int, WpTileSize)> changes = const {}}) =>
+    {
+      for (final slot in slots)
+        (slot.key as ValueKey<String>).value: except.contains((slot.key as ValueKey<String>).value)
+            ? (slot.row, slot.column, slot.size)
+            : (slot.row + rows, slot.column, slot.size),
+      ...changes,
+    };
+
 /// A typical Start: a wide tile, two mediums, a block of four smalls, a medium.
 final _start = <WpStartSlot>[
   _slot('wide', 0, 0, _w),
@@ -311,6 +338,163 @@ void main() {
       });
     });
 
+    // The upward trials (edit_interactions_up-visit-*), 3 trials each, held
+    // 2.5 s (up_visit_calendar_to_row0_r01 only 219 ms) and released at
+    // home: the layout before release (wpStartMovePreview), read from the
+    // hold frames in rows of the 0.9 plane, Photos included (the last row on
+    // screen). Where the drop lands below the asked row, the other tiles are
+    // drawn that many rows higher, so the gap stays under the finger; and a
+    // tile pushed out of the grid's top shows above it. The expectations are
+    // those layouts numbered from row 0.
+    group('upward and two-tile moves (preview, 3 trials each)', () {
+      Map<Object, (int, int, WpTileSize)> move(String key, int row, int column) =>
+          _at(wpStartMovePreview(_upStart(), WpStartMove(ValueKey(key), row: row, column: column)));
+      final start = _at(_upStart());
+      test('up_visit_phone_to_row0: directly above, same size: a swap', () {
+        expect(move('phone', 0, 0), {...start, 'phone': (0, 0, _m), 'people': (2, 0, _m)});
+      });
+      test('up_visit_music_to_row1: directly above, small: a swap', () {
+        expect(move('music', 1, 2), {...start, 'music': (1, 2, _s), 'mail': (2, 2, _s)});
+      });
+      test('up_visit_kids_to_row1: directly above, onto four smalls: they move down into its home', () {
+        expect(move('kids', 1, 2), {
+          ...start,
+          'kids': (1, 2, _m),
+          'mail': (3, 2, _s),
+          'store': (3, 3, _s),
+          'music': (4, 2, _s),
+          'xbox': (4, 3, _s),
+        });
+      });
+      // On screen the tile under the target went up by the moved tile's
+      // height, out of the grid's top; nothing else moved, Photos included:
+      // Calendar's rows stay until release.
+      test('up_visit_calendar_to_row0: up onto a same-size tile further up: it moves up out of the way', () {
+        expect(move('calendar', 0, 0), _shifted(_upStart(), 2, changes: {'people': (0, 0, _m), 'calendar': (2, 0, _m)}));
+      });
+      test('up_visit_music_to_row0: the same for a small', () {
+        expect(move('music', 0, 2), _shifted(_upStart(), 1, changes: {'messaging': (0, 2, _s), 'music': (1, 2, _s)}));
+      });
+      // Over the four smalls two rows up: they went up by Kid's Corner's
+      // height (Mail and Store showing their lower parts above the grid's
+      // top), Music and Xbox stayed, Kid's Corner's place stayed empty and
+      // the left column didn't move. The push this replaced predicted
+      // otherwise.
+      test('up_visit_kids_to_row0: up its columns onto smalls: they move up out of the way', () {
+        expect(move('kids', 0, 2), _shifted(_upStart(), 2, changes: {
+          'kids': (2, 2, _m),
+          'messaging': (0, 2, _s),
+          'ie': (0, 3, _s),
+          'mail': (1, 2, _s),
+          'store': (1, 3, _s),
+        }));
+      });
+      // On screen: People, Messaging and Mail one row up; Phone, Music, Xbox
+      // and Kid's Corner one row down; Photos too (a sliver at the screen's
+      // bottom), so the empty row under Kid's Corner stays until release.
+      test('up_visit_calendar_to_row1: over two tiles, it lands below the upper one and pushes', () {
+        expect(move('calendar', 1, 0), {
+          ...start,
+          'calendar': (2, 0, _m),
+          'phone': (4, 0, _m),
+          'music': (4, 2, _s),
+          'xbox': (4, 3, _s),
+          'kids': (5, 2, _m),
+          'photos': (8, 0, _w),
+        });
+      });
+      // The row-3 dwell (dwell_visit_row3_r01) in this layout. On screen:
+      // Messaging, Mail, Music, Phone and Kid's Corner one row up; Calendar
+      // and Photos one row down.
+      test('down_visit_people_to_row3: over two tiles, it lands below the upper one and pushes', () {
+        expect(move('people', 3, 0), {...start, 'people': (4, 0, _m), 'calendar': (6, 0, _m), 'photos': (8, 0, _w)});
+      });
+    });
+
+    // up_drop_kids_to_row1_r01 then down_drop_kids_to_row3_r01, at rest after
+    // Home: dropped at row 1 the layout was the preview's; dropped back on
+    // the four smalls directly below its home, they moved up into it and
+    // Start was as before (masked diff 0 against the calibration).
+    test(
+        'up_drop_kids_to_row1_r01 and back: the smalls move into the home both ways, at rest',
+        () {
+      final up = wpStartReflow(
+          _upStart(), const WpStartMove(ValueKey('kids'), row: 1, column: 2));
+      expect(_at(up), {
+        ..._at(_upStart()),
+        'kids': (1, 2, _m),
+        'mail': (3, 2, _s),
+        'store': (3, 3, _s),
+        'music': (4, 2, _s),
+        'xbox': (4, 3, _s),
+      });
+      expect(
+          _at(wpStartReflow(
+              up, const WpStartMove(ValueKey('kids'), row: 3, column: 2))),
+          _at(_upStart()));
+    });
+
+    // After release, rows the move emptied go (provisional: no drop of these
+    // was read at rest), as for a move onto empty cells.
+    test('after release, the rows the move emptied go (provisional)', () {
+      final up = wpStartReflow(_upStart(), const WpStartMove(ValueKey('calendar'), row: 0, column: 0));
+      expect(_at(up)['photos'], (7, 0, _w));
+      final straddle = wpStartReflow(_upStart(), const WpStartMove(ValueKey('calendar'), row: 1, column: 0));
+      expect(_at(straddle)['photos'], (7, 0, _w));
+    });
+
+    // drop_phone_on_people_up_r01, at rest after Home: Phone from row 4 onto
+    // People at row 0, Calendar between. People ended at row 0, Phone at 2,
+    // Calendar at 4, and the other column two rows lower.
+    test('drop_phone_on_people_up_r01: up onto a same-size tile further up, at rest', () {
+      final start = [
+        _slot('people', 0, 0, _m),
+        _slot('messaging', 0, 2, _s),
+        _slot('ie', 0, 3, _s),
+        _slot('mail', 1, 2, _s),
+        _slot('store', 1, 3, _s),
+        _slot('calendar', 2, 0, _m),
+        _slot('music', 2, 2, _s),
+        _slot('xbox', 2, 3, _s),
+        _slot('office', 3, 2, _s),
+        _slot('onenote', 3, 3, _s),
+        _slot('phone', 4, 0, _m),
+        _slot('kids', 4, 2, _m),
+        _slot('photos', 6, 0, _w),
+      ];
+      // Photos was below the screen: not read.
+      final after = _at(wpStartReflow(start, const WpStartMove(ValueKey('phone'), row: 0, column: 0)))..remove('photos');
+      expect(after, _shifted(start, 2, changes: {'people': (0, 0, _m), 'phone': (2, 0, _m), 'calendar': (4, 0, _m)})..remove('photos'));
+    });
+
+    // restore2_onenote_r01 (accidental), at rest after Home: Kid's Corner
+    // from row 5 to row 3, directly above its home, onto Office and OneNote:
+    // both ended at row 5, Calendar stayed, Photos moved up a row.
+    test('restore2_onenote_r01: directly above its home, onto two smalls', () {
+      final start = [
+        _slot('people', 0, 0, _m),
+        _slot('messaging', 0, 2, _s),
+        _slot('ie', 0, 3, _s),
+        _slot('mail', 1, 2, _s),
+        _slot('store', 1, 3, _s),
+        _slot('phone', 2, 0, _m),
+        _slot('music', 2, 2, _s),
+        _slot('xbox', 2, 3, _s),
+        _slot('office', 3, 2, _s),
+        _slot('onenote', 4, 3, _s),
+        _slot('calendar', 4, 0, _m),
+        _slot('kids', 5, 2, _m),
+        _slot('photos', 7, 0, _w),
+      ];
+      expect(_at(wpStartReflow(start, const WpStartMove(ValueKey('kids'), row: 3, column: 2))), {
+        ..._at(start),
+        'kids': (3, 2, _m),
+        'office': (5, 2, _s),
+        'onenote': (5, 3, _s),
+        'photos': (6, 0, _w),
+      });
+    });
+
     // dwell_visit_row1_r01 and slow_drag_across_tiles_r01 frame 30 (before
     // release): the medium tile at row 0 held at row 1 moves every tile
     // from row 1 on, in reading order, down one row, both columns pairs,
@@ -441,14 +625,6 @@ void main() {
       expect(after['b'], (6, 0, _m));
     });
 
-    test('move: up onto a same-size tile swaps (moving up is unresolved)', () {
-      final after = _at(wpStartReflow(
-          _nativeStart(), const WpStartMove(ValueKey('calendar'), row: 0, column: 0)));
-      expect(after['calendar'], (0, 0, _m));
-      expect(after['phone'], (4, 0, _m));
-      expect(after['people'], (2, 0, _m));
-    });
-
     test('move: down onto a same-size tile with a tile straddling the columns swaps', () {
       final slots = [
         _slot('a', 0, 0, _m),
@@ -467,17 +643,41 @@ void main() {
       expect(after['c'], (5, 2, _m));
     });
 
-    // The evidence push would leave rows 0-1 empty here, and the collapse
-    // would undo the move: the 2.5.0 rule applies, as on 2.5.0.
-    test('move: when the push would empty a row, the 2.5.0 rule applies', () {
+    // Directly below its home, onto tiles within its columns: they move up
+    // into the home (the mirror of down_drop_kids_to_row3_r01).
+    test('move: directly below its home, the tiles there move up into it', () {
       final wide = [_slot('a', 0, 0, _w), _slot('b', 2, 0, _m)];
-      expect(_at(wpStartReflow(wide, const WpStartMove(ValueKey('a'), row: 2, column: 0))),
-          {'a': (2, 0, _w), 'b': (4, 0, _m)});
-      expect(_at(wpStartReflow(wide, const WpStartMove(ValueKey('a'), row: 3, column: 0))),
-          {'a': (3, 0, _w), 'b': (5, 0, _m)});
+      expect(
+          _at(wpStartReflow(
+              wide, const WpStartMove(ValueKey('a'), row: 2, column: 0))),
+          {'a': (2, 0, _w), 'b': (0, 0, _m)});
+      // Row 3 straddles b's lower half: the drop lands below b, onto empty
+      // cells, and the rows a left go (provisional).
+      expect(
+          _at(wpStartReflow(
+              wide, const WpStartMove(ValueKey('a'), row: 3, column: 0))),
+          {'a': (2, 0, _w), 'b': (0, 0, _m)});
       final taller = [...wide, _slot('c', 2, 2, _m), _slot('d', 4, 0, _m)];
-      expect(_at(wpStartReflow(taller, const WpStartMove(ValueKey('a'), row: 2, column: 0))),
-          {'a': (2, 0, _w), 'b': (4, 0, _m), 'c': (4, 2, _m), 'd': (6, 0, _m)});
+      expect(
+          _at(wpStartReflow(
+              taller, const WpStartMove(ValueKey('a'), row: 2, column: 0))),
+          {'a': (2, 0, _w), 'b': (0, 0, _m), 'c': (0, 2, _m), 'd': (4, 0, _m)});
+    });
+
+    // b is alone in rows 2-3: the push moves c down, removing the rows b
+    // left would undo the move, and no trial shows either: the 2.5.0 rule.
+    test(
+        'move: when removing the emptied rows would undo the move, the 2.5.0 rule applies',
+        () {
+      final start = [
+        _slot('a', 0, 0, _w),
+        _slot('b', 2, 0, _m),
+        _slot('c', 4, 0, _w)
+      ];
+      expect(
+          _at(wpStartReflow(
+              start, const WpStartMove(ValueKey('b'), row: 4, column: 0))),
+          {'a': (0, 0, _w), 'b': (4, 0, _m), 'c': (6, 0, _w)});
     });
 
     test('move: a row below the others is pulled up to their bottom', () {

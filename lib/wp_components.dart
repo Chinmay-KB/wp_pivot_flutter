@@ -13,7 +13,7 @@ export 'src/live_tile/start_background.dart'
     show WpStartBackground, WpStartBackgroundScope;
 export 'src/live_tile/tile_size.dart';
 export 'src/start_edit/edit_scope.dart';
-export 'src/start_edit/reflow.dart';
+export 'src/start_edit/reflow.dart' hide wpStartMovePreview;
 export 'src/wp_alphabet_grid.dart';
 export 'src/wp_app_list.dart';
 export 'src/wp_application_bar.dart';
