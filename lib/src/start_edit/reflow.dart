@@ -152,8 +152,14 @@ final class WpStartSetColumns extends WpStartChange {
 ///     Corner, and the smalls of rows 1-3, down one row; Messaging and IE in
 ///     row 0 stayed, and Phone's place stayed empty). Those layouts were seen
 ///     before release (the drag's preview, `WpTileGrid`); that a drop there
-///     gives the same layout is an assumption, as is removing rows the move
-///     leaves empty (taken from the shrink evidence).
+///     gives the same layout is an assumption.
+///   - Otherwise, when that push would leave a row empty (for example a wide
+///     tile, alone in its rows, moved onto the tile below), which no trial
+///     shows (provisional, the 2.5.0 rule): tiles the moved tile overlaps
+///     move down their own columns to the first free row, and tiles they
+///     then overlap follow; tiles below space the move vacated, in the same
+///     columns, slide up while they fit, but not above the top of that
+///     space.
 /// - [WpStartPin] (provisional): at the first place it fits at or after the
 ///   last tile in reading order (S0 saw it land at the end), or at the top
 ///   left of an empty Start.
@@ -238,8 +244,21 @@ List<WpStartSlot> wpStartReflow(
           ..column = old.left;
         return [for (final box in boxes) box.slot];
       }
+      final before = [
+        for (final other in boxes) (other, other.row, other.column),
+      ];
       _growPush(boxes, box);
-      _collapseRows(boxes, occupied);
+      if (_occupiedRows(boxes).containsAll(occupied)) {
+        return [for (final box in boxes) box.slot];
+      }
+      // The push would leave a row empty, which no trial shows: the 2.5.0
+      // rule instead.
+      for (final (other, row, column) in before) {
+        other
+          ..row = row
+          ..column = column;
+      }
+      _settle(boxes, box, old);
       return [for (final box in boxes) box.slot];
     case WpStartSetColumns(columns: final next):
       if (next == columns) return List.of(slots);
@@ -259,6 +278,27 @@ List<WpStartSlot> wpStartReflow(
 /// order, down together by the rows that clear the overlap. Then, as a
 /// safeguard the evidence doesn't cover, pushes any tile that still overlaps
 /// down its own columns.
+/// Places [anchor] (already at its new place, which was [old]) among
+/// [boxes]: pushes the tiles it overlaps down, then closes the space that
+/// was vacated.
+void _settle(List<_Box> boxes, _Box anchor, _Cells old) {
+  final placed = <_Box>[anchor];
+  final vacated = <_Cells>[old];
+  final others = [
+    for (final box in boxes)
+      if (box != anchor) box,
+  ]..sort(_readingOrder);
+  for (final box in others) {
+    final from = box.rect;
+    while (placed.any((other) => other.rect.overlaps(box.rect))) {
+      box.row++;
+    }
+    if (box.row != from.top) vacated.add(from);
+    placed.add(box);
+  }
+  _closeUp(boxes, vacated, anchor: anchor);
+}
+
 void _growPush(List<_Box> boxes, _Box anchor) {
   final hit = [
     for (final box in boxes)

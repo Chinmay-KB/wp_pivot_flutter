@@ -395,12 +395,17 @@ void main() {
       expect(after['c'], (5, 2, _m));
     });
 
-    test('move: rows the move leaves empty are removed (assumed, from shrink)', () {
-      // a fills rows 0-1 alone; moved below b, rows 0-1 are empty.
-      final after = _at(wpStartReflow(
-          [_slot('a', 0, 0, _w), _slot('b', 2, 0, _m)], const WpStartMove(ValueKey('a'), row: 4, column: 0)));
-      expect(after['b'], (0, 0, _m));
-      expect(after['a'], (2, 0, _w));
+    // The evidence push would leave rows 0-1 empty here, and the collapse
+    // would undo the move: the 2.5.0 rule applies, as on 2.5.0.
+    test('move: when the push would empty a row, the 2.5.0 rule applies', () {
+      final wide = [_slot('a', 0, 0, _w), _slot('b', 2, 0, _m)];
+      expect(_at(wpStartReflow(wide, const WpStartMove(ValueKey('a'), row: 2, column: 0))),
+          {'a': (2, 0, _w), 'b': (4, 0, _m)});
+      expect(_at(wpStartReflow(wide, const WpStartMove(ValueKey('a'), row: 3, column: 0))),
+          {'a': (3, 0, _w), 'b': (5, 0, _m)});
+      final taller = [...wide, _slot('c', 2, 2, _m), _slot('d', 4, 0, _m)];
+      expect(_at(wpStartReflow(taller, const WpStartMove(ValueKey('a'), row: 2, column: 0))),
+          {'a': (2, 0, _w), 'b': (4, 0, _m), 'c': (4, 2, _m), 'd': (6, 0, _m)});
     });
 
     test('move: a row below the others is pulled up to their bottom', () {

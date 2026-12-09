@@ -13,8 +13,9 @@
   tile by pushing the tiles it overlaps, and every later tile in reading
   order, down until they clear it, leaving holes (as a grow does), instead
   of pushing within the same columns and closing up. Emulator previews
-  show this layout; that a drop gives it too is assumed. Rows a move
-  leaves empty are removed.
+  show this layout; that a drop gives it too is assumed. When the push
+  would leave a row empty (a wide tile moved onto the tile below it), the
+  previous rule still applies.
 
 ## 2.5.0
 

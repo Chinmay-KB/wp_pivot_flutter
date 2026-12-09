@@ -138,7 +138,9 @@ class WpTilePlacement {
 /// Not reproduced, though seen in those trials: Start scrolled by about a
 /// row while the tile hovered three rows down (`dwell_visit_row3_r01`,
 /// `slow_drag_across_tiles_r01` from frame 70); the dragged tile is drawn
-/// translucent; and natively the lifted tile drags without a new hold. Nor
+/// at about 0.85 opacity (`dwell_reorder_phone_to_people_r01` frame 26: Phone
+/// 53,86,216 over black against 62,101,255 at rest, and People shows
+/// through it); and natively the lifted tile drags without a new hold. Nor
 /// is the drag's auto-scroll at the edges, which no capture shows yet
 /// (#127).
 class WpTileGrid extends StatefulWidget {
