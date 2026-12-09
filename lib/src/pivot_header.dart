@@ -16,7 +16,9 @@ class PivotHeader extends StatelessWidget {
       required this.onSelected,
       required this.selectedColor,
       required this.unselectedColor,
-      required this.height});
+      required this.height,
+      this.lockProgress = 0,
+      this.lockOffset = 0});
 
   final String title;
   final List<String> titles;
@@ -26,6 +28,19 @@ class PivotHeader extends StatelessWidget {
   final TextStyle headerStyle, titleStyle;
   final ValueChanged<int>? onSelected;
   final Color selectedColor, unselectedColor;
+
+  /// 0 unlocked, 1 locked: the unselected headers fade out and move
+  /// [lockOffset] (already scaled) to the right in proportion.
+  final double lockProgress, lockOffset;
+
+  // Toolkit LockablePivot: a fading header is not hit-testable.
+  static Widget _lockFade(double progress, Widget child) => progress == 0
+      ? child
+      : IgnorePointer(
+          child: ExcludeSemantics(
+            child: Opacity(opacity: 1 - progress, child: child),
+          ),
+        );
 
   static double span(double width, double scale) =>
       ((width / scale + 22.667).roundToDouble()) * scale;
@@ -40,43 +55,48 @@ class PivotHeader extends StatelessWidget {
       for (var order = -1; order < count; order++) {
         final index = (anchor + order) % count;
         if (order >= 0 || translation > 0) {
+          final fading = lockProgress > 0 && index != selected;
           entries.add(Positioned(
-            left: x,
+            left: fading ? x + lockOffset * lockProgress : x,
             top: 0,
             width: widths[index] + 12 * scale,
             height: height - 41 * scale,
-            child: Semantics(
-              button: true,
-              selected: index == selected,
-              label: titles[index],
-              excludeSemantics: true,
-              onTap: onSelected == null ? null : () => onSelected!(index),
-              child: TextButton(
-                onPressed: onSelected == null ? null : () => onSelected!(index),
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  alignment: Alignment.topLeft,
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  overlayColor: Colors.transparent,
-                  foregroundColor:
-                      index == selected ? selectedColor : unselectedColor,
-                  disabledForegroundColor:
-                      index == selected ? selectedColor : unselectedColor,
-                  shape: const RoundedRectangleBorder(),
-                ).copyWith(
-                    side: WidgetStateProperty.resolveWith((states) =>
-                        states.contains(WidgetState.focused)
-                            ? BorderSide(color: selectedColor)
-                            : BorderSide.none)),
-                child: Text(titles[index],
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.visible,
-                    style: headerStyle.copyWith(
-                        color: index == selected
-                            ? selectedColor
-                            : unselectedColor)),
+            child: _lockFade(
+              fading ? lockProgress : 0,
+              Semantics(
+                button: true,
+                selected: index == selected,
+                label: titles[index],
+                excludeSemantics: true,
+                onTap: onSelected == null ? null : () => onSelected!(index),
+                child: TextButton(
+                  onPressed:
+                      onSelected == null ? null : () => onSelected!(index),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    alignment: Alignment.topLeft,
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    overlayColor: Colors.transparent,
+                    foregroundColor:
+                        index == selected ? selectedColor : unselectedColor,
+                    disabledForegroundColor:
+                        index == selected ? selectedColor : unselectedColor,
+                    shape: const RoundedRectangleBorder(),
+                  ).copyWith(
+                      side: WidgetStateProperty.resolveWith((states) =>
+                          states.contains(WidgetState.focused)
+                              ? BorderSide(color: selectedColor)
+                              : BorderSide.none)),
+                  child: Text(titles[index],
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.visible,
+                      style: headerStyle.copyWith(
+                          color: index == selected
+                              ? selectedColor
+                              : unselectedColor)),
+                ),
               ),
             ),
           ));

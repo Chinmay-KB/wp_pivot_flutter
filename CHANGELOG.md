@@ -1,5 +1,25 @@
 ## Unreleased
 
+* Added `WpPivotView.isLocked`, the Windows Phone Toolkit `LockablePivot`.
+  While locked the selection holds: swipes, header taps and arrow keys do
+  nothing, a `PivotController` change is reverted, and the Pivot's
+  horizontal drag stays out of the gesture arena, so a slider or
+  horizontal list in the page gets the whole drag. On locking, the other
+  headers fade out and move 20 px right over 200 ms, linearly, and they
+  come back the same way on unlocking, from wherever an interrupted fade
+  left them (`PivotMotion.lockDuration` and `lockHeaderOffset`, from the
+  Toolkit). Locking mid-drag cancels the drag; a running transition
+  finishes. Unlocked, nothing changes. Whether the fade shows natively is
+  unconfirmed: the Toolkit removes the other items as the fade starts.
+* Added `WpGestureThresholds`, gesture constants for new controls: the
+  Toolkit's double tap (500 ms, 3 px), drag sensitivity (12 px) and flick
+  physics (4000 px/s cap, 80 px/s stop, friction 0.2 per second, with
+  `flickStopTime` and `flickDistance`). The Toolkit's `GestureListener` has
+  no hold or flick thresholds of its own (it forwards the XNA touch panel's
+  undocumented gestures), so `holdDuration` (Flutter's 500 ms long press)
+  and `flickVelocity` (500 px/s, the Pivot's) are provisional. Existing
+  controls keep their own values.
+
 * Added `WpProgressRing` (`wp_components.dart`), the WP8.1 SDK
   `ProgressRing`: accent dots on a 69 px ring, each starting 167 ms after
   the last, turning through the template's `SplineDoubleKeyFrame` angles

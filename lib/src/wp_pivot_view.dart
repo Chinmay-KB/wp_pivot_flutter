@@ -18,6 +18,21 @@ const wpPivotFontFamily = 'packages/wp_pivot_flutter/Selawik';
 /// Dimensions scale from a 480-unit WP reference viewport; text scaling remains
 /// available for accessibility. Selawik is bundled under the OFL; proprietary
 /// Segoe WP fonts are not included.
+///
+/// [isLocked] reproduces the Windows Phone Toolkit `LockablePivot`: while
+/// locked the selected item stays put. Swipes, header taps and arrow keys
+/// do nothing, and the horizontal drag is not even offered to the gesture
+/// arena, so horizontal gestures inside the page (a slider, a horizontal
+/// list) win outright. A [controller] change while locked is reverted. On
+/// locking, the other headers fade out and move 20 px right over 200 ms,
+/// linearly; unlocking brings them back the same way, from wherever an
+/// interrupted fade left them ([PivotMotion.lockDuration],
+/// [PivotMotion.lockHeaderOffset]). Locking mid-drag cancels the drag;
+/// locking mid-transition lets it finish on its target. The fade is from the
+/// Toolkit source, which also removes the other items as the fade starts,
+/// so whether it is visible natively is unconfirmed. The WP8.1 runtime
+/// Pivot's own `IsLocked` differs (unselected headers at 40 view pixels,
+/// 0.33 s).
 class WpPivotView extends StatefulWidget {
   const WpPivotView({
     super.key,
@@ -37,6 +52,7 @@ class WpPivotView extends StatefulWidget {
     this.motion = const PivotMotion(),
     this.wrap = true,
     this.safeArea = true,
+    this.isLocked = false,
   }) : assert(referenceWidth > 0);
 
   final String title;
@@ -51,13 +67,18 @@ class WpPivotView extends StatefulWidget {
   final PivotMotion motion;
   final bool wrap, safeArea;
 
+  /// Holds the selection: see the class documentation.
+  final bool isLocked;
+
   @override
   State<WpPivotView> createState() => _WpPivotViewState();
 }
 
 class _WpPivotViewState extends State<WpPivotView>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _clock;
+  late final AnimationController _lockClock;
+  double _lockFrom = 0, _lockTo = 0;
   PivotController? _owned;
   PivotController get _controller => widget.controller ?? _owned!;
   int _selected = 0, _displayed = 0, _anchor = 0, _direction = 1;
@@ -93,6 +114,28 @@ class _WpPivotViewState extends State<WpPivotView>
       ..addStatusListener((status) {
         if (status == AnimationStatus.completed) _finish();
       });
+    _lockFrom = _lockTo = widget.isLocked ? 1 : 0;
+    _lockClock = AnimationController(vsync: this, value: 1)
+      ..addListener(() => setState(() {}));
+  }
+
+  /// 0 unlocked, 1 locked; between while the headers fade.
+  double get _lockProgress =>
+      _lockFrom + (_lockTo - _lockFrom) * _lockClock.value;
+
+  void _lockChanged() {
+    // Toolkit OpacityAnimator/TransformAnimator.GoTo: from the current value
+    // to the target over a fresh duration, linearly.
+    _lockFrom = _lockProgress;
+    _lockTo = widget.isLocked ? 1 : 0;
+    if (widget.isLocked) _cancelDrag();
+    if (_reduceMotion || widget.motion.lockDuration == Duration.zero) {
+      _lockClock.value = 1;
+    } else {
+      _lockClock
+        ..duration = widget.motion.lockDuration
+        ..forward(from: 0);
+    }
   }
 
   @override
@@ -100,12 +143,14 @@ class _WpPivotViewState extends State<WpPivotView>
     super.didChangeDependencies();
     final reduce = MediaQuery.disableAnimationsOf(context);
     if (reduce && !_reduceMotion && _clock.isAnimating) _finish();
+    if (reduce && _lockClock.isAnimating) _lockClock.value = 1;
     _reduceMotion = reduce;
   }
 
   @override
   void didUpdateWidget(covariant WpPivotView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.isLocked != widget.isLocked) _lockChanged();
     if (oldWidget.controller != widget.controller ||
         oldWidget.children.length != widget.children.length) {
       (oldWidget.controller ?? _owned)?.removeListener(_externalSelection);
@@ -126,6 +171,7 @@ class _WpPivotViewState extends State<WpPivotView>
     _controller.removeListener(_externalSelection);
     _owned?.dispose();
     _clock.dispose();
+    _lockClock.dispose();
     super.dispose();
   }
 
@@ -134,7 +180,15 @@ class _WpPivotViewState extends State<WpPivotView>
       _widths.isEmpty ? 0 : PivotHeader.span(_widths[_wrapped(index)], _scale);
 
   void _externalSelection() {
-    if (!_syncing && _controller.index != _selected) _select(_controller.index);
+    if (_syncing || _controller.index == _selected) return;
+    if (widget.isLocked) {
+      // Locked: the Toolkit leaves only the selected item, so revert.
+      _syncing = true;
+      _controller.animateTo(_selected);
+      _syncing = false;
+      return;
+    }
+    _select(_controller.index);
   }
 
   void _finish() {
@@ -220,7 +274,7 @@ class _WpPivotViewState extends State<WpPivotView>
   }
 
   void _startDrag(DragStartDetails details) {
-    if (_changing || widget.children.length < 2) return;
+    if (_changing || widget.isLocked || widget.children.length < 2) return;
     if (_clock.isAnimating) _finish();
     _dragging = true;
     // Native consumes the threshold-crossing sample, then starts body travel.
@@ -275,7 +329,7 @@ class _WpPivotViewState extends State<WpPivotView>
   }
 
   void _navigate(int delta) {
-    if (_changing || widget.children.length < 2) return;
+    if (_changing || widget.isLocked || widget.children.length < 2) return;
     final target = _selected + delta;
     if (widget.wrap || (target >= 0 && target < widget.children.length)) {
       _select(_wrapped(target), direction: delta);
@@ -320,21 +374,22 @@ class _WpPivotViewState extends State<WpPivotView>
         child: RawGestureDetector(
           behavior: HitTestBehavior.opaque,
           gestures: {
-            HorizontalDragGestureRecognizer:
-                GestureRecognizerFactoryWithHandlers<
-                        HorizontalDragGestureRecognizer>(
-                    () => HorizontalDragGestureRecognizer(), (recognizer) {
-              recognizer
-                ..onlyAcceptDragOnThreshold = true
-                ..gestureSettings = DeviceGestureSettings(
-                    touchSlop: widget.motion.dragThreshold * _scale)
-                ..onStart = _startDrag
-                ..onUpdate = (_) {
-                  _updateDrag();
-                }
-                ..onEnd = _endDrag
-                ..onCancel = _cancelDrag;
-            })
+            if (!widget.isLocked)
+              HorizontalDragGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<
+                          HorizontalDragGestureRecognizer>(
+                      () => HorizontalDragGestureRecognizer(), (recognizer) {
+                recognizer
+                  ..onlyAcceptDragOnThreshold = true
+                  ..gestureSettings = DeviceGestureSettings(
+                      touchSlop: widget.motion.dragThreshold * _scale)
+                  ..onStart = _startDrag
+                  ..onUpdate = (_) {
+                    _updateDrag();
+                  }
+                  ..onEnd = _endDrag
+                  ..onCancel = _cancelDrag;
+              })
           },
           child: child,
         ),
@@ -411,7 +466,9 @@ class _WpPivotViewState extends State<WpPivotView>
                 selectedColor: widget.selectedTabColor,
                 unselectedColor: widget.unselectedTabColor,
                 height: headerHeight,
-                onSelected: _changing ? null : _select),
+                lockProgress: _lockProgress,
+                lockOffset: widget.motion.lockHeaderOffset * _scale,
+                onSelected: _changing || widget.isLocked ? null : _select),
             Expanded(
                 child: ClipRect(
                     child: IgnorePointer(
