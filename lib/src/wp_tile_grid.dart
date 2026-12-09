@@ -617,7 +617,8 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
         _overlapsAnother(slots, key, target)) {
       try {
         final change = WpStartMove(key, row: target.row, column: target.column);
-        final result = wpStartReflow(slots, change, columns: widget.columns);
+        final result =
+            wpStartMovePreview(slots, change, columns: widget.columns);
         // Where the drop lands lower than the target (below a tile it
         // straddles, or under a tile moved up out of the grid's top), the
         // others are drawn that many rows higher: the gap stays under the

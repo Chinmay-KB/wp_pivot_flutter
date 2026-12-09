@@ -340,20 +340,16 @@ void main() {
 
     // The upward trials (edit_interactions_up-visit-*), 3 trials each, held
     // 2.5 s (up_visit_calendar_to_row0_r01 only 219 ms) and released at
-    // home: the layout before release, read from the hold frames in rows of
-    // the 0.9 plane. Where the drop lands below the asked row, the other
-    // tiles are drawn that many rows higher, so the gap stays under the
-    // finger; and a tile pushed out of the grid's top shows above it. The
-    // expectations are those layouts numbered from row 0.
+    // home: the layout before release (wpStartMovePreview), read from the
+    // hold frames in rows of the 0.9 plane, Photos included (the last row on
+    // screen). Where the drop lands below the asked row, the other tiles are
+    // drawn that many rows higher, so the gap stays under the finger; and a
+    // tile pushed out of the grid's top shows above it. The expectations are
+    // those layouts numbered from row 0.
     group('upward and two-tile moves (preview, 3 trials each)', () {
       Map<Object, (int, int, WpTileSize)> move(String key, int row, int column) =>
-          _at(wpStartReflow(_upStart(), WpStartMove(ValueKey(key), row: row, column: column)));
+          _at(wpStartMovePreview(_upStart(), WpStartMove(ValueKey(key), row: row, column: column)));
       final start = _at(_upStart());
-      // Photos sits below the preview's screen; where it ends depends on
-      // rows removed at the drop.
-      Map<Object, (int, int, WpTileSize)> noPhotos(Map<Object, (int, int, WpTileSize)> m) =>
-          {for (final e in m.entries) if (e.key != 'photos') e.key: e.value};
-
       test('up_visit_phone_to_row0: directly above, same size: a swap', () {
         expect(move('phone', 0, 0), {...start, 'phone': (0, 0, _m), 'people': (2, 0, _m)});
       });
@@ -371,31 +367,33 @@ void main() {
         });
       });
       // On screen the tile under the target went up by the moved tile's
-      // height, out of the grid's top; nothing else moved.
+      // height, out of the grid's top; nothing else moved, Photos included:
+      // Calendar's rows stay until release.
       test('up_visit_calendar_to_row0: up onto a same-size tile further up: it moves up out of the way', () {
-        expect(noPhotos(move('calendar', 0, 0)),
-            noPhotos(_shifted(_upStart(), 2, changes: {'people': (0, 0, _m), 'calendar': (2, 0, _m)})));
+        expect(move('calendar', 0, 0), _shifted(_upStart(), 2, changes: {'people': (0, 0, _m), 'calendar': (2, 0, _m)}));
       });
       test('up_visit_music_to_row0: the same for a small', () {
         expect(move('music', 0, 2), _shifted(_upStart(), 1, changes: {'messaging': (0, 2, _s), 'music': (1, 2, _s)}));
       });
       // On screen: People, Messaging and Mail one row up; Phone, Music, Xbox
-      // and Kid's Corner one row down.
+      // and Kid's Corner one row down; Photos too (a sliver at the screen's
+      // bottom), so the empty row under Kid's Corner stays until release.
       test('up_visit_calendar_to_row1: over two tiles, it lands below the upper one and pushes', () {
-        expect(noPhotos(move('calendar', 1, 0)), {
-          ...noPhotos(start),
+        expect(move('calendar', 1, 0), {
+          ...start,
           'calendar': (2, 0, _m),
           'phone': (4, 0, _m),
           'music': (4, 2, _s),
           'xbox': (4, 3, _s),
           'kids': (5, 2, _m),
+          'photos': (8, 0, _w),
         });
       });
       // The row-3 dwell (dwell_visit_row3_r01) in this layout. On screen:
       // Messaging, Mail, Music, Phone and Kid's Corner one row up; Calendar
-      // one row down.
+      // and Photos one row down.
       test('down_visit_people_to_row3: over two tiles, it lands below the upper one and pushes', () {
-        expect(noPhotos(move('people', 3, 0)), {...noPhotos(start), 'people': (4, 0, _m), 'calendar': (6, 0, _m)});
+        expect(move('people', 3, 0), {...start, 'people': (4, 0, _m), 'calendar': (6, 0, _m), 'photos': (8, 0, _w)});
       });
     });
 
@@ -422,6 +420,15 @@ void main() {
           _at(_upStart()));
     });
 
+    // After release, rows the move emptied go (provisional: no drop of these
+    // was read at rest), as for a move onto empty cells.
+    test('after release, the rows the move emptied go (provisional)', () {
+      final up = wpStartReflow(_upStart(), const WpStartMove(ValueKey('calendar'), row: 0, column: 0));
+      expect(_at(up)['photos'], (7, 0, _w));
+      final straddle = wpStartReflow(_upStart(), const WpStartMove(ValueKey('calendar'), row: 1, column: 0));
+      expect(_at(straddle)['photos'], (7, 0, _w));
+    });
+
     // drop_phone_on_people_up_r01, at rest after Home: Phone from row 4 onto
     // People at row 0, Calendar between. People ended at row 0, Phone at 2,
     // Calendar at 4, and the other column two rows lower.
@@ -441,8 +448,9 @@ void main() {
         _slot('kids', 4, 2, _m),
         _slot('photos', 6, 0, _w),
       ];
-      expect(_at(wpStartReflow(start, const WpStartMove(ValueKey('phone'), row: 0, column: 0))),
-          _shifted(start, 2, changes: {'people': (0, 0, _m), 'phone': (2, 0, _m), 'calendar': (4, 0, _m)}));
+      // Photos was below the screen: not read.
+      final after = _at(wpStartReflow(start, const WpStartMove(ValueKey('phone'), row: 0, column: 0)))..remove('photos');
+      expect(after, _shifted(start, 2, changes: {'people': (0, 0, _m), 'phone': (2, 0, _m), 'calendar': (4, 0, _m)})..remove('photos'));
     });
 
     // restore2_onenote_r01 (accidental), at rest after Home: Kid's Corner
