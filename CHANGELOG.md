@@ -1,4 +1,4 @@
-## Unreleased
+## 2.7.0
 
 * Changed: `wpStartReflow` moves tiles up as WP8.1 does (new emulator
   trials, three each, read before release; three single drops read at
