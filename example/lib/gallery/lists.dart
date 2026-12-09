@@ -49,7 +49,7 @@ class _ListsDemoState extends State<_ListsDemo> {
         children: <Widget>[
           // TK sample: the ExpanderViews sit in a ListBox with margin 12.
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[

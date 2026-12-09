@@ -19,12 +19,24 @@ void _phoneViewport(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-Duration _homeToAppBarDuration() {
+Duration _homeToAppBarDuration(int outgoingMaxIndex) {
   final timing = WpTurnstileFeatherTiming(
-    outgoingMaxIndex: 8,
+    outgoingMaxIndex: outgoingMaxIndex,
     incomingMaxIndex: WpTurnstileFeather.detailPageMaxIndex,
   );
   return timing.routeDuration();
+}
+
+/// Title panel (0, 1) plus one index per scrolling layer on screen.
+int _visibleHomeFeatherMax(WidgetTester tester) {
+  final screen = Offset.zero & tester.view.physicalSize;
+  var visible = 0;
+  for (final element in find.byType(WpPhoneAutoFeather).evaluate()) {
+    final box = element.renderObject! as RenderBox;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    if (screen.overlaps(rect)) visible++;
+  }
+  return 1 + visible;
 }
 
 Finder _hardwareBackIn(Type demoType) {
@@ -100,30 +112,143 @@ void main() {
     'lockable pivot',
     'theme',
   ]) {
-    testWidgets('$title demo is listed and opens cleanly', (tester) async {
-      _phoneViewport(tester);
-      await tester.pumpWidget(_gallery(disableAnimations: true));
-      await tester.scrollUntilVisible(
-        find.text(title),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.ensureVisible(find.text(title));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(title));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      expect(tester.takeException(), isNull);
-      final navigator =
-          tester.state<NavigatorState>(find.byType(Navigator).first);
-      expect(navigator.canPop(), isTrue);
-    });
+    for (final phone in const [false, true]) {
+      testWidgets(
+          '$title demo is listed and opens cleanly'
+          '${phone ? ' on a 411 dp phone' : ''}', (tester) async {
+        if (phone) {
+          tester.view.physicalSize = const Size(720, 1560);
+          tester.view.devicePixelRatio = 1.75;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+        } else {
+          _phoneViewport(tester);
+        }
+        await tester.pumpWidget(_gallery(disableAnimations: true));
+        await tester.scrollUntilVisible(
+          find.text(title),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(find.text(title));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(title));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.takeException(), isNull);
+        final navigator =
+            tester.state<NavigatorState>(find.byType(Navigator).first);
+        expect(navigator.canPop(), isTrue);
+      });
+    }
   }
+
+  testWidgets('title panel and body text follow the WP8 page template',
+      (tester) async {
+    _phoneViewport(tester);
+    await tester.pumpWidget(_gallery(disableAnimations: true));
+    await tester.pumpAndSettle();
+    // TitlePanel 12 + PhoneHorizontalMargin 12; PageTitle margin 9.
+    expect(tester.getTopLeft(find.text('windows phone')).dx, 24);
+    expect(tester.getTopLeft(find.text('components')).dx, 21);
+    expect(
+        tester.getTopLeft(find.textContaining('Experimental Flutter')).dx, 24);
+  });
+
+  testWidgets('a 411 dp phone shows the 480 layout scaled to fit',
+      (tester) async {
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 1.75;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(_gallery(disableAnimations: true));
+    await tester.pumpAndSettle();
+    const scale = (720 / 1.75) / 480;
+    expect(tester.getTopLeft(find.text('windows phone')).dx,
+        moreOrLessEquals(24 * scale, epsilon: 0.01));
+    // Laid out at 480 reference pixels, painted at the scale.
+    final title = find.text('windows phone');
+    expect(tester.getRect(title).width / tester.getSize(title).width,
+        moreOrLessEquals(scale, epsilon: 0.001));
+  });
+
+  testWidgets('gallery pages stay inside the system safe area', (tester) async {
+    _phoneViewport(tester);
+    tester.view.padding = const FakeViewPadding(top: 40, bottom: 24);
+    addTearDown(tester.view.resetPadding);
+    await tester.pumpWidget(_gallery(disableAnimations: true));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('windows phone')).dy,
+        greaterThanOrEqualTo(40));
+    await tester.scrollUntilVisible(
+      find.text('lockable pivot'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('lockable pivot'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('lockable pivot'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('MAIL')).dy, greaterThanOrEqualTo(40));
+  });
+
+  testWidgets('rows scrolled into view feather out, top row first',
+      (tester) async {
+    _phoneViewport(tester);
+    await tester.pumpWidget(_gallery());
+    await tester.scrollUntilVisible(
+      find.text('theme'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    // On-screen rows, top to bottom.
+    final screen = Offset.zero & tester.view.physicalSize;
+    final rows = find.byType(WpPhoneAutoFeather).evaluate().where((e) {
+      final box = e.renderObject! as RenderBox;
+      return screen.overlaps(box.localToGlobal(Offset.zero) & box.size);
+    }).toList()
+      ..sort((a, b) => (a.renderObject! as RenderBox)
+          .localToGlobal(Offset.zero)
+          .dy
+          .compareTo(
+              (b.renderObject! as RenderBox).localToGlobal(Offset.zero).dy));
+    expect(rows.length, greaterThan(2));
+    Matrix4 transformOf(Element row) => tester
+        .widget<Transform>(find
+            .descendant(
+                of: find.byWidget(row.widget), matching: find.byType(Transform))
+            .first)
+        .transform;
+
+    // The feather Transform at rest: perspective only, no rotation.
+    final rest = Matrix4.identity()..setEntry(3, 2, 0.001);
+    bool atRest(Element row) => transformOf(row) == rest;
+    expect(rows.every(atRest), isTrue);
+
+    await tester.tap(find.text('theme'));
+    await tester.pump();
+    // The top on-screen row takes index 2 and starts after 2 x 50 ms; the
+    // bottom row is ranked last and is still waiting for its stagger.
+    const step = WpTurnstileFeather.forwardOutDelayMs;
+    await tester.pump(const Duration(milliseconds: 2 * step + 20));
+    expect(atRest(rows.first), isFalse);
+    expect(atRest(rows.last), isTrue);
+    // Before the outgoing phase ends every on-screen row has turned away.
+    await tester.pump(Duration(
+        milliseconds: WpTurnstileFeather.forwardOutPhaseMsFor(1 + rows.length) -
+            (2 * step + 20) -
+            10));
+    for (final row in rows) {
+      expect(atRest(row), isFalse);
+    }
+  });
 
   testWidgets('opening a demo uses WpPhonePageRoute not MaterialPageRoute',
       (tester) async {
     _phoneViewport(tester);
     await tester.pumpWidget(_gallery());
+    final outgoingMax = _visibleHomeFeatherMax(tester);
     await _tapGalleryEntry(tester, 'application bar');
     await tester.pump();
     expect(tester.takeException(), isNull);
@@ -136,7 +261,9 @@ void main() {
         ModalRoute.of(tester.element(find.byType(ApplicationBarDemo)));
     expect(route, isA<WpPhonePageRoute<void>>());
     expect(route, isNot(isA<MaterialPageRoute<void>>()));
-    expect(route!.transitionDuration, _homeToAppBarDuration());
+    final pageRoute = route! as WpPhonePageRoute<void>;
+    expect(pageRoute.outgoingMaxIndex, outgoingMax);
+    expect(route.transitionDuration, _homeToAppBarDuration(outgoingMax));
     expect(route.opaque, isFalse);
   });
 
@@ -145,9 +272,10 @@ void main() {
       (tester) async {
     _phoneViewport(tester);
     await tester.pumpWidget(_gallery());
+    final outgoingMax = _visibleHomeFeatherMax(tester);
     await _tapGalleryEntry(tester, 'application bar');
     await tester.pump();
-    final outPhase = WpTurnstileFeather.forwardOutPhaseMsFor(8);
+    final outPhase = WpTurnstileFeather.forwardOutPhaseMsFor(outgoingMax);
     await tester.pump(Duration(milliseconds: outPhase + 50));
     final title = tester.widget<Opacity>(find.descendant(
       of: find.byType(ApplicationBarDemo),

@@ -36,7 +36,7 @@ class _ListPickerDemoState extends State<_ListPickerDemo> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
       children: [
         WpListPicker<String>(
           header: 'colour',

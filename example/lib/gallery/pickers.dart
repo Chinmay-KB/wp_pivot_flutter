@@ -22,7 +22,7 @@ class _PickersDemoState extends State<_PickersDemo> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
       children: [
         WpDatePicker(
           header: 'date',
