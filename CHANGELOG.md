@@ -1,5 +1,20 @@
 ## Unreleased
 
+* Added `WpButton`, `WpToggleButton`, `WpCheckBox`, `WpRadioButton` and
+  `WpHyperlinkButton` (`wp_components.dart`), from the WP8.1 SDK default
+  styles (`generic.xaml`, `themeresources.xaml`): geometry, theme brushes
+  and visual states. Pressed, Button, CheckBox and RadioButton fill with the
+  accent colour, and Button, CheckBox, RadioButton and HyperlinkButton tilt
+  with `WpTiltEffect` (the template's `PointerDownThemeAnimation`; the tilt's
+  values are the Toolkit's). As in the template, ToggleButton has no pressed
+  state, and HyperlinkButton has no underline or pressed colour. Disabled
+  controls use `PhoneBaseLowColor`; a checked, disabled ToggleButton is
+  drawn at 0.4 opacity. SDK view pixels are multiplied by 1.2, the WVGA
+  scale, and rounded as XAML layout rounding does: a Button is at least
+  131 x 69 px, and the CheckBox square and RadioButton ring are 31 px.
+  Provisional until a capture of a WinRT control confirms the scale. Dark
+  and light themes, keyboard (Enter, Space), semantics and reduced motion.
+
 * Fixed: the Cycle (Photos) slide was about twice as slow as WP8.1's. From
   60 fps captures of 8 slides of the wide tile, the new image is half way up
   after about 65 ms and in place by about 250 ms; ours took 650 ms with a long

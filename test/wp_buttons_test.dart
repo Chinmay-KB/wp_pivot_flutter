@@ -1,0 +1,649 @@
+// containsSemantics is deprecated on current Flutter, but its replacement
+// does not exist on 3.22, the package minimum.
+// ignore_for_file: deprecated_member_use
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wp_pivot_flutter/src/wp_buttons.dart';
+import 'package:wp_pivot_flutter/src/wp_phone_theme.dart';
+import 'package:wp_pivot_flutter/src/wp_view_pixels.dart';
+
+const accent = Color(0xff3e65ff);
+
+Widget host(
+  Widget child, {
+  bool reducedMotion = false,
+  TextDirection direction = TextDirection.ltr,
+  WpPhoneThemeData theme = const WpPhoneThemeData.dark(),
+}) {
+  return MaterialApp(
+    home: MediaQuery(
+      data: MediaQueryData(disableAnimations: reducedMotion),
+      child: Directionality(
+        textDirection: direction,
+        child: WpPhoneTheme(
+          data: theme,
+          child: Align(alignment: Alignment.topLeft, child: child),
+        ),
+      ),
+    ),
+  );
+}
+
+Matrix4 tiltOf(WidgetTester tester, Finder within) {
+  return tester
+      .widget<Transform>(
+        find.descendant(
+          of: within,
+          matching: find.byKey(const ValueKey('wp-tilt-transform')),
+        ),
+      )
+      .transform;
+}
+
+BoxDecoration decorationOf(WidgetTester tester, Key key) =>
+    tester.widget<DecoratedBox>(find.byKey(key)).decoration as BoxDecoration;
+
+RichText richOf(WidgetTester tester, String text) => tester.widget<RichText>(
+      find.descendant(of: find.text(text), matching: find.byType(RichText)),
+    );
+
+Color textColor(WidgetTester tester, String text) =>
+    richOf(tester, text).text.style!.color!;
+
+void main() {
+  group('SDK geometry', () {
+    test('constants are the SDK view pixels x 1.2, layout-rounded', () {
+      expect(wpViewPixelScale, 1.2);
+      expect(WpButtonGeometry.borderThickness, wpViewPx(2.5));
+      expect(WpButtonGeometry.touchOverhang, wpViewPx(9.5));
+      expect(
+        WpButtonGeometry.contentPadding,
+        EdgeInsets.fromLTRB(
+          wpViewPx(9.5),
+          0,
+          wpViewPx(9.5),
+          wpViewPx(3.5),
+        ),
+      );
+      expect(WpButtonGeometry.minWidth, wpViewPx(109));
+      expect(WpButtonGeometry.minHeight, wpViewPx(57.5));
+      expect(WpButtonGeometry.fontSize, wpViewPxExact(18.14));
+      expect(WpButtonGeometry.largeOverhang, wpViewPx(16));
+      expect(WpButtonGeometry.boxSize, wpViewPx(25.5));
+      expect(
+        WpButtonGeometry.glyphSize,
+        Size(wpViewPx(18.5), wpViewPx(17)),
+      );
+      expect(WpButtonGeometry.indeterminateSize, wpViewPx(13));
+      expect(WpButtonGeometry.radioMarkSize, wpViewPx(12.5));
+      expect(WpButtonGeometry.labelGap, wpViewPx(8));
+      expect(WpButtonGeometry.checkMinWidth, wpViewPx(168));
+      expect(
+        WpButtonGeometry.hyperlinkPadding,
+        EdgeInsets.fromLTRB(0, wpViewPx(3), 0, wpViewPx(4)),
+      );
+      expect(WpButtonGeometry.hyperlinkFontSize, wpViewPxExact(29.86));
+      expect(WpButtonGeometry.checkedDisabledOpacity, .4);
+    });
+  });
+
+  group('WpButton', () {
+    testWidgets('a short label takes the SDK minimum size', (tester) async {
+      await tester.pumpWidget(
+        host(WpButton(onPressed: () {}, child: const Text('ok'))),
+      );
+      expect(tester.getSize(find.byType(WpButton)), const Size(131, 69));
+      final border = tester.getRect(find.byKey(WpButton.borderKey));
+      expect(border.top, 11);
+      expect(border.height, 69 - 22);
+      final deco = decorationOf(tester, WpButton.borderKey);
+      expect((deco.border! as Border).top.width, 3);
+      expect((deco.border! as Border).top.color, const Color(0xffffffff));
+      expect(deco.color, const Color(0x00000000));
+    });
+
+    testWidgets('long content grows by the content padding', (tester) async {
+      await tester.pumpWidget(
+        host(
+          WpButton(
+            onPressed: () {},
+            child: const SizedBox(width: 200, height: 50),
+          ),
+        ),
+      );
+      // 200 + 2 x (3 border + 11 padding); 50 + 4 bottom + 6 border + 22.
+      expect(tester.getSize(find.byType(WpButton)), const Size(228, 82));
+      expect(
+        tester.getTopLeft(find.byType(SizedBox).last) -
+            tester.getTopLeft(find.byType(WpButton)),
+        const Offset(14, 14),
+      );
+    });
+
+    testWidgets('text is 21.77 px semibold in the foreground', (tester) async {
+      await tester.pumpWidget(
+        host(WpButton(onPressed: () {}, child: const Text('send'))),
+      );
+      final style = richOf(tester, 'send').text.style!;
+      expect(style.fontSize, closeTo(21.768, 1e-9));
+      expect(style.fontWeight, FontWeight.w600);
+      expect(style.color, const Color(0xffffffff));
+    });
+
+    testWidgets('pressed fills the border with the accent and tilts',
+        (tester) async {
+      await tester.pumpWidget(
+        host(WpButton(onPressed: () {}, child: const Text('send'))),
+      );
+      final gesture = await tester.startGesture(
+        tester.getTopLeft(find.byType(WpButton)) + const Offset(20, 20),
+      );
+      await tester.pump();
+      expect(decorationOf(tester, WpButton.borderKey).color, accent);
+      expect(textColor(tester, 'send'), const Color(0xffffffff));
+      expect(tiltOf(tester, find.byType(WpButton)), isNot(Matrix4.identity()));
+
+      // Leaving the button ends the pressed state; coming back restores it.
+      await gesture.moveTo(const Offset(700, 500));
+      await tester.pump();
+      expect(
+        decorationOf(tester, WpButton.borderKey).color,
+        const Color(0x00000000),
+      );
+      await gesture.moveTo(
+        tester.getCenter(find.byType(WpButton)),
+      );
+      await tester.pump();
+      expect(decorationOf(tester, WpButton.borderKey).color, accent);
+      await gesture.up();
+      await tester.pump();
+      expect(
+        decorationOf(tester, WpButton.borderKey).color,
+        const Color(0x00000000),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+    });
+
+    testWidgets('pressed in the light theme keeps white text over accent',
+        (tester) async {
+      await tester.pumpWidget(
+        host(
+          WpButton(onPressed: () {}, child: const Text('send')),
+          theme: const WpPhoneThemeData(
+            backgroundColor: Color(0xffffffff),
+            foregroundColor: Color(0xff000000),
+          ),
+        ),
+      );
+      expect(textColor(tester, 'send'), const Color(0xff000000));
+      final gesture =
+          await tester.startGesture(tester.getCenter(find.byType(WpButton)));
+      await tester.pump();
+      expect(textColor(tester, 'send'), const Color(0xffffffff));
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 400));
+    });
+
+    testWidgets('tilt can be turned off and is off with reduced motion',
+        (tester) async {
+      for (final (tilt, reduced) in [(false, false), (true, true)]) {
+        await tester.pumpWidget(
+          host(
+            WpButton(
+              onPressed: () {},
+              tiltEnabled: tilt,
+              child: const Text('x'),
+            ),
+            reducedMotion: reduced,
+          ),
+        );
+        final gesture = await tester.startGesture(
+          tester.getTopLeft(find.byType(WpButton)) + const Offset(10, 20),
+        );
+        await tester.pump();
+        expect(tiltOf(tester, find.byType(WpButton)), Matrix4.identity());
+        expect(decorationOf(tester, WpButton.borderKey).color, accent);
+        await gesture.up();
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    });
+
+    testWidgets('tap, Enter and Space activate', (tester) async {
+      var count = 0;
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(
+        host(
+          WpButton(
+            onPressed: () => count++,
+            focusNode: focus,
+            child: const Text('go'),
+          ),
+        ),
+      );
+      // A tap in the transparent overhang counts: the Grid is hit-testable.
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(WpButton)) + const Offset(60, 4),
+      );
+      expect(count, 1);
+      focus.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      expect(count, 3);
+      await tester.pump(const Duration(milliseconds: 400));
+    });
+
+    testWidgets('disabled uses PhoneBaseLow and ignores input', (tester) async {
+      await tester.pumpWidget(
+        host(const WpButton(onPressed: null, child: Text('no'))),
+      );
+      final deco = decorationOf(tester, WpButton.borderKey);
+      expect((deco.border! as Border).top.color, const Color(0x73ffffff));
+      expect(textColor(tester, 'no'), const Color(0x73ffffff));
+      final gesture =
+          await tester.startGesture(tester.getCenter(find.byType(WpButton)));
+      await tester.pump();
+      expect(
+        decorationOf(tester, WpButton.borderKey).color,
+        const Color(0x00000000),
+      );
+      expect(tiltOf(tester, find.byType(WpButton)), Matrix4.identity());
+      await gesture.up();
+      final semantics = tester.getSemantics(find.byType(WpButton));
+      expect(semantics, containsSemantics(isButton: true));
+      expect(semantics, containsSemantics(isEnabled: false));
+    });
+
+    testWidgets('light disabled uses #40000000', (tester) async {
+      await tester.pumpWidget(
+        host(
+          const WpButton(onPressed: null, child: Text('no')),
+          theme: const WpPhoneThemeData(
+            backgroundColor: Color(0xffffffff),
+            foregroundColor: Color(0xff000000),
+          ),
+        ),
+      );
+      expect(textColor(tester, 'no'), const Color(0x40000000));
+    });
+  });
+
+  group('WpToggleButton', () {
+    testWidgets('checked fills with the accent; press changes nothing',
+        (tester) async {
+      bool? requested;
+      await tester.pumpWidget(
+        host(
+          WpToggleButton(
+            value: true,
+            onChanged: (v) => requested = v,
+            child: const Text('bold'),
+          ),
+        ),
+      );
+      expect(tester.getSize(find.byType(WpToggleButton)), const Size(131, 69));
+      expect(decorationOf(tester, WpToggleButton.borderKey).color, accent);
+      expect(textColor(tester, 'bold'), const Color(0xffffffff));
+      final gesture = await tester.startGesture(
+          tester.getTopLeft(find.byType(WpToggleButton)) +
+              const Offset(10, 20));
+      await tester.pump();
+      // The SDK template's Pressed and CheckedPressed states are empty.
+      expect(decorationOf(tester, WpToggleButton.borderKey).color, accent);
+      expect(
+        tiltOf(tester, find.byType(WpToggleButton)),
+        Matrix4.identity(),
+      );
+      await gesture.up();
+      await tester.pump();
+      expect(requested, isFalse);
+      final semantics = tester.getSemantics(find.byType(WpToggleButton));
+      expect(semantics, containsSemantics(isToggled: true));
+    });
+
+    testWidgets('unchecked is a plain button', (tester) async {
+      await tester.pumpWidget(
+        host(
+          WpToggleButton(
+            value: false,
+            onChanged: (_) {},
+            child: const Text('bold'),
+          ),
+        ),
+      );
+      expect(
+        decorationOf(tester, WpToggleButton.borderKey).color,
+        const Color(0x00000000),
+      );
+      expect(textColor(tester, 'bold'), const Color(0xffffffff));
+    });
+
+    testWidgets('checked disabled is the accent box at 0.4 opacity',
+        (tester) async {
+      await tester.pumpWidget(
+        host(
+          const WpToggleButton(
+            value: true,
+            onChanged: null,
+            child: Text('bold'),
+          ),
+        ),
+      );
+      expect(decorationOf(tester, WpToggleButton.borderKey).color, accent);
+      final opacity = tester.widget<Opacity>(
+        find.ancestor(
+          of: find.byKey(WpToggleButton.borderKey),
+          matching: find.byType(Opacity),
+        ),
+      );
+      expect(opacity.opacity, .4);
+    });
+
+    testWidgets('unchecked disabled uses PhoneBaseLow', (tester) async {
+      await tester.pumpWidget(
+        host(
+          const WpToggleButton(
+            value: false,
+            onChanged: null,
+            child: Text('bold'),
+          ),
+        ),
+      );
+      final deco = decorationOf(tester, WpToggleButton.borderKey);
+      expect((deco.border! as Border).top.color, const Color(0x73ffffff));
+      expect(textColor(tester, 'bold'), const Color(0x73ffffff));
+      expect(find.byType(Opacity), findsNothing);
+    });
+  });
+
+  group('WpCheckBox', () {
+    WpCheckBoxPainter painterOf(WidgetTester tester) =>
+        tester.widget<CustomPaint>(find.byKey(WpCheckBox.boxKey)).painter!
+            as WpCheckBoxPainter;
+
+    testWidgets('layout: 19 px overhang, 31 px box, 10 px gap, 202 min',
+        (tester) async {
+      await tester.pumpWidget(
+        host(
+          WpCheckBox(
+            value: true,
+            onChanged: (_) {},
+            label: const Text('Wi-Fi'),
+          ),
+        ),
+      );
+      final control = tester.getRect(find.byType(WpCheckBox));
+      final box = tester.getRect(find.byKey(WpCheckBox.boxKey));
+      final label = tester.getRect(find.text('Wi-Fi'));
+      expect(control.width, 202);
+      // 19 + max(31 box, 28.95 text line) + 19.
+      expect(control.height, 69);
+      expect(box.topLeft - control.topLeft, const Offset(0, 19));
+      expect(box.size, const Size.square(31));
+      expect(label.left - box.right, 10);
+      expect(label.top, box.top);
+      final painter = painterOf(tester);
+      expect(painter.glyphRect!.size, const Size(22, 20));
+      expect(painter.glyphRect!.center, painter.boxRect.center);
+      expect(painter.borderColor, const Color(0xffffffff));
+      expect(painter.fillColor, const Color(0x00000000));
+      expect(painter.glyphColor, const Color(0xffffffff));
+      final style = richOf(tester, 'Wi-Fi').text.style!;
+      expect(style.fontSize, closeTo(21.768, 1e-9));
+      expect(style.fontWeight, FontWeight.w400);
+    });
+
+    testWidgets('right-to-left puts the box on the right', (tester) async {
+      await tester.pumpWidget(
+        host(
+          WpCheckBox(
+            value: false,
+            onChanged: (_) {},
+            label: const Text('Wi-Fi'),
+          ),
+          direction: TextDirection.rtl,
+        ),
+      );
+      expect(
+        tester.getRect(find.byKey(WpCheckBox.boxKey)).left,
+        greaterThan(tester.getRect(find.text('Wi-Fi')).right),
+      );
+    });
+
+    test('glyph path is the SDK path stretched to its box', () {
+      final path =
+          WpCheckBoxPainter.glyphPath(const Rect.fromLTWH(0, 0, 22, 20));
+      expect(path.getBounds(), const Rect.fromLTWH(0, 0, 22, 20));
+      // L124,240 is the bottom of the check: x 124/295 of the width.
+      expect(path.contains(const Offset(124 / 295 * 22, 19.5)), isTrue);
+      expect(path.contains(const Offset(1, 1)), isFalse);
+    });
+
+    testWidgets('pressed fills the box with the accent and tilts',
+        (tester) async {
+      await tester.pumpWidget(
+        host(WpCheckBox(value: true, onChanged: (_) {})),
+      );
+      final gesture = await tester.startGesture(
+        tester.getTopLeft(find.byKey(WpCheckBox.boxKey)) + const Offset(4, 4),
+      );
+      await tester.pump();
+      final painter = painterOf(tester);
+      expect(painter.fillColor, accent);
+      expect(painter.glyphColor, const Color(0xffffffff));
+      expect(painter.borderColor, const Color(0xffffffff));
+      expect(
+        tiltOf(tester, find.byType(WpCheckBox)),
+        isNot(Matrix4.identity()),
+      );
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 400));
+    });
+
+    testWidgets('tristate cycles false, true, null', (tester) async {
+      bool? value = false;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) => host(
+            WpCheckBox(
+              value: value,
+              tristate: true,
+              onChanged: (v) => setState(() => value = v),
+            ),
+          ),
+        ),
+      );
+      final seen = <bool?>[];
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byType(WpCheckBox));
+        await tester.pump(const Duration(milliseconds: 400));
+        seen.add(value);
+      }
+      expect(seen, <bool?>[true, null, false]);
+    });
+
+    testWidgets('two-state toggles and reports semantics', (tester) async {
+      bool? requested;
+      await tester.pumpWidget(
+        host(WpCheckBox(value: true, onChanged: (v) => requested = v)),
+      );
+      await tester.tap(find.byType(WpCheckBox));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(requested, isFalse);
+      final semantics = tester.getSemantics(find.byType(WpCheckBox));
+      expect(semantics, containsSemantics(isChecked: true));
+    });
+
+    testWidgets('indeterminate square is transparent until pressed',
+        (tester) async {
+      await tester.pumpWidget(
+        host(WpCheckBox(value: null, tristate: true, onChanged: (_) {})),
+      );
+      var painter = painterOf(tester);
+      expect(painter.indeterminateRect!.size, const Size.square(16));
+      expect(painter.indeterminateColor, const Color(0x00000000));
+      expect(painter.glyphRect, isNull);
+      final gesture = await tester
+          .startGesture(tester.getCenter(find.byKey(WpCheckBox.boxKey)));
+      await tester.pump();
+      painter = painterOf(tester);
+      expect(painter.indeterminateColor, accent);
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 400));
+    });
+
+    testWidgets('disabled uses PhoneBaseLow', (tester) async {
+      await tester.pumpWidget(
+        host(
+          const WpCheckBox(value: true, onChanged: null, label: Text('a')),
+        ),
+      );
+      final painter = painterOf(tester);
+      expect(painter.borderColor, const Color(0x73ffffff));
+      expect(painter.glyphColor, const Color(0x73ffffff));
+      expect(textColor(tester, 'a'), const Color(0x73ffffff));
+    });
+  });
+
+  group('WpRadioButton', () {
+    WpRadioButtonPainter painterOf(WidgetTester tester) =>
+        tester.widget<CustomPaint>(find.byKey(WpRadioButton.boxKey)).painter!
+            as WpRadioButtonPainter;
+
+    testWidgets('layout and selected dot', (tester) async {
+      await tester.pumpWidget(
+        host(
+          WpRadioButton<int>(
+            value: 1,
+            groupValue: 1,
+            onChanged: (_) {},
+            label: const Text('one'),
+          ),
+        ),
+      );
+      final control = tester.getRect(find.byType(WpRadioButton<int>));
+      final ring = tester.getRect(find.byKey(WpRadioButton.boxKey));
+      expect(control.size, const Size(202, 69));
+      expect(ring.topLeft - control.topLeft, const Offset(0, 19));
+      expect(ring.size, const Size.square(31));
+      expect(tester.getRect(find.text('one')).left - ring.right, 10);
+      final painter = painterOf(tester);
+      expect(painter.markRect!.size, const Size.square(15));
+      expect(painter.markRect!.center, painter.ringRect.center);
+      expect(painter.ringColor, const Color(0xffffffff));
+      expect(painter.fillColor, const Color(0x00000000));
+    });
+
+    testWidgets('tap selects; the selected one does not clear', (tester) async {
+      final calls = <int>[];
+      await tester.pumpWidget(
+        host(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              WpRadioButton<int>(
+                value: 1,
+                groupValue: 1,
+                onChanged: calls.add,
+                label: const Text('one'),
+              ),
+              WpRadioButton<int>(
+                value: 2,
+                groupValue: 1,
+                onChanged: calls.add,
+                label: const Text('two'),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.tap(find.text('one'));
+      await tester.tap(find.text('two'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(calls, [2]);
+      final semantics =
+          tester.getSemantics(find.byType(WpRadioButton<int>).first);
+      expect(semantics, containsSemantics(isChecked: true));
+      expect(semantics, containsSemantics(isInMutuallyExclusiveGroup: true));
+    });
+
+    testWidgets('pressed fills the ring with the accent', (tester) async {
+      await tester.pumpWidget(
+        host(
+          WpRadioButton<int>(value: 1, groupValue: 1, onChanged: (_) {}),
+        ),
+      );
+      final gesture = await tester
+          .startGesture(tester.getCenter(find.byKey(WpRadioButton.boxKey)));
+      await tester.pump();
+      expect(painterOf(tester).fillColor, accent);
+      expect(painterOf(tester).markColor, const Color(0xffffffff));
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 400));
+    });
+
+    testWidgets('disabled uses PhoneBaseLow', (tester) async {
+      await tester.pumpWidget(
+        host(
+          const WpRadioButton<int>(value: 1, groupValue: 1, onChanged: null),
+        ),
+      );
+      expect(painterOf(tester).ringColor, const Color(0x73ffffff));
+      expect(painterOf(tester).markColor, const Color(0x73ffffff));
+    });
+  });
+
+  group('WpHyperlinkButton', () {
+    testWidgets('35.83 px SemiLight, no underline, padded 4/5', (tester) async {
+      await tester.pumpWidget(
+        host(WpHyperlinkButton(onPressed: () {}, child: const Text('more'))),
+      );
+      final style = richOf(tester, 'more').text.style!;
+      expect(style.fontSize, closeTo(35.832, 1e-9));
+      expect(style.fontWeight, FontWeight.w300);
+      expect(style.decoration, TextDecoration.none);
+      expect(style.color, const Color(0xffffffff));
+      final control = tester.getRect(find.byType(WpHyperlinkButton));
+      final content = tester.getRect(find.byKey(WpHyperlinkButton.contentKey));
+      expect(content.top - control.top, 4);
+      expect(control.bottom - content.bottom, 5);
+      expect(content.left, control.left);
+    });
+
+    testWidgets('pressed tilts the text and keeps its colour', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        host(
+          WpHyperlinkButton(
+            onPressed: () => taps++,
+            child: const Text('more'),
+          ),
+        ),
+      );
+      final gesture = await tester.startGesture(
+        tester.getTopLeft(find.text('more')) + const Offset(3, 3),
+      );
+      await tester.pump();
+      expect(textColor(tester, 'more'), const Color(0xffffffff));
+      expect(
+        tiltOf(tester, find.byType(WpHyperlinkButton)),
+        isNot(Matrix4.identity()),
+      );
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(taps, 1);
+      final semantics = tester.getSemantics(find.byType(WpHyperlinkButton));
+      expect(semantics, containsSemantics(isLink: true));
+    });
+
+    testWidgets('disabled is PhoneDisabledColor (#66)', (tester) async {
+      await tester.pumpWidget(
+        host(const WpHyperlinkButton(onPressed: null, child: Text('more'))),
+      );
+      expect(textColor(tester, 'more'), const Color(0x66ffffff));
+    });
+  });
+}
