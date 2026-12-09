@@ -1,4 +1,4 @@
-## Unreleased
+## 2.7.2
 
 * `WpTileGrid` edit-mode taps match WP8.1 (new emulator trials, three
   each): a tap on another tile lifts it; a tap on the lifted tile, on empty
