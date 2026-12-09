@@ -330,20 +330,44 @@ abstract final class WpLiveTileMotion {
         '(not a tracked pack)',
   );
 
-  /// How long leaving edit mode takes, the same motion as entry run back,
-  /// also eased out ([editLiftCurve], starting fast). Fitted from 12 exits
-  /// (start-screen-interactions-02 `tap_lifted_tile`, `tap_empty_start`,
-  /// `tap_outside_grid` and `back_in_edit`, r01-r03 each): Calendar's left
-  /// edge, from its receded place to rest, was about 0.44, 0.8, 0.96, 1.0
-  /// of the way at frames 60 ms apart from the tap's release; exponent 6
-  /// over 360 ms starting 20 ms after it, rms 0.034 (600 ms: 0.066). Every
-  /// way of leaving fitted the same (350-360 ms).
+  /// How long leaving edit mode takes for the plane's scale and the
+  /// receded tiles' scale, the same motion as entry run back, also eased
+  /// out ([editLiftCurve], starting fast); the receded tiles' opacity and
+  /// the lifted tile's own scale take [editExitFadeDuration]. Fitted from
+  /// 12 exits (start-screen-interactions-02 `tap_lifted_tile`,
+  /// `tap_empty_start`, `tap_outside_grid` and `back_in_edit`, r01-r03
+  /// each): Calendar's left edge, from its receded place to rest, was about
+  /// 0.44, 0.8, 0.96, 1.0 of the way at frames 60 ms apart from the tap's
+  /// release; exponent 6 over 360 ms starting 20 ms after it, rms 0.034
+  /// (600 ms: 0.066). Every way of leaving fitted the same (350-360 ms).
+  /// Confirmed part by part in 9 more exits (`exit_tap_empty`,
+  /// `exit_tap_lifted`, `exit_back`, r01-r03 each): the plane's scale, from
+  /// the lifted tile's centre, rms 0.046; the receded tiles' width, 0.047.
+  /// The exit starts with the input as a change of lifted tile does (both
+  /// fitted 40 ms after the host's event, frame midpoints); the float stops
+  /// at once, a frame or two before the scale moves.
   static const editExitDuration = WpMotionValue<Duration>(
     Duration(milliseconds: 360),
     name: 'edit.exit.duration',
     provenance: WpMotionProvenance.provisional,
     source: 'fitted from start-screen-interactions-02 edit_interactions_taps-* '
         'r01-r03 (not a tracked pack)',
+  );
+
+  /// How long leaving edit mode takes for the receded tiles' opacity and
+  /// the lifted tile's own scale (its scale within the plane), eased out
+  /// ([editLiftCurve]): faster than the plane ([editExitDuration]), so the
+  /// lifted tile dips to about 0.98 of its size midway. Fitted from 9 exits
+  /// (start-screen-interactions-02 `exit_tap_empty`, `exit_tap_lifted`,
+  /// `exit_back`, r01-r03 each): Kid's Corner's blue level and Phone's width
+  /// over its centre's scale, exponent 6 over 220 ms, rms 0.047 (360 ms:
+  /// 0.06; frames carry about +-30 ms of timing jitter).
+  static const editExitFadeDuration = WpMotionValue<Duration>(
+    Duration(milliseconds: 220),
+    name: 'edit.exit.fade.duration',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 '
+        'edit_interactions_exit_* r01-r03 (not a tracked pack)',
   );
 
   /// How long a change of lifted tile takes (a tap on another tile in edit
@@ -535,6 +559,7 @@ abstract final class WpLiveTileMotion {
     editPlacementCurve,
     editLiftDuration,
     editExitDuration,
+    editExitFadeDuration,
     editSelectDuration,
     editLiftedScale,
     editRecededScale,

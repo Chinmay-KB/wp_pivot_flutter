@@ -11,6 +11,15 @@
   of lifted tile takes the new `editSelectDuration` (190 ms), and the
   newly lifted tile pops to about 1.04 and back in 200 ms
   (`editSelectPop`, provisional).
+* `WpTileGrid`'s exit matches WP8.1 part by part (9 new emulator exits:
+  tap on empty space, tap on the lifted tile, Back; three each). The
+  receded tiles' float stops as the exit starts instead of fading out with
+  it; their opacity and the lifted tile's own scale return over the new
+  `WpLiveTileMotion.editExitFadeDuration` (220 ms), faster than the plane
+  and the receded tiles' scale (360 ms), so the lifted tile dips to about
+  0.98 of its size midway, as natively. Fitted to the frames, the 2.7.1
+  exit was off by about 0.58 of the motion (rms); this one by 0.047, about
+  the frames' timing jitter.
 * Fixed: with `scrollable: true`, a tap in the grid's own scroll view
   outside the tiles' plane leaves edit mode too.
 * Changed: `wpStartReflow` pushes by row: when a move pushes, every tile

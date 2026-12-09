@@ -430,6 +430,41 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('leaving edit mode: the float stops at once; opacity and the lifted tile take 220 ms (exit_* r01-r03)', (tester) async {
+      await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 0, 2), _p('c', 2, 0)]));
+      // c's float: its offset from where the plane alone puts it, measured
+      // from a, the lifted tile, which doesn't float.
+      final gap = _rect(tester, 'c').center - _rect(tester, 'a').center;
+      double float(double plane) => (_rect(tester, 'c').center - _rect(tester, 'a').center - gap * plane).distance;
+      controller.enter(const ValueKey('a'));
+      await _settle(tester);
+      final edit = WpLiveTileMotion.editPlaneScale.value;
+      for (var i = 0; i < 80 && float(edit) < 1; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(float(edit), greaterThan(1));
+      controller.exit();
+      await tester.pump();
+      // Kid's Corner was back on its unfloated place, width and opacity
+      // unchanged, a frame or two before the scale moved.
+      expect(float(edit), lessThan(0.01));
+      await tester.pump(const Duration(milliseconds: 60));
+      final plane = 1 - WpLiveTileMotion.editPlaneScale.value;
+      final slow = 1 - eased(60, 360), fast = 1 - eased(60, 220);
+      // Opacity (Kid's Corner's blue level) and the lifted tile's own scale
+      // ease out over 220 ms; the plane over 360 ms, so Phone, 210 px in edit
+      // mode and at rest, was about 206 px midway.
+      expect(_opacityOf(tester, 'c'), closeTo(1 - fast * (1 - WpLiveTileMotion.editRecededOpacity.value), 0.005));
+      expect(_rect(tester, 'a').width, closeTo(210 * (1 - slow * plane) / (1 - fast * plane), 0.2));
+      expect(_rect(tester, 'a').width, lessThan(207.5));
+      expect(float(1 - slow * plane), lessThan(0.01), reason: 'no float while leaving');
+      await tester.pump(const Duration(milliseconds: 170));
+      expect(_opacityOf(tester, 'c'), closeTo(1, 0.003));
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(_rect(tester, 'a').width, closeTo(210, 0.01));
+      expect(_opacityOf(tester, 'c'), 1);
+    });
+
     testWidgets('a tile is hit where it is drawn, not where its slot is', (tester) async {
       await tester.pumpWidget(scoped([_p('a', 0, 0), _p('b', 0, 2)], reduceMotion: true));
       controller.enter(const ValueKey('a'));
