@@ -1,4 +1,4 @@
-## Unreleased
+## 2.10.0
 
 * `WpCheckBox` and `WpRadioButton` now follow the WP8.1 Silverlight
   templates, the same check box `WpMultiselectList` lays out against, so the
