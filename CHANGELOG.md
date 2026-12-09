@@ -1,4 +1,4 @@
-## Unreleased
+## 2.8.0
 
 * Fixed: `WpContextMenu` now looks like the WP8.1 app list's hold menu,
   measured on the emulator (nine trials). In the dark theme it is a white,
