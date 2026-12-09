@@ -55,8 +55,9 @@ abstract final class WpAlphabetGridMotion {
   /// and other in-out or ease-in curves fit almost as well).
   static const openDuration = Duration(milliseconds: 115);
 
-  /// Delay between successive rows starting to open. Fit: 16 ms (the best
-  /// fit for every curve family tried; 0.5 ms grid).
+  /// Delay between successive rows starting to open. Fit: 16 ms, the value
+  /// in every one of the twelve best fits on a 2 ms grid (six curve
+  /// families), and the best for cubic in-out on a 0.5 ms grid.
   static const openStagger = Duration(milliseconds: 16);
 
   /// Provisional: Silverlight `CubicEase` EaseInOut (best of the families
@@ -67,7 +68,8 @@ abstract final class WpAlphabetGridMotion {
   /// Per-row close time. Fit: 105 ms (provisional, as [openDuration]).
   static const closeDuration = Duration(milliseconds: 105);
 
-  /// Delay between successive rows starting to close. Fit: 18 ms.
+  /// Delay between successive rows starting to close. Fit: 18 ms, found the
+  /// same way as [openStagger].
   static const closeStagger = Duration(milliseconds: 18);
 
   /// Provisional, as [openCurve].
