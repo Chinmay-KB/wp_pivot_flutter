@@ -144,6 +144,7 @@ class _AppSurface extends StatefulWidget {
 
 class _AppSurfaceState extends State<_AppSurface> {
   bool _alphabetOpen = false;
+  bool _alphabetMounted = false;
 
   @override
   Widget build(BuildContext context) {
@@ -154,7 +155,10 @@ class _AppSurfaceState extends State<_AppSurface> {
         );
     Widget header(String letter) => WpAppListHeader(
           letter: letter,
-          onTap: () => setState(() => _alphabetOpen = true),
+          onTap: () => setState(() {
+            _alphabetOpen = true;
+            _alphabetMounted = true;
+          }),
         );
     return ColoredBox(
       color: Colors.black,
@@ -175,18 +179,19 @@ class _AppSurfaceState extends State<_AppSurface> {
               header('d'),
             ],
           ),
-          if (_alphabetOpen)
-            ColoredBox(
-              color: Colors.black,
-              child: WpAlphabetGrid(
-                letters: List<String>.generate(
-                  26,
-                  (index) => String.fromCharCode(97 + index),
-                ),
-                enabledLetters: const <String>{'a', 'b', 'c'},
-                onSelected: (_) => setState(() => _alphabetOpen = false),
-                onCancel: () => setState(() => _alphabetOpen = false),
+          if (_alphabetMounted)
+            WpAlphabetGrid(
+              animated: true,
+              open: _alphabetOpen,
+              rowBackdropColor: const Color(0xAA000000),
+              onClosed: () => setState(() => _alphabetMounted = false),
+              letters: List<String>.generate(
+                26,
+                (index) => String.fromCharCode(97 + index),
               ),
+              enabledLetters: const <String>{'a', 'b', 'c'},
+              onSelected: (_) => setState(() => _alphabetOpen = false),
+              onCancel: () => setState(() => _alphabetOpen = false),
             ),
         ],
       ),

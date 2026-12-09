@@ -25,6 +25,17 @@
 
 ## 2.7.2
 
+* `WpAlphabetGrid` can animate like WP8.1: with the new `animated: true`,
+  rows swivel in top to bottom when it opens and keep turning out when
+  `open` becomes false, then `onClosed` fires so the app can remove it.
+  Each row turns about its centre line as one plane, 16 ms after the row
+  above on open (115 ms per row) and 18 ms on close (105 ms per row), fitted
+  to WP8.1 emulator frames (three open, three Back, three select trials);
+  the durations and the cubic in-out curve are provisional. The new
+  `rowBackdropColor` puts a band behind each row that turns with it; the
+  app list uses `WpAlphabetGridGeometry.rowBackdropColor` (black at 0xAA).
+  `WpAlphabetGrid` is now a `StatefulWidget`; without `animated` it
+  behaves as before.
 * `WpTileGrid` edit-mode taps match WP8.1 (new emulator trials, three
   each): a tap on another tile lifts it; a tap on the lifted tile, on empty
   Start space, or outside the grid (the page's margins, below the last
