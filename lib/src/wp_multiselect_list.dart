@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'silverlight_easing.dart';
+import 'wp_buttons.dart'
+    show WpButtonGeometry, WpButtonPalette, WpCheckBoxSquare;
 import 'wp_phone_theme.dart';
 
 // Sources:
@@ -16,8 +18,8 @@ import 'wp_phone_theme.dart';
 //   capture confirms them.
 // - SDK: the WP8.1 Silverlight `CheckBox` template (v8.1/Design/
 //   System.Windows.xaml) that `MultiselectItem` puts in its `SelectBox`, and
-//   its brushes (ThemeResources.xaml). This is the Silverlight check box the
-//   Toolkit lays out against, not WpCheckBox (the Windows Runtime one).
+//   its brushes (ThemeResources.xaml): WpCheckBox's own square
+//   ([WpCheckBoxSquare]), which follows the same template.
 
 /// Geometry of [WpMultiselectList] items, in 480-unit pixels.
 @visibleForTesting
@@ -47,12 +49,8 @@ abstract final class WpMultiselectGeometry {
   static const checkLeft = 24.0;
   static const checkTop = 0.0;
 
-  /// SDK `CheckBackground`: 32 x 32, `PhoneBorderThickness` (3).
-  static const checkSize = 32.0;
-  static const checkBorder = 3.0;
-
-  /// SDK `CheckMark`: a Fill-stretched path, 23 x 21, centred.
-  static const markSize = Size(23, 21);
+  /// SDK `CheckBackground`: 32 x 32 ([WpButtonGeometry.boxSize]).
+  static const checkSize = WpButtonGeometry.boxSize;
 }
 
 /// Motion of [WpMultiselectList] items.
@@ -463,12 +461,8 @@ class _WpMultiselectItemState extends State<_WpMultiselectItem>
   Widget build(BuildContext context) {
     final theme = WpPhoneTheme.of(context);
     final accent = widget.accentColor ?? theme.accentColor;
-    final light = theme.backgroundColor.computeLuminance() > 0.5;
-    // SDK PhoneRadioCheckBoxBorderBrush / CheckBrush (PhoneForegroundBrush),
-    // PhoneDisabledBrush when disabled.
-    final foreground = widget.enabled
-        ? (light ? const Color(0xde000000) : const Color(0xffffffff))
-        : (light ? const Color(0x4d000000) : const Color(0x66ffffff));
+    // The SDK CheckBox brushes, as WpCheckBox resolves them.
+    final palette = WpButtonPalette.of(context).withAccent(accent);
     final opened = _state == _ItemState.opened;
     final direction = Directionality.of(context);
     final rtl = direction == TextDirection.rtl;
@@ -605,14 +599,12 @@ class _WpMultiselectItemState extends State<_WpMultiselectItem>
                           onTapUp: (_) => setState(() => _pressed = false),
                           onTapCancel: () => setState(() => _pressed = false),
                           onTap: () => widget.onSelected(!widget.selected),
-                          child: CustomPaint(
-                            key: WpMultiselectList.checkKey(widget.index),
-                            painter: WpMultiselectCheckPainter(
-                              checked: widget.selected,
-                              pressed: _pressed,
-                              foreground: foreground,
-                              accent: accent,
-                            ),
+                          child: WpCheckBoxSquare(
+                            paintKey: WpMultiselectList.checkKey(widget.index),
+                            value: widget.selected,
+                            enabled: widget.enabled,
+                            pressed: _pressed,
+                            palette: palette,
                           ),
                         ),
                       ),
@@ -695,95 +687,4 @@ class _RenderShift extends RenderProxyBox {
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
     transform.multiply(Matrix4.translationValues(_dx, 0, 0));
   }
-}
-
-/// Paints the SDK Silverlight `CheckBox` square: `CheckBackground` (a
-/// 3-pixel border in the foreground colour, transparent, accent while
-/// pressed) and `CheckMark`.
-@visibleForTesting
-class WpMultiselectCheckPainter extends CustomPainter {
-  WpMultiselectCheckPainter({
-    required this.checked,
-    required this.pressed,
-    required this.foreground,
-    required this.accent,
-  });
-
-  final bool checked;
-  final bool pressed;
-  final Color foreground;
-  final Color accent;
-
-  /// SDK `CheckMark` path data, before the Fill stretch.
-  static const _mark = <Offset>[
-    Offset(0, 123),
-    Offset(39, 93),
-    Offset(124, 164),
-    Offset(256, 18),
-    Offset(295, 49),
-    Offset(124, 240),
-  ];
-
-  /// `PhoneRadioCheckBoxPressedBrush` while pressed, else transparent.
-  Color get fillColor => pressed ? accent : const Color(0x00000000);
-
-  /// `PhoneRadioCheckBoxBorderBrush`.
-  Color get borderColor => foreground;
-
-  /// `PhoneRadioCheckBoxCheckBrush`; `PhoneButtonBasePressedForegroundBrush`
-  /// (white) while pressed.
-  Color get markColor => pressed ? const Color(0xffffffff) : foreground;
-
-  Rect get markRect => Rect.fromCenter(
-        center: const Offset(
-          WpMultiselectGeometry.checkSize / 2,
-          WpMultiselectGeometry.checkSize / 2,
-        ),
-        width: WpMultiselectGeometry.markSize.width,
-        height: WpMultiselectGeometry.markSize.height,
-      );
-
-  static const _box = Rect.fromLTWH(
-    0,
-    0,
-    WpMultiselectGeometry.checkSize,
-    WpMultiselectGeometry.checkSize,
-  );
-
-  /// The centre line of the 3-pixel border stroke.
-  Rect get borderStrokeRect =>
-      _box.deflate(WpMultiselectGeometry.checkBorder / 2);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(_box, Paint()..color = fillColor);
-    canvas.drawRect(
-      borderStrokeRect,
-      Paint()
-        ..color = borderColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = WpMultiselectGeometry.checkBorder,
-    );
-    if (!checked) return;
-    // Stretch="Fill": the path's bounds (0..295 x 18..240) fill markRect.
-    final r = markRect;
-    const minY = 18.0, w = 295.0, h = 240.0 - 18.0;
-    final path = Path();
-    for (var i = 0; i < _mark.length; i++) {
-      final p = Offset(
-        r.left + _mark[i].dx / w * r.width,
-        r.top + (_mark[i].dy - minY) / h * r.height,
-      );
-      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
-    }
-    path.close();
-    canvas.drawPath(path, Paint()..color = markColor);
-  }
-
-  @override
-  bool shouldRepaint(covariant WpMultiselectCheckPainter oldDelegate) =>
-      oldDelegate.checked != checked ||
-      oldDelegate.pressed != pressed ||
-      oldDelegate.foreground != foreground ||
-      oldDelegate.accent != accent;
 }

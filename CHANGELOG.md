@@ -1,5 +1,15 @@
 ## Unreleased
 
+* `WpCheckBox` and `WpRadioButton` now follow the WP8.1 Silverlight
+  templates, the same check box `WpMultiselectList` lays out against, so the
+  two share one size: a 32 px box or ring (was 31), a 23 × 21 check mark,
+  16 px indeterminate square and radio dot, a 12,20 overhang, the label 12 px
+  from the box at 22.667 px, no minimum width, and the Silverlight
+  `PhoneDisabledBrush` (#66FFFFFF dark, #4D000000 light) when disabled. The
+  indeterminate square now shows in the foreground colour. The radio ring
+  and its label are centred on the row; the check box stays at the top.
+  `WpMultiselectList` paints its check boxes with `WpCheckBox`'s painter,
+  so their colours follow the theme's foreground.
 * `WpButton`, `WpToggleButton`, `WpCheckBox`, `WpRadioButton` and
   `WpHyperlinkButton` now expose a semantics tap action while enabled, so a
   screen reader can press them, not only focus them. `WpMessageBox` no
@@ -74,12 +84,13 @@
   accent colour, and Button, CheckBox, RadioButton and HyperlinkButton tilt
   with `WpTiltEffect` (the template's `PointerDownThemeAnimation`; the tilt's
   values are the Toolkit's). As in the template, ToggleButton has no pressed
-  state, and HyperlinkButton has no underline or pressed colour. Disabled
-  controls use `PhoneBaseLowColor`; a checked, disabled ToggleButton is
-  drawn at 0.4 opacity. SDK view pixels are multiplied by 1.2, the WVGA
-  scale, and rounded as XAML layout rounding does: a Button is at least
-  131 x 69 px, and the CheckBox square and RadioButton ring are 31 px.
-  Provisional until a capture of a WinRT control confirms the scale. Dark
+  state, and HyperlinkButton has no underline or pressed colour. A disabled
+  Button or ToggleButton uses `PhoneBaseLowColor`; a checked, disabled
+  ToggleButton is drawn at 0.4 opacity. SDK view pixels are multiplied by
+  1.2, the WVGA scale, and rounded as XAML layout rounding does: a Button is
+  at least 131 x 69 px. Provisional until a capture of a WinRT control
+  confirms the scale. CheckBox and RadioButton follow the Silverlight
+  templates instead (see the entry above). Dark
   and light themes, keyboard (Enter, Space), semantics and reduced motion.
 
 * New: `showWpMessageBox` and `WpMessageBox`, the Windows Phone 8.1
