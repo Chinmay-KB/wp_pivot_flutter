@@ -1,3 +1,4 @@
+import 'dart:async' show Timer;
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show kTouchSlop;
@@ -111,13 +112,37 @@ class WpTilePlacement {
 ///   into its placement.
 ///
 /// Keyed tiles keep their state through edit mode and moves, so live tiles
-/// keep animating (S5). Other tiles move only when the caller applies the
-/// drop, which matches `live_reorder_phone_to_people_r01`-`r03`: there the
-/// displaced tile started moving within one frame after release. Those
-/// trials held over the target for only about 75 ms, so whether a longer
-/// hover makes room before release is unobserved, and it isn't implemented.
-/// Neither is the drag's auto-scroll at the edges, which no capture shows
-/// yet (#127).
+/// keep animating (S5).
+///
+/// **Making room during a drag.** While a dragged tile hovers, the other
+/// tiles move, before release, to the layout `wpStartReflow` gives for
+/// moving it to the cell a drop would choose (WP8.1 emulator trials,
+/// `start-screen-interactions-02`):
+/// - a tile hovers once the finger stays within `editMakeRoomHoverSlop` (10
+///   reference px) of one point for `editMakeRoomHoverDelay` (150 ms); while
+///   it stays there, each move shows its new target at once. Held still over
+///   a tile (`dwell_reorder_phone_to_people_r01`-`r04`), the other tile
+///   started 122-174 ms after the finger stopped; dragged at about 150 px/s
+///   nothing moved, and at about 55 px/s (`slow_drag_across_tiles_r01`)
+///   tiles moved as the target changed, the finger still moving. The speed
+///   threshold between those two (about 67 px/s here) is chosen, not
+///   fitted;
+/// - the tiles move over `editMakeRoomDuration` (360 ms, fitted from the four
+///   dwell trials) and move back when the target returns to the tile's own
+///   cell, or when the drag ends without the caller applying the drop. A
+///   caller that applies the drop finds them already in place. A quick drop
+///   (`live_reorder_phone_to_people_r01`-`r03`, about 75 ms over the target)
+///   makes no room first: the others move after release, as natively;
+/// - only when every placement is keyed and has a Start tile size.
+///
+/// Not reproduced, though seen in those trials: Start scrolled by about a
+/// row while the tile hovered three rows down (`dwell_visit_row3_r01`,
+/// `slow_drag_across_tiles_r01` from frame 70); the dragged tile is drawn
+/// at about 0.85 opacity (`dwell_reorder_phone_to_people_r01` frame 26: Phone
+/// 53,86,216 over black against 62,101,255 at rest, and People shows
+/// through it); and natively the lifted tile drags without a new hold. Nor
+/// is the drag's auto-scroll at the edges, which no capture shows yet
+/// (#127).
 class WpTileGrid extends StatefulWidget {
   const WpTileGrid({
     super.key,
@@ -256,6 +281,16 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
   Offset _dragOrigin = Offset.zero;
   Offset _dragOffset = Offset.zero;
   double _pitch = 0; // One cell plus one gutter, in logical pixels.
+  double _scale = 1; // Logical pixels per reference pixel.
+
+  // Make room: while a dragged tile hovers, the other keyed tiles show the
+  // layout its target cell would give ([_preview], by key, for tiles away
+  // from their placement), computed from widget.placements.
+  final Map<LocalKey, _CellRect> _preview = {};
+  ({int row, int column})? _previewTarget;
+  Timer? _hoverTimer;
+  Offset _hoverAnchor = Offset.zero;
+  bool _hovering = false;
 
   bool get _reduceMotion =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -335,6 +370,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
         if (placement.key != null) placement.key!: _CellRect.of(placement),
     };
     final keys = <LocalKey>{};
+    final dragging = _armed && _edit?.dragging != null;
     for (final placement in widget.placements) {
       final key = placement.key;
       if (key == null) continue;
@@ -342,7 +378,12 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
       final target = _CellRect.of(placement);
       final motion = _motions[key];
       final before = old[key];
-      final from = motion?.current ?? before;
+      // While a drag is still previewing, an unchanged tile keeps its
+      // preview; it is recomputed below.
+      if (dragging && before == target && _preview.containsKey(key)) {
+        continue;
+      }
+      final from = motion?.current ?? _preview[key] ?? before;
       if (from == null || (motion == null && from == target)) continue;
       if (motion != null && motion.to == target) continue;
       // A resize keeps the top-left cell and changes the span.
@@ -362,6 +403,12 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     }
     for (final key in _motions.keys.toList()) {
       if (!keys.contains(key)) _motions.remove(key)!.controller.dispose();
+    }
+    if (dragging) {
+      _previewTarget = null;
+      if (_hovering) _updatePreview(rebuild: false);
+    } else {
+      _preview.clear();
     }
   }
 
@@ -407,6 +454,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     for (final motion in _motions.values) {
       motion.controller.dispose();
     }
+    _hoverTimer?.cancel();
     _floatTicker?.dispose();
     _lift.dispose();
     _select.dispose();
@@ -453,8 +501,156 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     if (edit.dragging == null) {
       if ((event.position - _dragOrigin).distance <= kTouchSlop) return;
       edit.beginDrag();
+      _restartHover(event.position);
     }
     setState(() => _dragOffset = event.position - _dragOrigin);
+    _hover(event.position);
+  }
+
+  // --- make room ----------------------------------------------------------
+
+  /// Tracks the hover: a move further than editMakeRoomHoverSlop from the
+  /// anchor restarts the wait; while hovering, every move shows its target.
+  void _hover(Offset position) {
+    final slop = WpLiveTileMotion.editMakeRoomHoverSlop.value * _scale;
+    if ((position - _hoverAnchor).distance > slop) {
+      _restartHover(position);
+    } else if (_hovering) {
+      _updatePreview();
+    }
+  }
+
+  void _restartHover(Offset position) {
+    _hoverAnchor = position;
+    _hovering = false;
+    _hoverTimer?.cancel();
+    _hoverTimer = Timer(WpLiveTileMotion.editMakeRoomHoverDelay.value, () {
+      _hoverTimer = null;
+      _hovering = true;
+      _updatePreview();
+    });
+  }
+
+  /// The cell a drop now would move the dragged tile to, clamped into the
+  /// grid (wpStartReflow throws for a move outside it). The same for the
+  /// preview and the drop.
+  ({int row, int column})? _dragTarget(LocalKey key) {
+    final placement = _placementOf(key);
+    if (placement == null || _pitch == 0) return null;
+    final rest = _motions[key]?.current ?? _CellRect.of(placement);
+    // The tile followed the finger on screen; in the scaled grid that is
+    // the offset divided by the grid's scale.
+    final pitch = _pitch * _planeScale;
+    final dropped =
+        rest.translate(_dragOffset.dy / pitch, _dragOffset.dx / pitch);
+    return (
+      row: math.max(0, dropped.row.round()),
+      column: math.min(
+        math.max(0, dropped.column.round()),
+        math.max(0, widget.columns - placement.columnSpan),
+      ),
+    );
+  }
+
+  /// The placements as Start slots, or null when one is unkeyed or not a
+  /// Start tile size: then nothing makes room.
+  List<WpStartSlot>? _slots() {
+    final slots = <WpStartSlot>[];
+    for (final placement in widget.placements) {
+      final key = placement.key;
+      if (key == null) return null;
+      WpTileSize? size;
+      for (final candidate in WpTileSize.values) {
+        if (candidate.rowSpan == placement.rowSpan &&
+            candidate.columnSpan == placement.columnSpan) {
+          size = candidate;
+        }
+      }
+      if (size == null) return null;
+      slots.add(WpStartSlot(
+        key: key,
+        row: placement.row,
+        column: placement.column,
+        size: size,
+      ));
+    }
+    return slots;
+  }
+
+  /// Moves the other tiles to the layout of the current target (from
+  /// widget.placements), or back when the target is the tile's own cell.
+  void _updatePreview({bool rebuild = true}) {
+    final edit = _edit;
+    final key = _pointerTile;
+    if (edit == null || key == null || !_armed || edit.dragging != key) {
+      return;
+    }
+    final target = _dragTarget(key);
+    if (target == null || target == _previewTarget) return;
+    _previewTarget = target;
+    final placement = _placementOf(key)!;
+    final next = <LocalKey, _CellRect>{};
+    final slots = _slots();
+    if (slots != null &&
+        (target.row != placement.row || target.column != placement.column)) {
+      try {
+        final change =
+            WpStartMove(key, row: target.row, column: target.column);
+        for (final slot
+            in wpStartReflow(slots, change, columns: widget.columns)) {
+          final rect = _CellRect(
+            slot.row.toDouble(),
+            slot.column.toDouble(),
+            slot.size.rowSpan.toDouble(),
+            slot.size.columnSpan.toDouble(),
+          );
+          final other = _placementOf(slot.key);
+          if (slot.key != key &&
+              other != null &&
+              rect != _CellRect.of(other)) {
+            next[slot.key] = rect;
+          }
+        }
+      } on ArgumentError {
+        // Placements that aren't a valid Start: no preview.
+      }
+    }
+    _showPreview(next, except: key, rebuild: rebuild);
+  }
+
+  /// Moves every keyed tile but [except] to its rect in [next], or to its
+  /// placement, over editMakeRoomDuration.
+  void _showPreview(
+    Map<LocalKey, _CellRect> next, {
+    LocalKey? except,
+    bool rebuild = true,
+  }) {
+    var changed = false;
+    for (final placement in widget.placements) {
+      final key = placement.key;
+      if (key == null || key == except) continue;
+      final to = next[key] ?? _CellRect.of(placement);
+      final motion = _motions[key];
+      final shown = motion?.current ?? _preview[key] ?? _CellRect.of(placement);
+      if ((motion?.to ?? shown) == to) continue;
+      _moveTo(key, shown, to,
+          duration: WpLiveTileMotion.editMakeRoomDuration.value);
+      changed = true;
+    }
+    _preview
+      ..clear()
+      ..addAll(next);
+    if (changed && rebuild && mounted) setState(() {});
+  }
+
+  /// Ends the hover; tiles that made room go back to their placements (a
+  /// caller that applies the drop retargets them from there).
+  void _endPreview({bool rebuild = true}) {
+    _hoverTimer?.cancel();
+    _hoverTimer = null;
+    _hovering = false;
+    _previewTarget = null;
+    if (_preview.isNotEmpty) _showPreview(const {}, rebuild: rebuild);
   }
 
   void _pointerUp(PointerUpEvent event) {
@@ -477,6 +673,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
   }
 
   void _resetPointer({bool rebuild = true}) {
+    _endPreview(rebuild: rebuild);
     _pointer = null;
     _pointerTile = null;
     _armed = false;
@@ -497,9 +694,9 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
 
   /// Starts the tile's settle from where the drag left it; returns that
   /// position in cells.
-  _CellRect? _settleFromDrag(LocalKey key) {
+  void _settleFromDrag(LocalKey key) {
     final placement = _placementOf(key);
-    if (placement == null || _pitch == 0) return null;
+    if (placement == null || _pitch == 0) return;
     final rest = _motions[key]?.current ?? _CellRect.of(placement);
     // The tile followed the finger on screen; in the scaled grid that is
     // the offset divided by the grid's scale.
@@ -509,25 +706,18 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     _dragOffset = Offset.zero;
     _moveTo(key, dropped, _CellRect.of(placement));
     setState(() {});
-    return dropped;
   }
 
   void _drop(LocalKey key, WpStartEditController edit) {
     final placement = _placementOf(key);
-    final dropped = _settleFromDrag(key);
-    if (placement != null && dropped != null) {
-      final row = dropped.row.round();
-      final column = math.min(
-        math.max(0, dropped.column.round()),
-        math.max(0, widget.columns - placement.columnSpan),
-      );
-      final moved =
-          math.max(0, row) != placement.row || column != placement.column;
-      if (moved) {
-        WpStartEditScope.scopeOf(context)
-            ?.onChange
-            ?.call(WpStartMove(key, row: math.max(0, row), column: column));
-      }
+    final target = _dragTarget(key);
+    _settleFromDrag(key);
+    if (placement != null &&
+        target != null &&
+        (target.row != placement.row || target.column != placement.column)) {
+      WpStartEditScope.scopeOf(context)
+          ?.onChange
+          ?.call(WpStartMove(key, row: target.row, column: target.column));
     }
     edit.endDrag();
   }
@@ -554,6 +744,7 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
         final width = constraints.constrainWidth(requestedWidth);
         final scale = width / referenceGridWidth;
         _pitch = (cell + gutter) * scale;
+        _scale = scale;
         final occupiedRows = widget.placements.fold<int>(
           0,
           (current, placement) => (placement.row + placement.rowSpan) > current
@@ -635,8 +826,9 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
     required bool editing,
   }) {
     final key = placement.key;
-    final rect = (key == null ? null : _motions[key]?.current) ??
-        _CellRect.of(placement);
+    final rect =
+        (key == null ? null : _motions[key]?.current ?? _preview[key]) ??
+            _CellRect.of(placement);
     final cell = widget.referenceCellSize;
     final gutter = widget.referenceGutter;
     final dragged = key != null && key == _pointerTile && _armed;
