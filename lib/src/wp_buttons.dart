@@ -768,13 +768,13 @@ class WpCheckBoxPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant WpCheckBoxPainter old) =>
-      old.value != value ||
-      old.enabled != enabled ||
-      old.pressed != pressed ||
-      old.palette.foreground != palette.foreground ||
-      old.palette.accent != palette.accent ||
-      old.palette.baseLow != palette.baseLow;
+  bool shouldRepaint(covariant WpCheckBoxPainter oldDelegate) =>
+      oldDelegate.value != value ||
+      oldDelegate.enabled != enabled ||
+      oldDelegate.pressed != pressed ||
+      oldDelegate.palette.foreground != palette.foreground ||
+      oldDelegate.palette.accent != palette.accent ||
+      oldDelegate.palette.baseLow != palette.baseLow;
 }
 
 /// The WP8.1 `RadioButton`: a 31 px ring, a 15 px dot when selected.
@@ -927,13 +927,13 @@ class WpRadioButtonPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant WpRadioButtonPainter old) =>
-      old.selected != selected ||
-      old.enabled != enabled ||
-      old.pressed != pressed ||
-      old.palette.foreground != palette.foreground ||
-      old.palette.accent != palette.accent ||
-      old.palette.baseLow != palette.baseLow;
+  bool shouldRepaint(covariant WpRadioButtonPainter oldDelegate) =>
+      oldDelegate.selected != selected ||
+      oldDelegate.enabled != enabled ||
+      oldDelegate.pressed != pressed ||
+      oldDelegate.palette.foreground != palette.foreground ||
+      oldDelegate.palette.accent != palette.accent ||
+      oldDelegate.palette.baseLow != palette.baseLow;
 }
 
 /// The WP8.1 `HyperlinkButton`: borderless 35.8 px SemiLight text.
