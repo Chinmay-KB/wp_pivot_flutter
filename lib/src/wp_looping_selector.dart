@@ -9,7 +9,7 @@ import 'package:flutter/services.dart';
 
 import 'silverlight_easing.dart';
 import 'wp_phone_theme.dart';
-import 'wp_theme_brightness.dart';
+import 'wp_reference_scale.dart';
 
 // Sources, in the order they decide a value:
 // - SDK: the WP8.1 SDK's default templates (generic.xaml `LoopingSelector`,
@@ -251,8 +251,8 @@ typedef WpLoopingSelectorItemBuilder<T> = Widget Function(
 
 /// The colours a [WpLoopingSelector] draws with.
 @immutable
-class WpLoopingSelectorColors {
-  const WpLoopingSelectorColors({
+class _Colors {
+  const _Colors({
     required this.foreground,
     required this.selectedBackground,
     required this.selectedForeground,
@@ -266,11 +266,10 @@ class WpLoopingSelectorColors {
   ///
   /// The theme is read from [WpPhoneThemeData.backgroundColor]: a light
   /// background picks the light values.
-  factory WpLoopingSelectorColors.of(BuildContext context,
-      {Color? accentColor}) {
+  factory _Colors.of(BuildContext context, {Color? accentColor}) {
     final theme = WpPhoneTheme.of(context);
     final light = wpIsLightBackground(theme.backgroundColor);
-    return WpLoopingSelectorColors(
+    return _Colors(
       foreground: light ? const Color(0x40000000) : const Color(0x73ffffff),
       selectedBackground: accentColor ?? theme.accentColor,
       selectedForeground: const Color(0xffffffff),
@@ -281,10 +280,6 @@ class WpLoopingSelectorColors {
   final Color selectedBackground;
   final Color selectedForeground;
 }
-
-/// The 480-unit scale: one reference pixel in logical pixels.
-double _unitOf(BuildContext context) =>
-    MediaQuery.sizeOf(context).width / WpPhoneTheme.of(context).referenceWidth;
 
 /// A Windows Phone looping selector: the wheel of the date and time pickers.
 ///
@@ -329,6 +324,8 @@ class WpLoopingSelector<T extends Object> extends StatefulWidget {
     this.autofocus = false,
   });
 
+  /// The values. A source that is not == to the previous one rebuilds the
+  /// wheel around [value].
   final WpLoopingSelectorDataSource<T> dataSource;
 
   /// The selected value.
@@ -661,7 +658,11 @@ class _WpLoopingSelectorState<T extends Object>
       // TK sets DataSource.SelectedItem asynchronously, "so that
       // animations have a chance to start".
       scheduleMicrotask(() {
-        if (!mounted || widget.onChanged == null) return;
+        // TK's SelectedItem setter ignores an equal value: a wheel nudged
+        // back to where it was reports nothing.
+        if (!mounted || widget.onChanged == null || value == widget.value) {
+          return;
+        }
         _reported = value;
         widget.onChanged!(value);
       });
@@ -733,7 +734,7 @@ class _WpLoopingSelectorState<T extends Object>
 
   void _onPointerMove(PointerMoveEvent event) {
     if (_isDragging) return;
-    final unit = _unitOf(context);
+    final unit = wpReferenceUnit(context);
     final dx = (event.localPosition.dx - _downPosition.dx) / unit;
     if (dx.abs() > WpLoopingSelectorMotion.dragSlop) _allowVertical = false;
   }
@@ -764,7 +765,7 @@ class _WpLoopingSelectorState<T extends Object>
 
   void _onDragUpdate(DragUpdateDetails details) {
     if (!_isDragging) return;
-    final dy = details.delta.dy / _unitOf(context);
+    final dy = details.delta.dy / wpReferenceUnit(context);
     _dragTarget += dy;
     _animatePanel(WpLoopingSelectorMotion.pan, WpLoopingSelectorMotion.panCurve,
         _dragTarget);
@@ -775,7 +776,7 @@ class _WpLoopingSelectorState<T extends Object>
   void _onDragEnd(DragEndDetails details) {
     if (!_isDragging) return;
     _isDragging = false;
-    final velocity = (details.primaryVelocity ?? 0) / _unitOf(context);
+    final velocity = (details.primaryVelocity ?? 0) / wpReferenceUnit(context);
     setState(() {
       if (velocity != 0) {
         _state = _State.flicking;
@@ -810,7 +811,7 @@ class _WpLoopingSelectorState<T extends Object>
 
   /// The item under [local], if any.
   int? _itemAt(Offset local) {
-    final unit = _unitOf(context);
+    final unit = wpReferenceUnit(context);
     final y = local.dy / unit - (_viewportHeight / 2).roundToDouble() - _pan;
     final k = (y / _extent).round();
     if ((y - k * _extent).abs() > _extent / 2) return null;
@@ -895,9 +896,8 @@ class _WpLoopingSelectorState<T extends Object>
 
   @override
   Widget build(BuildContext context) {
-    final unit = _unitOf(context);
-    final colors =
-        WpLoopingSelectorColors.of(context, accentColor: widget.accentColor);
+    final unit = wpReferenceUnit(context);
+    final colors = _Colors.of(context, accentColor: widget.accentColor);
     final current = _valueAt(_selected ?? _closest()) ?? widget.value;
     final next = _valueAt((_selected ?? _closest()) + 1);
     final previous = _valueAt((_selected ?? _closest()) - 1);
@@ -968,8 +968,7 @@ class _WpLoopingSelectorState<T extends Object>
     );
   }
 
-  Widget _buildItems(
-      BuildContext context, double unit, WpLoopingSelectorColors colors) {
+  Widget _buildItems(BuildContext context, double unit, _Colors colors) {
     final centre = (_viewportHeight / 2).roundToDouble();
     final half = _viewportHeight / 2 + _extent;
     final lo = ((-half - _pan) / _extent).floor();
@@ -1015,7 +1014,7 @@ class _Item extends StatelessWidget {
   final double unit;
   final double opacity;
   final bool selected;
-  final WpLoopingSelectorColors colors;
+  final _Colors colors;
   final Widget child;
 
   @override
@@ -1087,7 +1086,7 @@ class WpLoopingSelectorItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final unit = _unitOf(context);
+    final unit = wpReferenceUnit(context);
     final family = WpPhoneTheme.of(context).fontFamily;
     Widget line(String text, double size, double spacing, double margin) {
       const ratio = WpLoopingSelectorGeometry.lineHeight;

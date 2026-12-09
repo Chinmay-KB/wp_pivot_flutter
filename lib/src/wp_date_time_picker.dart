@@ -7,7 +7,7 @@ import 'silverlight_easing.dart';
 import 'wp_application_bar.dart';
 import 'wp_looping_selector.dart';
 import 'wp_phone_theme.dart';
-import 'wp_theme_brightness.dart';
+import 'wp_reference_scale.dart';
 
 // Sources, in the order they decide a value:
 // - SDK: the WP8.1 SDK's default templates (generic.xaml `DatePicker`,
@@ -94,9 +94,6 @@ abstract final class WpPickerFlyoutMotion {
 /// The columns of a [WpDatePicker]'s flyout.
 enum WpDatePart { year, month, day }
 
-/// The columns of a [WpTimePicker]'s flyout.
-enum WpTimePart { hour, minute, period }
-
 /// The colours of the pickers, from the SDK's dark and light themes.
 @immutable
 class _PickerColors {
@@ -129,9 +126,6 @@ class _PickerColors {
   final Color chrome;
   final Color accent;
 }
-
-double _unitOf(BuildContext context) =>
-    MediaQuery.sizeOf(context).width / WpPhoneTheme.of(context).referenceWidth;
 
 /// English month names as WP8.1 shows them in the date wheel (lower case).
 /// Provisional: the case is from memory of the device, not a capture.
@@ -323,7 +317,7 @@ class _PickerFieldState extends State<_PickerField> {
 
   @override
   Widget build(BuildContext context) {
-    final unit = _unitOf(context);
+    final unit = wpReferenceUnit(context);
     final theme = WpPhoneTheme.of(context);
     final colors = _PickerColors.of(context, widget.accentColor);
     final enabled = widget.onPressed != null;
@@ -468,7 +462,7 @@ class _PickerPageState<V extends Object> extends State<_PickerPage<V>> {
 
   @override
   Widget build(BuildContext context) {
-    final unit = _unitOf(context);
+    final unit = wpReferenceUnit(context);
     final theme = WpPhoneTheme.of(context);
     final colors = _PickerColors.of(context, widget.accentColor);
     return Material(
@@ -480,19 +474,23 @@ class _PickerPageState<V extends Object> extends State<_PickerPage<V>> {
           SizedBox(height: WpPickerFlyoutGeometry.contentTop * unit),
           Padding(
             padding: WpPickerFlyoutGeometry.titlePadding * unit,
-            child: Text(
-              widget.title,
-              key: WpDatePicker.titleKey,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.clip,
-              style: TextStyle(
-                fontFamily: theme.fontFamily,
-                fontWeight: FontWeight.w600,
-                fontSize: WpPickerFlyoutGeometry.titleFontSize * unit,
-                height: WpPickerFlyoutGeometry.titleLineHeight /
-                    WpPickerFlyoutGeometry.titleFontSize,
-                color: colors.foreground,
+            // The SDK's BaselineToBaseline line height fixes the box.
+            child: SizedBox(
+              height: WpPickerFlyoutGeometry.titleLineHeight * unit,
+              child: Text(
+                widget.title,
+                key: WpDatePicker.titleKey,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.clip,
+                style: TextStyle(
+                  fontFamily: theme.fontFamily,
+                  fontWeight: FontWeight.w600,
+                  fontSize: WpPickerFlyoutGeometry.titleFontSize * unit,
+                  height: WpPickerFlyoutGeometry.titleLineHeight /
+                      WpPickerFlyoutGeometry.titleFontSize,
+                  color: colors.foreground,
+                ),
               ),
             ),
           ),
@@ -559,14 +557,23 @@ Future<V?> _showPicker<V extends Object>(
     transitionDuration: reduced ? Duration.zero : WpPickerFlyoutMotion.open,
     reverseTransitionDuration:
         reduced ? Duration.zero : WpPickerFlyoutMotion.close,
-    pageBuilder: (context, _, __) => WpPhoneTheme(data: theme, child: page),
+    // The flyout fills the navigator: scale it by its own width.
+    pageBuilder: (context, _, __) => WpPhoneTheme(
+      data: theme,
+      child: LayoutBuilder(
+        builder: (context, constraints) => WpReferenceScale(
+          unit: constraints.maxWidth / theme.referenceWidth,
+          child: page,
+        ),
+      ),
+    ),
     transitionsBuilder: (context, animation, _, child) => AnimatedBuilder(
       animation: animation,
       child: child,
       builder: (context, child) {
         final degrees = wpPickerFlyoutRotation(
             animation.value, animation.status == AnimationStatus.reverse);
-        final unit = _unitOf(context);
+        final unit = MediaQuery.sizeOf(context).width / theme.referenceWidth;
         return Transform(
           alignment: Alignment.center,
           transform: Matrix4.identity()

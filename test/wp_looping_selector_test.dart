@@ -383,7 +383,7 @@ void main() {
       expect(_item(-1), findsNothing);
       await g.up();
       await tester.pumpAndSettle();
-      expect(log, [0]);
+      expect(log, isEmpty); // back on the value it started from
     });
   });
 
@@ -423,6 +423,35 @@ void main() {
       await tester.pump();
       expect(log, [6]);
       expect(_top(tester, 1), 226);
+    });
+
+    testWidgets('a nudge that snaps back reports nothing, and leaves no echo',
+        (tester) async {
+      final log = await _pump(tester);
+      final g = await tester.startGesture(const Offset(74, 300));
+      await g.moveBy(const Offset(0, -13));
+      await tester.pump();
+      await g.moveBy(const Offset(0, -20));
+      await tester.pump(const Duration(milliseconds: 150));
+      await g.up();
+      await tester.pumpAndSettle();
+      expect(log, isEmpty);
+      // The owner moves the wheel away and back: it must follow both times.
+      final state = tester.state<_HostState>(find.byType(_Host));
+      state.select(2);
+      await tester.pumpAndSettle();
+      state.select(5);
+      await tester.pumpAndSettle();
+      final selected = find.byWidgetPredicate((w) =>
+          w is DecoratedBox &&
+          (w.decoration as BoxDecoration).color == _accent);
+      expect(
+          find.descendant(
+              of: find.ancestor(
+                  of: selected, matching: find.byType(Positioned)),
+              matching: find.text('5')),
+          findsOneWidget);
+      expect(tester.getTopLeft(selected).dy, 226 + 6);
     });
 
     testWidgets('a new value off the wheel rebuilds it around the value',

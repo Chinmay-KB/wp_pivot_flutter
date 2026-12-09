@@ -1,5 +1,7 @@
 // WpDatePicker / WpTimePicker: the field's SDK geometry, the flyout's
 // layout and transition, and choosing values with the wheels.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wp_pivot_flutter/src/wp_date_time_picker.dart';
@@ -10,8 +12,9 @@ const _ms = Duration(milliseconds: 1);
 
 Future<void> _pump(WidgetTester tester, Widget child,
     {WpPhoneThemeData theme = const WpPhoneThemeData(),
-    bool reducedMotion = false}) async {
-  tester.view.physicalSize = const Size(480, 800);
+    bool reducedMotion = false,
+    Size size = const Size(480, 800)}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
@@ -194,6 +197,8 @@ void main() {
         final r = tester.getRect(_wheel(i));
         expect(r.width, 148);
         expect(r.left, 18 + 148.0 * i);
+        // Under the title's 25.8 line and its 21 bottom margin.
+        expect(r.top, closeTo(44.4 + 25.8 + 21, 1e-6));
       }
       // Month, day, year (en-US), each collapsed to its accent square.
       expect(find.descendant(of: _wheel(0), matching: find.text('12')),
@@ -206,14 +211,63 @@ void main() {
       expect(find.byIcon(Icons.close), findsOneWidget);
     });
 
-    testWidgets('light theme: #DDDDDD page', (tester) async {
+    testWidgets('scales with the flyout\'s width', (tester) async {
       await _pump(tester, _DateHost(DateTime(2026, 12, 9), []),
-          theme: const WpPhoneThemeData(
-              backgroundColor: Color(0xffffffff),
-              foregroundColor: Color(0xff000000)));
+          size: const Size(600, 1000));
+      await _open(tester);
+      const u = 600 / 480;
+      expect(tester.getTopLeft(find.byKey(WpDatePicker.titleKey)),
+          const Offset(22.8 * u, 44.4 * u));
+      expect(tester.getRect(_wheel(0)).width, closeTo(148 * u, 1e-6));
+      expect(
+          tester.getRect(_wheel(0)).left, closeTo((600 - 444 * u) / 2, 1e-6));
+    });
+
+    testWidgets('light theme: #DDDDDD page, #73000000 header, #40000000 off',
+        (tester) async {
+      const light = WpPhoneThemeData(
+          backgroundColor: Color(0xffffffff),
+          foregroundColor: Color(0xff000000));
+      await _pump(
+          tester,
+          WpDatePicker(
+              header: 'off', value: DateTime(2026, 1, 1), onChanged: null),
+          theme: light);
+      expect(
+          tester.widget<Text>(find.byKey(WpDatePicker.headerKey)).style!.color,
+          const Color(0x73000000));
+      expect(
+          tester.widget<Text>(find.byKey(WpDatePicker.valueKey)).style!.color,
+          const Color(0x40000000));
+      await _pump(tester, _DateHost(DateTime(2026, 12, 9), []), theme: light);
       await _open(tester);
       final page = tester.widget<Material>(find.byKey(WpDatePicker.flyoutKey));
       expect(page.color, const Color(0xffdddddd));
+    });
+
+    testWidgets('the route swings the page about its horizontal axis',
+        (tester) async {
+      await _pump(tester, _DateHost(DateTime(2026, 12, 9), []));
+      Matrix4 matrix() => tester
+          .widget<Transform>(find
+              .ancestor(
+                  of: find.byKey(WpDatePicker.flyoutKey),
+                  matching: find.byType(Transform))
+              .first)
+          .transform;
+      double rad(double d) => d * math.pi / 180;
+      await tester.tap(find.byKey(WpDatePicker.buttonKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      // Half way open: -25 degrees (rotateX puts -sin at row 1, column 2).
+      expect(matrix().entry(1, 1), closeTo(math.cos(rad(-25)), 1e-3));
+      expect(matrix().entry(1, 2), closeTo(-math.sin(rad(-25)), 1e-3));
+      await tester.pump(const Duration(milliseconds: 101));
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final closing = 90 * (math.e - 1) / (math.exp(2) - 1);
+      expect(matrix().entry(1, 2), closeTo(-math.sin(rad(closing)), 1e-3));
     });
 
     test('transition: RotationX -50 -> 0 linear, -> 90 accelerating', () {
@@ -311,6 +365,25 @@ void main() {
       final digits = tester.widget<Text>(
           find.descendant(of: _wheel(0), matching: find.text('23')));
       expect(digits.style!.fontSize, closeTo(51.6, 1e-9));
+      // One line box (1.33 x 51.6, less 6 above and below), 6 inside the
+      // border on every side: the text block ends 6 + 3 + 6 above the slot.
+      final block = find
+          .descendant(
+              of: find
+                  .ancestor(
+                      of: find.descendant(
+                          of: _wheel(0), matching: find.text('23')),
+                      matching: find.byType(Column))
+                  .first,
+              matching: find.byType(SizedBox))
+          .first;
+      expect(tester.getSize(block).height, closeTo(51.6 * 1.33 - 12, 1e-6));
+      final slot = find.descendant(
+          of: _wheel(0), matching: find.byKey(WpLoopingSelector.itemKey(0)));
+      expect(tester.getBottomLeft(block).dy,
+          closeTo(tester.getBottomLeft(slot).dy - 15, 1e-6));
+      expect(tester.getBottomLeft(block).dx - tester.getBottomLeft(slot).dx,
+          closeTo(6 + 3 + 6 + 0.96, 1e-6));
       await _choose(tester, 1, 1); // 50 -> 00 (next multiple of 15, looping)
       await _choose(tester, 0, 1); // 23 -> 0
       await _command(tester, 'done');
