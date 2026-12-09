@@ -10,6 +10,15 @@
   earlier `restore2_office` and Music-drop trials. During the hold nothing
   changes (`wpStartMovePreview` is unchanged). `WpTileGrid` animates the
   move with the drop: it started at release and took about 400 ms.
+* `wpStartReflow`: a medium tile dropped on a medium tile further up its
+  own columns now slides that tile aside, as on WP8.1. It goes two columns
+  left when both of its rows are free there (3 of 3 emulator trials), and
+  otherwise two columns right (one trial, a tile dropped directly above its
+  home). The old rule lifted the tile out of the grid or swapped the two.
+  The preview during the hold shows the slide too. With no free cells
+  beside it, the old swap or lift is unchanged (confirmed again). A small
+  on a small in a full row of smalls still goes up a row, as before
+  (3 of 3).
 
 ## 2.8.3
 
