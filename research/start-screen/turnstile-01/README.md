@@ -51,6 +51,7 @@ Evidence for `WpStartTurnstile` (`lib/src/wp_start_turnstile.dart`).
 | Row step | ≈ 36 ms per 111 px row, lower rows first (0.32 ms/px) | r02 f13 Office vs Music, same column |
 | Column step | ≈ 15 ms per 111 px column, right first (0.14 ms/px) | r03 f12 Office vs OneNote, same row |
 | Cross-checks | Office leads Xbox by 21 ms predicted, 16 measured; bottom-right to top-left spread 217 ms predicted, ≈ 204 measured (IE) | r01 f13; IE onsets (`order.py`) |
+| Cut-off tiles | A tile cut by the screen edge (Photos strip) does not lead the lowest whole row; the stagger reference is the lowest, rightmost fully visible tile. With this, coverage-over-time offsets to the three Calendar trials are −10, +35 and −35 ms (input jitter); the fall time is 200 ms vs native 160–195 ms | r02 f12 (Kid's Corner turning, Photos still flat); coverage fit over r01–r03 |
 | Tapped tile | Leaves last, flat until then, gone ≈ 45–135 ms after the last other tile (`tappedLag` 80 ms, provisional) | All four trials |
 | Duration and easing | Not measurable at 15 fps (an exponent-6 ease-in moves most in the last ≈ 60 ms) | Toolkit values used |
 
