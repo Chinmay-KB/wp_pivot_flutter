@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wp_pivot_flutter/src/live_tile/content.dart';
 import 'package:wp_pivot_flutter/src/live_tile/controller.dart';
 import 'package:wp_pivot_flutter/src/live_tile/live_tile.dart';
+import 'package:wp_pivot_flutter/src/live_tile/motion_constants.dart';
 import 'package:wp_pivot_flutter/src/live_tile/tile_size.dart';
 
 const _tile = Size(210, 210);
@@ -67,7 +68,8 @@ void main() {
 
     final log = <String>[];
     c.advance();
-    for (var ms = 0; ms <= 624; ms += 16) {
+    final slide = WpLiveTileMotion.cycleSlideDuration.value.inMilliseconds;
+    for (var ms = 0; ms < slide - 16; ms += 16) {
       await tester.pump(ms == 0 ? Duration.zero : const Duration(milliseconds: 16));
       final old = tester.getRect(find.byKey(WpLiveTile.faceKey(0)));
       final next = tester.getRect(find.byKey(WpLiveTile.faceKey(1)));

@@ -1,3 +1,20 @@
+## Unreleased
+
+* Fixed: the Cycle (Photos) slide was about twice as slow as WP8.1's. From
+  60 fps captures of 8 slides of the wide tile, the new image is half way up
+  after about 65 ms and in place by about 250 ms; ours took 650 ms with a long
+  tail. `cycleSlideDuration` is now 320 ms and `cycleSlideCurve` a Silverlight
+  CubicEase out (9.9 px rms on a 210 px tile before, 1.5 px now).
+* Changed: the People cell turn is refitted to 118 turns at 60 fps. The curve
+  is the same exponent-4 ease and `peopleTurnDuration` goes from 800 to
+  845 ms: #175's turn already matched the frames (edge-on after about 147 ms,
+  open within a pixel about 415 ms later), its tail was a little short, and
+  the error on the cell's edges falls from 0.61 to 0.42 px. It is not
+  faster. Duration and exponent can't be told apart in the data (exponent 3.5
+  with 745 ms fits as well). No overshoot in either motion. Both stay
+  provisional: the captures are the emulator's, and the Lumia is the timing
+  authority. See `research/live-tiles/people-wide-and-transitions.md`.
+
 ## 2.9.0
 
 * `wpStartReflow`: after a drop, rows close up as on WP8.1. Wherever every

@@ -1,7 +1,7 @@
 # People wide layout, People cell turn and Cycle slide (WP8.1 emulator)
 
 Evidence for the People placeholder and photo-placement changes (section 1)
-and the People turn and Cycle slide curves (sections 2 and 3). Frames are not in git: lossless 480x800 PNGs with a host
+and the People turn and Cycle slide curves (sections 2 and 3 from 16 fps frames; sections 5 and 6 from 60 fps video, which supersede them). Frames are not in git: lossless 480x800 PNGs with a host
 timestamp per grab, from the Glance XDE bridge, in
 `artifacts/start-screen-interactions-02/runs/capture/` of the working repo:
 `live_tiles_people_wide_rest-01`, `live_tiles_people_wide_flips-01`,
@@ -13,7 +13,10 @@ timestamp per grab, from the Glance XDE bridge, in
   grab shows the screen somewhere in its window, so each time is +-30 ms. The
   plan's evidence rules say this rate qualifies behaviour and geometry, not
   timing. Every constant stays `provisional`.
-- **`ddagrab` was not usable** (NOTES.md), so no 60 fps capture exists.
+- **`ddagrab` was not usable** for the first captures (NOTES.md), so sections
+  2 and 3 are 16 fps. It was usable later (the screensaver had been blocking
+  it, very likely): sections 5 and 6 use 60 fps captures and replace their
+  constants.
 - **People with only 2-3 contacts was not captured** (the fixture can only
   add all nine or none).
 
@@ -49,7 +52,7 @@ timestamp per grab, from the Glance XDE bridge, in
 - **Unknown:** how the native tint and photo cells are chosen (the package
   uses the seed); the 2x2 positions; the tints on a dark theme.
 
-## 2. People cell turn (87 single-cell turns, wide tile)
+## 2. People cell turn (87 single-cell turns, wide tile; 16 fps, superseded by section 5)
 
 Method (`fits/fit_transitions.py ... flip`): for each of the 18 cells, the
 number of non-black pixels down the cell's centre column is its visible
@@ -91,7 +94,7 @@ free phase per turn, which is what gives sub-frame resolution at 16 fps.
   `flipDuration`, `flipOutCurve`, `flipInCurve`; the native flip tile is not
   measured here. 2x2 cell turns were not separated out.
 
-## 3. Cycle slide (14 slides, wide Photos tile)
+## 3. Cycle slide (14 slides, wide Photos tile; 16 fps, superseded by section 6)
 
 Method (`fits/fit_transitions.py ... cycle`): for each frame near a slide,
 the position `s` of the seam (the new image's top edge below the tile top) is
@@ -165,10 +168,121 @@ hold. The slide then builds the face for real and finds them in the image
 cache. Content that does not go through `ImageCache` (a network image with
 its own cache, a `FutureBuilder`) gets no help.
 
+## 5. People cell turn at 60 fps (118 turns, wide tile)
+
+Capture: `live_tiles_people_wide_60fps-01`, `ddagrab` of the XDE display,
+lossless, 240x400 (half scale: phone px = 2 x capture px), 17 ms median
+between frames (99.9 % of the intervals in the motion under 21 ms); the
+capture pane's notes are `runs/analysis/live_tiles_60fps-01/NOTES.md`. The
+emulator renders these animations at 60 fps, and every rendered frame is
+captured. 129 single-cell turns; 118 remain after dropping turns that overlap
+another turn in an adjacent cell (possibly one 2x2 turn) or that contain a
+second turn.
+
+Method (`fits/fit_60fps.py people` and `people-height`): per frame, the cell's
+upper and lower edge from the row brightness (sub-pixel), and its height.
+Fits use `wpfidelity track` (vsync clock: one phase per turn and a tick
+assignment per frame; the model is the package's, one curve through 180
+degrees, the face changing at edge-on). **A strict 60 Hz tick per frame is not
+enough.** The emulator sometimes shows a frame one tick ahead of its
+timestamp (for a stretch of frames), which at the cell's closing speed of
+about 10 phone px per frame is a 5 px miss: with strict ticks the slides below
+fit at 4-5 px, with the tool's tick assignment at about 1 px.
+
+- **Landmarks** (63 clean turns, medians and 10-90 % spread, ms, relative to
+  edge-on, from the heights and independent of any curve): 90 % height to
+  edge-on 106 (88-111); then open 10 % after 16 (8-19), 50 % after 87
+  (78-90), 90 % after 248 (237-265), within 1.4 % after 415 (392-447). Edge-on
+  is 124 ms after the first visible change (119 by the opening line, 130 by
+  the closing line).
+- **Fit on 15 turns, 4 held out** (the tool): ExponentialEase out, exponent
+  3.49, 742 ms, 0.54 phone px rms (0.42-0.54 on the held-out turns). Power
+  and Back ease fit worse (BackEase chooses amplitude 0: no overshoot;
+  0.69 px against 0.54 px).
+- **Frozen shapes on 30 other turns** (phone px rms of the cell's edges, one
+  phase per turn):
+
+  | shape | rms |
+  |---|---|
+  | **#175: exponent 4, 800 ms** | **0.61** |
+  | exponent 3, 670 ms | 0.46 |
+  | exponent 3.5, 745 ms | 0.46 |
+  | **exponent 4, 845 ms** | **0.42** |
+  | exponent 5, 1030 ms | 0.42 |
+
+- **On the cell's visible height, all 118 turns** (`people-height`, one phase
+  per turn and a tick offset of -1, 0 or +1 per frame): #175 1.36 px, exponent
+  4 with 845 ms 1.16 px (held-out third 1.30 and 1.05), exponent 3.5 with 745
+  ms 1.19, exponent 5 with 1030 ms 1.18, exponent 6 with 1225 ms 1.20.
+- **A ridge**, as before: exponent and duration trade off, because the tail
+  ends below the pixel grid. The pick is the exponent #175 had with the
+  duration that matches the measured landmarks: exponent 4, 845 ms puts
+  edge-on at 147 ms, 90 % open 245 ms later and within 1.4 % of open 417 ms
+  after edge-on (measured 248 and 415). 745 ms with exponent 3.5 gets 237 and
+  391.
+- **"Too slow"?** The capture pane's first look (edge-on at about 150 ms,
+  still by 450-500 ms) matches #175's curve: the 800 ms was never the visible
+  length. The visible turn ends about 540 ms after the first visible change
+  whichever pair is picked. The fit changes the nominal duration by 45 ms and
+  lowers the error from 0.61 to 0.42 px. It does not make the turn faster.
+- **No overshoot**: the opening height never falls back and BackEase fits
+  amplitude 0.
+
+## 6. Cycle slide at 60 fps (8 slides, wide Photos tile)
+
+Capture: `live_tiles_photos_wide_60fps-01`, same recorder; 8 slides.
+
+Method (`fits/fit_60fps.py slide`): per frame, how far the old image has moved
+up (the seam), found by matching the frame's rows against the last frame
+before the slide (the old image is still while it leaves): each row that
+matches earns a reward and the rest count as the new image, the seam only
+moves up, and the position is refined to a fraction of a row. The old image
+matches to 0-2 grey levels at the right shift and to about 9 at a wrong one.
+Slides 2 and 6, and 3 and 7, trace almost the same values: slides start on
+the same vsync phase, so the time resolution is a tick (17 ms) and the tick
+assignment above matters.
+
+- Seam positions of slide 7, phone px, one frame apart: 23, 53, 79, 102, 121,
+  138, 152, 164, 175, 184, 192, 199, then 204, 206, 208, 210: about 2 px per
+  frame at the end.
+- **Fit** (`wpfidelity track`, vsync clock, three different pairs of slides
+  held out; slide 1 is rejected by the gap rule, one missed refresh of 33 ms
+  inside it). Train rms 0.9-1.1 phone px for every one of these:
+
+  | family | train rms | duration | notes |
+  |---|---|---|---|
+  | PowerEase out | 0.95-1.04 | 316-349 ms | power 2.99-3.37 |
+  | **CubicEase out** | 0.97-1.05 | 317 ms | the integer power |
+  | ExponentialEase out | 1.01 | 221 ms | exponent 2.0 |
+  | cubic-bezier | 0.93-1.00 | 271-286 ms | unstable parameters |
+  | BackEase out | 0.97-1.05 | 317 ms | amplitude 0: no overshoot |
+
+  The landmarks barely move between splits and families: **10 % at 11 ms, 50 %
+  at 64-65, 90 % at 168-173, 10-90 % span 157-162 ms**. Held-out rms (phone
+  px): 2.2 and 1.2; 1.4 and 2.3; 1.9 and 0.7.
+- **Before and after**, all 8 slides, frozen shape, one phase per slide, the
+  same machinery: **#175 (exponent 6, 650 ms) 9.89 phone px rms; cubic out,
+  320 ms 1.53 px**. The capture pane's quick look (half way at about 100 ms,
+  done by about 320 ms) fits: half way at 65 ms from the fit's clock start,
+  which sits a frame or two before the first visible movement.
+- Not met: the tool's own acceptance (rms 1 and max 2.5 capture px on every
+  held-out slide) is missed on some splits (held-out max 2.5-2.7 capture
+  px), and one split warns that the tick period implied by the timestamps
+  (15.8 ms) disagrees with 16.7 ms. The shape is stable, the error is the
+  emulator's tick staleness, and the constants stay provisional.
+- **Why #175 was so slow** (a reading, not shown): at 16 fps the first 250
+  ms of the slide are three or four frames, and a long-tailed exponential
+  fits those with a long duration; at 60 fps the motion is cubic-like and
+  done in about 250 ms.
+- Overshoot: BackEase chooses amplitude 0, and the seam never moves back.
+
 ## What would turn these into `measured`
 
-Three repeats with r03 held out at 40 fps or better with the interval
-distribution reported (the Lumia, or a working `ddagrab`), run through
-`wpfidelity track`. The scripts in `fits/` read the capture folders (give the
-`runs/capture` path and a scratch output directory) and write nothing into
-the repository.
+The 60 fps captures qualify timing by the plan's frame-rate rule, but the plan
+names the Lumia as the timing authority (the emulator's rendering is not
+device timing), and `measured` needs a tracked reference pack under
+`research/packs/` (`wpfidelity capture`), with three repeats, r03 held out and
+gate 2 (the native calibration page) passed. None of that exists for live
+tiles, so every constant stays `provisional`. The scripts in `fits/` read the
+capture folders (give the `runs` path and a scratch directory) and write
+nothing into the repository. `fit_60fps.py` needs numpy and ffmpeg.
