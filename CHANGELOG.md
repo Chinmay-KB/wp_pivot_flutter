@@ -27,6 +27,22 @@
   Provisional until a capture of a WinRT control confirms the scale. Dark
   and light themes, keyboard (Enter, Space), semantics and reduced motion.
 
+* New: `showWpMessageBox` and `WpMessageBox`, the Windows Phone 8.1
+  message box (`ContentDialog`). A full-width panel at the top of the
+  screen, in the chrome colour (#1F1F1F dark, #DDDDDD light), holds a
+  semibold title, the content, and up to two buttons sharing the width,
+  primary on the left; the buttons are `WpButton`s. Its geometry is the SDK
+  template's, scaled from 8.1 view pixels to 480 (×1.2) and rounded to whole
+  pixels as the button family is. The page behind is covered at once by its own
+  background colour at 60%. The panel swivels in as the Toolkit's
+  `CustomMessageBox` does: hidden for 200 ms, then it turns flat over
+  150 ms. A button, back or Escape closes it with a 250 ms swivel out and
+  returns a `WpMessageBoxResult`. A tap on the dimmed page does nothing,
+  as on the phone. The motion is the Toolkit's; no WP8.1 dialog has been
+  captured yet. See `research/components/message-box/`.
+* New: `WpSwivelTransition` plays the Toolkit's six swivel storyboards
+  (`WpSwivelMode`: forward, backward and full-screen, in and out) on any
+  widget.
 * Fixed: the Cycle (Photos) slide was about twice as slow as WP8.1's. From
   60 fps captures of 8 slides of the wide tile, the new image is half way up
   after about 65 ms and in place by about 250 ms; ours took 650 ms with a long
