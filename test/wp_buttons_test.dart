@@ -72,22 +72,26 @@ void main() {
       expect(WpButtonGeometry.minWidth, wpViewPx(109));
       expect(WpButtonGeometry.minHeight, wpViewPx(57.5));
       expect(WpButtonGeometry.fontSize, wpViewPxExact(18.14));
-      expect(WpButtonGeometry.largeOverhang, wpViewPx(16));
-      expect(WpButtonGeometry.boxSize, wpViewPx(25.5));
-      expect(
-        WpButtonGeometry.glyphSize,
-        Size(wpViewPx(18.5), wpViewPx(17)),
-      );
-      expect(WpButtonGeometry.indeterminateSize, wpViewPx(13));
-      expect(WpButtonGeometry.radioMarkSize, wpViewPx(12.5));
-      expect(WpButtonGeometry.labelGap, wpViewPx(8));
-      expect(WpButtonGeometry.checkMinWidth, wpViewPx(168));
       expect(
         WpButtonGeometry.hyperlinkPadding,
         EdgeInsets.fromLTRB(0, wpViewPx(3), 0, wpViewPx(4)),
       );
       expect(WpButtonGeometry.hyperlinkFontSize, wpViewPxExact(29.86));
       expect(WpButtonGeometry.checkedDisabledOpacity, .4);
+    });
+
+    test('CheckBox and RadioButton: the Silverlight template, unscaled', () {
+      expect(
+        WpButtonGeometry.largeOverhang,
+        const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+      );
+      expect(WpButtonGeometry.boxSize, 32);
+      expect(WpButtonGeometry.glyphSize, const Size(23, 21));
+      expect(WpButtonGeometry.indeterminateSize, 16);
+      expect(WpButtonGeometry.radioMarkSize, 16);
+      expect(WpButtonGeometry.labelGap, 12);
+      expect(WpButtonGeometry.checkLabelTop, 1);
+      expect(WpButtonGeometry.checkFontSize, 22.667);
     });
   });
 
@@ -366,7 +370,7 @@ void main() {
         tester.widget<CustomPaint>(find.byKey(WpCheckBox.boxKey)).painter!
             as WpCheckBoxPainter;
 
-    testWidgets('layout: 19 px overhang, 31 px box, 10 px gap, 202 min',
+    testWidgets('layout: 12,20 overhang, 32 px box, label at 12,1',
         (tester) async {
       await tester.pumpWidget(
         host(
@@ -380,22 +384,43 @@ void main() {
       final control = tester.getRect(find.byType(WpCheckBox));
       final box = tester.getRect(find.byKey(WpCheckBox.boxKey));
       final label = tester.getRect(find.text('Wi-Fi'));
-      expect(control.width, 202);
-      // 19 + max(31 box, 28.95 text line) + 19.
-      expect(control.height, 69);
-      expect(box.topLeft - control.topLeft, const Offset(0, 19));
-      expect(box.size, const Size.square(31));
-      expect(label.left - box.right, 10);
-      expect(label.top, box.top);
+      // 20 + max(32 box, 1 + 30.15 text line) + 20.
+      expect(control.height, 72);
+      expect(box.topLeft - control.topLeft, const Offset(12, 20));
+      expect(box.size, const Size.square(32));
+      expect(label.left - box.right, 12);
+      expect(label.top - box.top, 1);
+      // No minimum width: the root Grid is left-aligned, 12 px past the label.
+      expect(control.right - label.right, 12);
       final painter = painterOf(tester);
-      expect(painter.glyphRect!.size, const Size(22, 20));
+      expect(painter.glyphRect!.size, const Size(23, 21));
+      expect(
+          painter.borderStrokeRect, const Rect.fromLTRB(1.5, 1.5, 30.5, 30.5));
       expect(painter.glyphRect!.center, painter.boxRect.center);
       expect(painter.borderColor, const Color(0xffffffff));
       expect(painter.fillColor, const Color(0x00000000));
       expect(painter.glyphColor, const Color(0xffffffff));
       final style = richOf(tester, 'Wi-Fi').text.style!;
-      expect(style.fontSize, closeTo(21.768, 1e-9));
+      expect(style.fontSize, 22.667);
       expect(style.fontWeight, FontWeight.w400);
+    });
+
+    testWidgets('a taller label leaves the box at the top', (tester) async {
+      await tester.pumpWidget(
+        host(
+          WpCheckBox(
+            value: true,
+            onChanged: (_) {},
+            label: const Text('one\ntwo'),
+          ),
+        ),
+      );
+      final control = tester.getRect(find.byType(WpCheckBox));
+      final box = tester.getRect(find.byKey(WpCheckBox.boxKey));
+      final label = tester.getRect(find.text('one\ntwo'));
+      expect(box.top - control.top, 20);
+      expect(label.top - box.top, 1);
+      expect(control.bottom - label.bottom, 20);
     });
 
     testWidgets('right-to-left puts the box on the right', (tester) async {
@@ -417,10 +442,10 @@ void main() {
 
     test('glyph path is the SDK path stretched to its box', () {
       final path =
-          WpCheckBoxPainter.glyphPath(const Rect.fromLTWH(0, 0, 22, 20));
-      expect(path.getBounds(), const Rect.fromLTWH(0, 0, 22, 20));
+          WpCheckBoxPainter.glyphPath(const Rect.fromLTWH(0, 0, 23, 21));
+      expect(path.getBounds(), const Rect.fromLTWH(0, 0, 23, 21));
       // L124,240 is the bottom of the check: x 124/295 of the width.
-      expect(path.contains(const Offset(124 / 295 * 22, 19.5)), isTrue);
+      expect(path.contains(const Offset(124 / 295 * 23, 20.5)), isTrue);
       expect(path.contains(const Offset(1, 1)), isFalse);
     });
 
@@ -479,34 +504,54 @@ void main() {
       expect(semantics, containsSemantics(isChecked: true));
     });
 
-    testWidgets('indeterminate square is transparent until pressed',
+    testWidgets('indeterminate: a 16 px foreground square, white pressed',
         (tester) async {
       await tester.pumpWidget(
         host(WpCheckBox(value: null, tristate: true, onChanged: (_) {})),
       );
       var painter = painterOf(tester);
       expect(painter.indeterminateRect!.size, const Size.square(16));
-      expect(painter.indeterminateColor, const Color(0x00000000));
+      expect(painter.indeterminateRect!.center, painter.boxRect.center);
+      expect(painter.indeterminateColor, const Color(0xffffffff));
       expect(painter.glyphRect, isNull);
       final gesture = await tester
           .startGesture(tester.getCenter(find.byKey(WpCheckBox.boxKey)));
       await tester.pump();
       painter = painterOf(tester);
-      expect(painter.indeterminateColor, accent);
+      expect(painter.fillColor, accent);
+      expect(painter.indeterminateColor, const Color(0xffffffff));
       await gesture.up();
       await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpWidget(
+        host(const WpCheckBox(value: null, tristate: true, onChanged: null)),
+      );
+      expect(painterOf(tester).indeterminateColor, const Color(0x66ffffff));
     });
 
-    testWidgets('disabled uses PhoneBaseLow', (tester) async {
+    testWidgets('disabled uses the Silverlight PhoneDisabledBrush',
+        (tester) async {
       await tester.pumpWidget(
         host(
           const WpCheckBox(value: true, onChanged: null, label: Text('a')),
         ),
       );
-      final painter = painterOf(tester);
-      expect(painter.borderColor, const Color(0x73ffffff));
-      expect(painter.glyphColor, const Color(0x73ffffff));
-      expect(textColor(tester, 'a'), const Color(0x73ffffff));
+      var painter = painterOf(tester);
+      expect(painter.borderColor, const Color(0x66ffffff));
+      expect(painter.glyphColor, const Color(0x66ffffff));
+      expect(textColor(tester, 'a'), const Color(0x66ffffff));
+      // Light: #4D000000.
+      await tester.pumpWidget(
+        host(
+          const WpCheckBox(value: true, onChanged: null, label: Text('a')),
+          theme: const WpPhoneThemeData(
+            backgroundColor: Color(0xffffffff),
+            foregroundColor: Color(0xff000000),
+          ),
+        ),
+      );
+      painter = painterOf(tester);
+      expect(painter.borderColor, const Color(0x4d000000));
+      expect(textColor(tester, 'a'), const Color(0x4d000000));
     });
   });
 
@@ -528,12 +573,17 @@ void main() {
       );
       final control = tester.getRect(find.byType(WpRadioButton<int>));
       final ring = tester.getRect(find.byKey(WpRadioButton.boxKey));
-      expect(control.size, const Size(202, 69));
-      expect(ring.topLeft - control.topLeft, const Offset(0, 19));
-      expect(ring.size, const Size.square(31));
-      expect(tester.getRect(find.text('one')).left - ring.right, 10);
+      final label = tester.getRect(find.text('one'));
+      expect(control.height, 72);
+      expect(ring.topLeft - control.topLeft, const Offset(12, 20));
+      expect(ring.size, const Size.square(32));
+      expect(label.left - ring.right, 12);
+      // Ring and label are centred on the row.
+      expect(label.center.dy, ring.center.dy);
+      expect(control.right - label.right, 12);
+      expect(richOf(tester, 'one').text.style!.fontSize, 22.667);
       final painter = painterOf(tester);
-      expect(painter.markRect!.size, const Size.square(15));
+      expect(painter.markRect!.size, const Size.square(16));
       expect(painter.markRect!.center, painter.ringRect.center);
       expect(painter.ringColor, const Color(0xffffffff));
       expect(painter.fillColor, const Color(0x00000000));
@@ -587,14 +637,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
     });
 
-    testWidgets('disabled uses PhoneBaseLow', (tester) async {
+    testWidgets('disabled uses the Silverlight PhoneDisabledBrush',
+        (tester) async {
       await tester.pumpWidget(
         host(
           const WpRadioButton<int>(value: 1, groupValue: 1, onChanged: null),
         ),
       );
-      expect(painterOf(tester).ringColor, const Color(0x73ffffff));
-      expect(painterOf(tester).markColor, const Color(0x73ffffff));
+      expect(painterOf(tester).ringColor, const Color(0x66ffffff));
+      expect(painterOf(tester).markColor, const Color(0x66ffffff));
     });
   });
 

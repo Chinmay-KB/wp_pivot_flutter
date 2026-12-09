@@ -1,5 +1,15 @@
 ## Unreleased
 
+* `WpCheckBox` and `WpRadioButton` now follow the WP8.1 Silverlight
+  templates, the same check box `WpMultiselectList` lays out against, so the
+  two share one size: a 32 px box or ring (was 31), a 23 × 21 check mark,
+  16 px indeterminate square and radio dot, a 12,20 overhang, the label 12 px
+  from the box at 22.667 px, no minimum width, and the Silverlight
+  `PhoneDisabledBrush` (#66FFFFFF dark, #4D000000 light) when disabled. The
+  indeterminate square now shows in the foreground colour. The radio ring
+  and its label are centred on the row; the check box stays at the top.
+  `WpMultiselectList` paints its check boxes with `WpCheckBox`'s painter,
+  so their colours follow the theme's foreground.
 * `WpButton`, `WpToggleButton`, `WpCheckBox`, `WpRadioButton` and
   `WpHyperlinkButton` now expose a semantics tap action while enabled, so a
   screen reader can press them, not only focus them. `WpMessageBox` no

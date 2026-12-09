@@ -17,10 +17,17 @@ import 'wp_view_pixels.dart';
 // other controls and the current fixtures use, differ: a 12 px overhang on
 // every side, 10,5,10,6 padding and no minimum size for Button, underlined
 // HyperlinkButton text that turns accent when pressed, and #66 disabled
-// colours. These widgets follow the WinRT templates.
+// colours. Button, ToggleButton and HyperlinkButton follow the WinRT
+// templates.
+//
+// CheckBox and RadioButton follow the Silverlight templates instead
+// (`Microsoft SDKs\Windows Phone\v8.1\Design\System.Windows.xaml` and
+// `ThemeResources.xaml`, Dark and Light). Their values are already in
+// 480-wide pixels, so no scale is involved, and they are the check box the
+// Toolkit's MultiselectList lays out against, which paints its check boxes
+// with [WpCheckBoxPainter].
 
 /// SDK geometry for the WP8.1 button family, in 480-wide pixels.
-@visibleForTesting
 abstract final class WpButtonGeometry {
   /// `PhoneBorderThickness` 2.5 and `PhoneStrokeThickness` 2.5.
   static const borderThickness = 3.0;
@@ -44,26 +51,32 @@ abstract final class WpButtonGeometry {
   /// ToggleButton `CheckedDisabled`: `EnabledBackground` Opacity 0.4.
   static const checkedDisabledOpacity = 0.4;
 
-  /// `PhoneTouchTargetLargeOverhang` 0,16 (CheckBox, RadioButton).
-  static const largeOverhang = 19.0;
+  /// Silverlight `PhoneTouchTargetLargeOverhang` 12,20 (CheckBox,
+  /// RadioButton): the template's inner Grid margin.
+  static const largeOverhang =
+      EdgeInsets.symmetric(horizontal: 12, vertical: 20);
 
-  /// CheckBox `CheckBackground` and RadioButton `CheckBackground`: 25.5.
-  static const boxSize = 31.0;
+  /// Silverlight CheckBox `CheckBackground` Border and RadioButton
+  /// `CheckBackground` Ellipse: 32 x 32, in a 32-wide first column.
+  static const boxSize = 32.0;
 
-  /// CheckBox `CheckGlyph`: a Fill-stretched path, 18.5 x 17.
-  static const glyphSize = Size(22, 20);
+  /// Silverlight CheckBox `CheckMark`: a Fill-stretched path, 23 x 21.
+  static const glyphSize = Size(23, 21);
 
-  /// CheckBox `NormalRectangle` (indeterminate): 13 x 13.
+  /// Silverlight CheckBox `IndeterminateMark` Rectangle: 16 x 16.
   static const indeterminateSize = 16.0;
 
-  /// RadioButton `CheckMark` ellipse: 12.5.
-  static const radioMarkSize = 15.0;
+  /// Silverlight RadioButton `CheckMark` Ellipse: 16 x 16.
+  static const radioMarkSize = 16.0;
 
-  /// `CheckBoxAndRadioButtonTextPaddingThickness` 8,0,0,0.
-  static const labelGap = 10.0;
+  /// Silverlight `ContentContainer` margin: CheckBox 12,1,0,0, RadioButton
+  /// 12,0,0,0.
+  static const labelGap = 12.0;
+  static const checkLabelTop = 1.0;
 
-  /// `CheckBoxAndRadioButtonMinWidthSize` 168 (201.6 px).
-  static const checkMinWidth = 202.0;
+  /// Silverlight `PhoneRadioButtonCheckBoxBase` FontSize:
+  /// `PhoneFontSizeMedium` 22.667 (CheckBox, RadioButton).
+  static const checkFontSize = 22.667;
 
   /// HyperlinkButton Padding 0,3,0,4.
   static const hyperlinkPadding = EdgeInsets.fromLTRB(0, 4, 0, 5);
@@ -83,7 +96,6 @@ abstract final class WpButtonGeometry {
 }
 
 /// Theme brushes of the button family, resolved from [WpPhoneTheme].
-@visibleForTesting
 @immutable
 class WpButtonPalette {
   const WpButtonPalette({
@@ -92,6 +104,7 @@ class WpButtonPalette {
     required this.accent,
     required this.baseLow,
     required this.disabled,
+    required this.checkDisabled,
     required this.textOverAccent,
   });
 
@@ -109,6 +122,8 @@ class WpButtonPalette {
       baseLow: theme.foregroundColor.withAlpha(light ? 0x40 : 0x73),
       // PhoneDisabledColor: #66FFFFFF dark, #66000000 light.
       disabled: theme.foregroundColor.withAlpha(0x66),
+      // Silverlight PhoneDisabledColor: #66FFFFFF dark, #4D000000 light.
+      checkDisabled: theme.foregroundColor.withAlpha(light ? 0x4d : 0x66),
       // PhoneTextOverAccentColor: #FFFFFFFF in both.
       textOverAccent: const Color(0xffffffff),
     );
@@ -123,14 +138,30 @@ class WpButtonPalette {
   /// `PhoneAccentBrush` / `SystemColorControlAccentColor`.
   final Color accent;
 
-  /// `PhoneBaseLowColor`: `ButtonDisabled*` and `CheckBoxDisabled*` brushes.
+  /// `PhoneBaseLowColor`: the `ButtonDisabled*` brushes.
   final Color baseLow;
 
   /// `PhoneDisabledColor`: `HyperlinkDisabledThemeBrush`.
   final Color disabled;
 
-  /// `PhoneTextOverAccentColor`: `ButtonPressedForegroundThemeBrush`.
+  /// Silverlight `PhoneDisabledBrush`: the disabled CheckBox and
+  /// RadioButton border, mark and label.
+  final Color checkDisabled;
+
+  /// `PhoneTextOverAccentColor`: `ButtonPressedForegroundThemeBrush`, and
+  /// the Silverlight `PhoneButtonBasePressedForegroundBrush` (white).
   final Color textOverAccent;
+
+  /// This palette with [accent] in place of the theme's.
+  WpButtonPalette withAccent(Color accent) => WpButtonPalette(
+        foreground: foreground,
+        background: background,
+        accent: accent,
+        baseLow: baseLow,
+        disabled: disabled,
+        checkDisabled: checkDisabled,
+        textOverAccent: textOverAccent,
+      );
 }
 
 TextStyle _textStyle(
@@ -524,64 +555,66 @@ class WpToggleButton extends StatelessWidget {
   }
 }
 
-/// Layout shared by CheckBox and RadioButton: Grid (min width) > Grid
-/// (large overhang, the tilt target) > [box column | label].
+/// Layout shared by CheckBox and RadioButton, from the Silverlight
+/// templates: Grid > Grid (margin `PhoneTouchTargetLargeOverhang`, the tilt
+/// target) > [32-wide box column | label].
+///
+/// CheckBox: the box column is top-aligned and the label sits 1 px down
+/// (`VerticalAlignment="Top"`, margin 12,1,0,0). RadioButton: the ring and
+/// the label are centred on the row (`VerticalAlignment="Center"`, margin
+/// 12,0,0,0).
 class _CheckFrame extends StatelessWidget {
   const _CheckFrame({
     required this.enabled,
     required this.tiltEnabled,
     required this.box,
     required this.label,
+    required this.centered,
   });
 
   final bool enabled;
   final bool tiltEnabled;
   final Widget box;
   final Widget? label;
+  final bool centered;
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints:
-          const BoxConstraints(minWidth: WpButtonGeometry.checkMinWidth),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-            vertical: WpButtonGeometry.largeOverhang),
-        child: WpTiltEffect(
-          enabled: enabled && tiltEnabled,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              box,
-              if (label != null)
-                Flexible(
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      start: WpButtonGeometry.labelGap,
-                    ),
-                    child: label,
+    return Padding(
+      padding: WpButtonGeometry.largeOverhang,
+      child: WpTiltEffect(
+        enabled: enabled && tiltEnabled,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment:
+              centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+          children: <Widget>[
+            box,
+            if (label != null)
+              Flexible(
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: WpButtonGeometry.labelGap,
+                    top: centered ? 0 : WpButtonGeometry.checkLabelTop,
                   ),
+                  child: label,
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// The WP8.1 `CheckBox`: a 31 px square with a check glyph and a label.
+/// The WP8.1 `CheckBox`: a 32 px square with a check mark and a label, from
+/// the Silverlight template.
 ///
 /// [value] is the source of truth. With [tristate], null is indeterminate
-/// and a tap cycles false → true → null → false, as XAML's `IsThreeState`
-/// does. Pressed, the square fills with the accent colour and the control
-/// tilts inside its 19 px overhang ([tiltEnabled]).
-///
-/// As in the SDK template, the indeterminate square is painted with
-/// `CheckBoxBackgroundThemeBrush`, which is transparent, so it only shows
-/// while pressed (accent). That is what the template says; it is
-/// provisional until a capture shows it.
+/// (a 16 px square in the foreground colour) and a tap cycles
+/// false → true → null → false, as XAML's `IsThreeState` does. Pressed, the
+/// square fills with the accent colour, the mark turns white, and the
+/// control tilts inside its 12,20 overhang ([tiltEnabled]).
 class WpCheckBox extends StatelessWidget {
   const WpCheckBox({
     super.key,
@@ -642,6 +675,7 @@ class WpCheckBox extends StatelessWidget {
           palette: palette,
         );
         return _CheckFrame(
+          centered: false,
           enabled: enabled,
           tiltEnabled: tiltEnabled,
           box: CustomPaint(
@@ -655,9 +689,9 @@ class WpCheckBox extends StatelessWidget {
                   context,
                   _textStyle(
                     context,
-                    size: WpButtonGeometry.fontSize,
+                    size: WpButtonGeometry.checkFontSize,
                     weight: FontWeight.w400,
-                    color: enabled ? palette.foreground : palette.baseLow,
+                    color: enabled ? palette.foreground : palette.checkDisabled,
                   ),
                   label!,
                 ),
@@ -667,9 +701,10 @@ class WpCheckBox extends StatelessWidget {
   }
 }
 
-/// Paints the CheckBox square: `CheckBackground`, `NormalRectangle` and
-/// `CheckGlyph`. The getters are what [paint] draws.
-@visibleForTesting
+/// Paints the Silverlight CheckBox square: `CheckBackground`,
+/// `IndeterminateMark` and `CheckMark`. The getters are what [paint] draws.
+///
+/// Shared by [WpCheckBox] and the MultiselectList's check boxes.
 class WpCheckBoxPainter extends CustomPainter {
   WpCheckBoxPainter({
     required this.value,
@@ -683,24 +718,25 @@ class WpCheckBoxPainter extends CustomPainter {
   final bool pressed;
   final WpButtonPalette palette;
 
-  /// `CheckBackground` border brush.
-  Color get borderColor => enabled ? palette.foreground : palette.baseLow;
+  /// `CheckBackground` BorderBrush: `PhoneRadioCheckBoxBorderBrush`,
+  /// `PhoneDisabledBrush` when disabled.
+  Color get borderColor => enabled ? palette.foreground : palette.checkDisabled;
 
-  /// `CheckBackground` background: transparent, accent while pressed.
+  /// `CheckBackground` Background: `PhoneRadioCheckBoxBrush` (transparent),
+  /// `PhoneRadioCheckBoxPressedBrush` (accent) while pressed.
   Color get fillColor =>
       enabled && pressed ? palette.accent : const Color(0x00000000);
 
-  /// `CheckGlyph` fill.
+  /// `CheckMark` and `IndeterminateMark` Fill:
+  /// `PhoneRadioCheckBoxCheckBrush`, `PhoneButtonBasePressedForegroundBrush`
+  /// (white) while pressed, `PhoneDisabledBrush` when disabled.
   Color get glyphColor {
-    if (!enabled) return palette.baseLow;
+    if (!enabled) return palette.checkDisabled;
     return pressed ? palette.textOverAccent : palette.foreground;
   }
 
-  /// `NormalRectangle` fill: `CheckBoxBackgroundThemeBrush` (transparent),
-  /// accent while pressed, `CheckBoxDisabledBackgroundThemeBrush`
-  /// (transparent) when disabled.
-  Color get indeterminateColor =>
-      enabled && pressed ? palette.accent : const Color(0x00000000);
+  /// `IndeterminateMark` Fill: the same brushes as the check mark.
+  Color get indeterminateColor => glyphColor;
 
   Rect get boxRect => const Rect.fromLTWH(
         0,
@@ -708,6 +744,10 @@ class WpCheckBoxPainter extends CustomPainter {
         WpButtonGeometry.boxSize,
         WpButtonGeometry.boxSize,
       );
+
+  /// The centre line of the 3 px `CheckBackground` border stroke.
+  Rect get borderStrokeRect =>
+      boxRect.deflate(WpButtonGeometry.borderThickness / 2);
 
   /// The check glyph's box, or null when unchecked or indeterminate.
   Rect? get glyphRect => value == true
@@ -752,15 +792,13 @@ class WpCheckBoxPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const t = WpButtonGeometry.borderThickness;
-    final box = boxRect;
-    canvas.drawRect(box, Paint()..color = fillColor);
+    canvas.drawRect(boxRect, Paint()..color = fillColor);
     canvas.drawRect(
-      box.deflate(t / 2),
+      borderStrokeRect,
       Paint()
         ..color = borderColor
         ..style = PaintingStyle.stroke
-        ..strokeWidth = t,
+        ..strokeWidth = WpButtonGeometry.borderThickness,
     );
     final indeterminate = indeterminateRect;
     if (indeterminate != null) {
@@ -779,15 +817,17 @@ class WpCheckBoxPainter extends CustomPainter {
       oldDelegate.pressed != pressed ||
       oldDelegate.palette.foreground != palette.foreground ||
       oldDelegate.palette.accent != palette.accent ||
-      oldDelegate.palette.baseLow != palette.baseLow;
+      oldDelegate.palette.checkDisabled != palette.checkDisabled ||
+      oldDelegate.palette.textOverAccent != palette.textOverAccent;
 }
 
-/// The WP8.1 `RadioButton`: a 31 px ring, a 15 px dot when selected.
+/// The WP8.1 `RadioButton`: a 32 px ring, a 16 px dot when selected, from
+/// the Silverlight template.
 ///
 /// The button is selected when [value] equals [groupValue]; a tap calls
 /// [onChanged] with [value]. Like XAML, tapping the selected button does not
-/// clear it. Pressed, the ring fills with the accent colour and the control
-/// tilts inside its 19 px overhang ([tiltEnabled]).
+/// clear it. Pressed, the ring fills with the accent colour, the dot turns
+/// white, and the control tilts inside its 12,20 overhang ([tiltEnabled]).
 class WpRadioButton<T> extends StatelessWidget {
   const WpRadioButton({
     super.key,
@@ -839,6 +879,7 @@ class WpRadioButton<T> extends StatelessWidget {
       builder: (context, pressed) {
         final palette = WpButtonPalette.of(context);
         return _CheckFrame(
+          centered: true,
           enabled: enabled,
           tiltEnabled: tiltEnabled,
           box: CustomPaint(
@@ -857,9 +898,9 @@ class WpRadioButton<T> extends StatelessWidget {
                   context,
                   _textStyle(
                     context,
-                    size: WpButtonGeometry.fontSize,
+                    size: WpButtonGeometry.checkFontSize,
                     weight: FontWeight.w400,
-                    color: enabled ? palette.foreground : palette.baseLow,
+                    color: enabled ? palette.foreground : palette.checkDisabled,
                   ),
                   label!,
                 ),
@@ -869,7 +910,8 @@ class WpRadioButton<T> extends StatelessWidget {
   }
 }
 
-/// Paints the RadioButton `CheckBackground` and `CheckMark` ellipses.
+/// Paints the Silverlight RadioButton `CheckBackground` and `CheckMark`
+/// ellipses.
 @visibleForTesting
 class WpRadioButtonPainter extends CustomPainter {
   WpRadioButtonPainter({
@@ -884,17 +926,19 @@ class WpRadioButtonPainter extends CustomPainter {
   final bool pressed;
   final WpButtonPalette palette;
 
-  /// `CheckBackground` stroke (`PhoneRadioCheckBoxBorderBrush`).
-  Color get ringColor => enabled ? palette.foreground : palette.baseLow;
+  /// `CheckBackground` Stroke: `PhoneRadioCheckBoxBorderBrush`,
+  /// `PhoneDisabledBrush` when disabled. `PhoneStrokeThickness` 3.
+  Color get ringColor => enabled ? palette.foreground : palette.checkDisabled;
 
   /// `CheckBackground` fill: `PhoneRadioCheckBoxBrush` (transparent),
   /// accent while pressed.
   Color get fillColor =>
       enabled && pressed ? palette.accent : const Color(0x00000000);
 
-  /// `CheckMark` fill.
+  /// `CheckMark` Fill: `PhoneRadioCheckBoxCheckBrush`, white while pressed,
+  /// `PhoneDisabledBrush` when disabled.
   Color get markColor {
-    if (!enabled) return palette.baseLow;
+    if (!enabled) return palette.checkDisabled;
     return pressed ? palette.textOverAccent : palette.foreground;
   }
 
@@ -938,7 +982,8 @@ class WpRadioButtonPainter extends CustomPainter {
       oldDelegate.pressed != pressed ||
       oldDelegate.palette.foreground != palette.foreground ||
       oldDelegate.palette.accent != palette.accent ||
-      oldDelegate.palette.baseLow != palette.baseLow;
+      oldDelegate.palette.checkDisabled != palette.checkDisabled ||
+      oldDelegate.palette.textOverAccent != palette.textOverAccent;
 }
 
 /// The WP8.1 `HyperlinkButton`: borderless 35.8 px SemiLight text.

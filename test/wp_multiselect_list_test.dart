@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wp_pivot_flutter/src/silverlight_easing.dart';
+import 'package:wp_pivot_flutter/src/wp_buttons.dart';
 import 'package:wp_pivot_flutter/src/wp_multiselect_list.dart';
 import 'package:wp_pivot_flutter/src/wp_phone_theme.dart';
 
@@ -242,28 +243,30 @@ void main() {
     final c = WpMultiselectController<String>(selectionEnabled: true);
     addTearDown(c.dispose);
     await tester.pumpWidget(_host(c));
-    WpMultiselectCheckPainter painter() => tester
+    WpCheckBoxPainter painter() => tester
         .widget<CustomPaint>(find.byKey(WpMultiselectList.checkKey(0)))
-        .painter! as WpMultiselectCheckPainter;
+        .painter! as WpCheckBoxPainter;
     expect(painter().borderColor, const Color(0xffffffff));
     expect(painter().fillColor, const Color(0x00000000));
-    expect(painter().checked, isFalse);
+    expect(painter().value, isFalse);
     final g = await tester.startGesture(
         tester.getCenter(find.byKey(WpMultiselectList.checkKey(0))));
     await tester.pump(const Duration(milliseconds: 200));
     expect(painter().fillColor, _accent);
-    expect(painter().markColor, const Color(0xffffffff));
+    expect(painter().glyphColor, const Color(0xffffffff));
     await g.up();
     await tester.pump();
-    expect(painter().checked, isTrue);
-    expect(painter().markRect.size, const Size(23, 21));
+    expect(painter().value, isTrue);
+    expect(painter().glyphRect!.size, const Size(23, 21));
     expect(
         painter().borderStrokeRect, const Rect.fromLTRB(1.5, 1.5, 30.5, 30.5));
 
+    // Light: the SDK Light PhoneForegroundColor, #DE000000, from the theme
+    // (the brushes WpCheckBox uses).
     await tester.pumpWidget(_host(c,
         theme: const WpPhoneThemeData(
             backgroundColor: Color(0xffffffff),
-            foregroundColor: Color(0xff000000))));
+            foregroundColor: Color(0xde000000))));
     expect(painter().borderColor, const Color(0xde000000));
   });
 
@@ -340,9 +343,9 @@ void main() {
     expect(c.selected, {'a'});
     final painter = tester
         .widget<CustomPaint>(find.byKey(WpMultiselectList.checkKey(0)))
-        .painter! as WpMultiselectCheckPainter;
+        .painter! as WpCheckBoxPainter;
     expect(painter.borderColor, const Color(0x66ffffff));
-    expect(painter.markColor, const Color(0x66ffffff));
+    expect(painter.glyphColor, const Color(0x66ffffff));
   });
 
   testWidgets('keyboard: Space is the item tap, or toggles when selecting',
