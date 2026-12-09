@@ -1,3 +1,15 @@
+## Unreleased
+
+* Fixed: People tile layout at wide size. The tile's photos filled the first
+  cells in reading order, so with fewer photos than cells (nine contacts in
+  fifteen cells) the whole bottom row was empty; WP8.1 scatters them among
+  the placeholders. Empty cells were also all the flat accent, so a row of
+  them read as one solid block; WP8.1 draws them in the accent and two
+  lighter tints of it, mixed (25 % and 50 % towards white). Both measured on
+  the emulator's wide tile (six by three cells of 72x70 px). Which cell gets
+  which photo or tint is still the package's seeded choice. Placeholders on a
+  tile that shows the Start background stay clear.
+
 ## 2.7.2
 
 * `WpTileGrid` edit-mode taps match WP8.1 (new emulator trials, three

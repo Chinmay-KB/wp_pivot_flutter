@@ -18,13 +18,16 @@ import 'tile_size.dart';
 /// - one cell changes at a time, by a rotation about its horizontal axis,
 ///   with black showing behind it mid-turn: implemented, with the flip's
 ///   provisional duration, curves and perspective;
-/// - empty cells show an accent-tinted placeholder: drawn in the accent
-///   colour (the tint is unknown);
+/// - empty cells show placeholders in the accent and two lighter tints of it
+///   (25 % and 50 % towards white), mixed (measured on the wide tile);
+///   which cell gets which tint is assumed. On a tile that shows the Start
+///   background they leave the image clear;
 /// - the layout itself changes between turns: **not modelled**. The layout
 ///   is fixed by [WpPeopleTileContent.seed].
 ///
 /// Assumptions, nothing measured: where the 2×2 cell sits, the wide mosaic
-/// (six columns of 1×1 cells), the order cells turn in, which photo a cell
+/// (measured six columns by three rows of 72×70 px cells, 1×1 and 2×2
+/// mixed, but not where the 2×2 ones sit), the order cells turn in, which photo a cell
 /// shows, and the small tile (one cell, still).
 ///
 /// The face rule meets the contract: face `i` depends only on the content,
@@ -59,18 +62,20 @@ class PeopleTileTemplate extends LiveTileTemplate {
       (int, int, double)? turn) {
     // Placeholders are accent-tinted; on a tile that shows the Start
     // background they leave the image clear (an assumption).
-    final accent = WpStartBackgroundTileMarker.of(context)
-        ? const Color(0x00000000)
-        : WpPhoneTheme.of(context).accentColor;
+    final onBackground = WpStartBackgroundTileMarker.of(context);
+    final accent = WpPhoneTheme.of(context).accentColor;
     final mosaic = PeopleMosaic.of(content, size);
     return LayoutBuilder(builder: (context, constraints) {
       final cw = constraints.maxWidth / mosaic.columns;
       final ch = constraints.maxHeight / mosaic.rows;
       Widget photo(int cell, int face) {
         final index = mosaic.photoAt(cell, face);
-        return index == null
-            ? ColoredBox(color: accent)
-            : content.photos[index](context);
+        if (index != null) return content.photos[index](context);
+        return ColoredBox(
+          color: onBackground
+              ? const Color(0x00000000)
+              : _tinted(accent, mosaic.placeholderTint(cell, face)),
+        );
       }
 
       return Stack(children: <Widget>[
@@ -88,6 +93,16 @@ class PeopleTileTemplate extends LiveTileTemplate {
       ]);
     });
   }
+
+  /// [accent] lightened towards white by [level] steps of
+  /// [placeholderTintStep]: WP8.1 placeholders are the accent and two
+  /// lighter tints of it (measured 0, 25 and 50 % towards white).
+  static Color _tinted(Color accent, int level) => level == 0
+      ? accent
+      : Color.lerp(accent, const Color(0xffffffff), level * placeholderTintStep)!;
+
+  /// How far each tint level moves the accent towards white.
+  static const double placeholderTintStep = 0.25;
 
   static Widget _turning(Widget from, Widget to, double t) {
     final firstHalf = t < 0.5;
@@ -113,8 +128,9 @@ class PeopleTileTemplate extends LiveTileTemplate {
 /// and which photo each cell shows on each face.
 @immutable
 class PeopleMosaic {
-  const PeopleMosaic._(this.columns, this.rows, this.cells, this.photoCount,
-      this.seed, this.faceCount);
+  PeopleMosaic._(this.columns, this.rows, this.cells, this.photoCount,
+      this.seed, this.faceCount)
+      : _ranks = _shuffled(cells.length, seed);
 
   factory PeopleMosaic.of(WpLiveTileContent content, WpTileSize size) {
     final people = content as WpPeopleTileContent;
@@ -193,9 +209,54 @@ class PeopleMosaic {
     return (seed + cells.length + (b + t - 1) % spares) % photoCount;
   }
 
+  /// Which cell is the n-th to get a photo: a permutation of the cells,
+  /// from the seed. WP8.1 scatters photos among placeholders (seen on the
+  /// wide tile); handing them out in reading order left the whole bottom
+  /// row empty.
+  final List<int> _ranks;
+
+  /// A permutation of `0..n-1` from [seed]: Fisher-Yates over a Park-Miller
+  /// generator, whose products stay below 2^53 (the same on the web).
+  static List<int> _shuffled(int n, int seed) {
+    final order = List<int>.generate(n, (i) => i);
+    var x = seed % 2147483646 + 1;
+    for (var i = n - 1; i > 0; i--) {
+      x = x * 48271 % 2147483647;
+      final j = x % (i + 1);
+      final swap = order[i];
+      order[i] = order[j];
+      order[j] = swap;
+    }
+    return order;
+  }
+
   int? _initial(int cell) {
     if (photoCount >= cells.length) return (seed + cell) % photoCount;
-    final p = (seed + cell) % cells.length;
+    final p = _ranks[cell];
     return p < photoCount ? p : null;
+  }
+
+  /// The tint level of the placeholder in [cell] on [face]: 0 the accent,
+  /// 1 and 2 lighter. WP8.1 draws placeholders in the accent and two tints
+  /// of it, mixed (every wide tile frame has all three); a flat accent
+  /// made a row of them one solid block.
+  ///
+  /// Which cell gets which tint is assumed: a hash of the seed, the cell
+  /// and its state. A cell keeps its tint until it turns, and turns to a
+  /// new one.
+  int placeholderTint(int cell, int face) {
+    final done = face % faceCount;
+    var state = 0;
+    if (done != 0) {
+      final b = _block(done - 1);
+      final length = b == faceCount ~/ 2 - 1 ? faceCount - 2 * b : 2;
+      final t = done - 2 * b;
+      if (_turnOrder[b % cells.length] == cell && t < length) state = b + t;
+    }
+    var x = seed % 2147483646 + 1;
+    for (final v in <int>[cell, state, 0, 0, 0]) {
+      x = (x + v + 1) % 2147483647 * 48271 % 2147483647;
+    }
+    return (x >> 6) % 3;
   }
 }

@@ -1016,12 +1016,12 @@
           210.0
         ],
         "colors": [
-          "ff00ff00",
-          "ff0000ff",
-          "ffffff00",
-          "ff00ffff",
+          "ffff0000",
           "ff3e65ff",
-          "ffff0000"
+          "ff00ffff",
+          "ff00ff00",
+          "ffffff00",
+          "ff0000ff"
         ],
         "color_filters": 0.0
       }
@@ -1061,12 +1061,12 @@
           210.0
         ],
         "colors": [
+          "ff6e8cff",
           "ff3e65ff",
-          "ff0000ff",
-          "ffffff00",
           "ff00ffff",
-          "ff3e65ff",
-          "ffff0000"
+          "ff00ff00",
+          "ffffff00",
+          "ff0000ff"
         ],
         "color_filters": 0.0
       }
@@ -1106,21 +1106,21 @@
           210.0
         ],
         "colors": [
-          "ff00ff00",
-          "ff0000ff",
-          "ffffff00",
+          "ff9fb2ff",
+          "ff3e65ff",
           "ff00ffff",
+          "ff6e8cff",
           "ff3e65ff",
+          "ffffff00",
+          "ff00ff00",
+          "ff9fb2ff",
+          "ff6e8cff",
           "ff3e65ff",
+          "ff6e8cff",
           "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ffff0000"
+          "ff9fb2ff",
+          "ffff0000",
+          "ff0000ff"
         ],
         "color_filters": 0.0
       }
@@ -1160,21 +1160,21 @@
           210.0
         ],
         "colors": [
+          "ff9fb2ff",
           "ff3e65ff",
-          "ff0000ff",
+          "ff6e8cff",
+          "ff6e8cff",
+          "ff3e65ff",
           "ffffff00",
-          "ff00ffff",
+          "ff00ff00",
+          "ff9fb2ff",
+          "ff6e8cff",
           "ff3e65ff",
+          "ff6e8cff",
           "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ffff0000"
+          "ff9fb2ff",
+          "ffff0000",
+          "ff0000ff"
         ],
         "color_filters": 0.0
       }
@@ -1255,10 +1255,10 @@
         ],
         "colors": [
           "ff3e65ff",
+          "ff9fb2ff",
           "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
+          "ff9fb2ff",
+          "ff6e8cff",
           "ff3e65ff"
         ],
         "color_filters": 0.0
@@ -1300,20 +1300,20 @@
         ],
         "colors": [
           "ff3e65ff",
+          "ff9fb2ff",
           "ff3e65ff",
+          "ff9fb2ff",
+          "ff6e8cff",
           "ff3e65ff",
+          "ff9fb2ff",
           "ff3e65ff",
+          "ff9fb2ff",
+          "ff6e8cff",
           "ff3e65ff",
+          "ff6e8cff",
           "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff",
-          "ff3e65ff"
+          "ff9fb2ff",
+          "ff6e8cff"
         ],
         "color_filters": 0.0
       }
