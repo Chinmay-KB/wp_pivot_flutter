@@ -146,14 +146,15 @@ class WpTilePlacement {
 ///   row went from release on, fitting `editPlacementCurve`);
 /// - only when every placement is keyed and has a Start tile size.
 ///
-/// Not reproduced, though seen in those trials: Start scrolled by about a
-/// row while the tile hovered three rows down (`dwell_visit_row3_r01`,
-/// `slow_drag_across_tiles_r01` from frame 70) and while Phone was dragged
-/// up from row 4 (`drop_phone_on_people_up_r01`); held over Phone, Calendar
-/// from row 4 made Phone move up out of the grid's top
-/// (`dwell_calendar_over_phone_r01`-`r03`; see `wpStartReflow` on moving
-/// up). Nor is the drag's auto-scroll at the edges, which no capture shows
-/// yet (#127).
+/// Where the drop lands lower than the target (below a tile the target
+/// straddles, or when a tile moves up out of the grid's top; see
+/// `wpStartReflow` on moving up), the others are drawn that many rows
+/// higher, so the gap stays under the finger: Start looked scrolled by a row
+/// or two in `dwell_visit_row3_r01`, `drop_phone_on_people_up_r01` and
+/// `dwell_calendar_over_phone_r01`-`r03`, and the upward trials
+/// (`edit_interactions_up-visit-*`) fit this with no separate scroll; the
+/// frames can't tell the two apart. Not reproduced: the drag's auto-scroll
+/// at the edges, which no capture shows yet (#127).
 class WpTileGrid extends StatefulWidget {
   const WpTileGrid({
     super.key,
@@ -616,10 +617,16 @@ class _WpTileGridState extends State<WpTileGrid> with TickerProviderStateMixin {
         _overlapsAnother(slots, key, target)) {
       try {
         final change = WpStartMove(key, row: target.row, column: target.column);
-        for (final slot
-            in wpStartReflow(slots, change, columns: widget.columns)) {
+        final result = wpStartReflow(slots, change, columns: widget.columns);
+        // Where the drop lands lower than the target (below a tile it
+        // straddles, or under a tile moved up out of the grid's top), the
+        // others are drawn that many rows higher: the gap stays under the
+        // finger (edit_interactions_up-visit-*).
+        final landed = result.firstWhere((slot) => slot.key == key).row;
+        final offset = target.row - landed;
+        for (final slot in result) {
           final rect = _CellRect(
-            slot.row.toDouble(),
+            (slot.row + offset).toDouble(),
             slot.column.toDouble(),
             slot.size.rowSpan.toDouble(),
             slot.size.columnSpan.toDouble(),

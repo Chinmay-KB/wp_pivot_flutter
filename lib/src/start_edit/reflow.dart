@@ -217,9 +217,11 @@ List<WpStartSlot> wpStartReflow(
     case WpStartResize(:final key, :final size):
       final box = _find(boxes, key);
       if (box.column + size.columnSpan > columns) {
-        throw ArgumentError.value(key, 'change',
+        throw ArgumentError.value(
+            key,
+            'change',
             'resized to ${size.name} at column ${box.column} would cross the '
-            'right edge of $columns columns');
+                'right edge of $columns columns');
       }
       if (size == box.size) return List.of(slots);
       final old = box.rect;
@@ -249,40 +251,77 @@ List<WpStartSlot> wpStartReflow(
       box
         ..row = math.min(row, bottom)
         ..column = column;
-      final target = box.rect;
-      final occupants = [
-        for (final other in boxes)
-          if (other != box && other.rect.overlaps(target)) other,
-      ];
-      if (occupants.isEmpty) {
-        // Onto empty cells: nothing else moves; rows the move emptied go.
-        _collapseRows(boxes, occupied);
-        return [for (final box in boxes) box.slot];
+      var target = box.rect;
+      // Directly above its home, in its columns: the tiles there move down
+      // into the home, then close up within it. Directly below: they move
+      // up into it.
+      if (target.left == old.left && target.width == old.width) {
+        if (target.bottom == old.top &&
+            _shiftBand(boxes, box, target, old.height)) {
+          _closeUp(boxes, [old], anchor: box);
+          return _settled(boxes, occupied);
+        }
+        if (target.top == old.bottom &&
+            _shiftBand(boxes, box, target, -old.height)) {
+          return _settled(boxes, occupied);
+        }
       }
+      var occupants = _occupants(boxes, box);
       if (occupants.length == 1 &&
           occupants.single.size == box.size &&
           occupants.single.rect == target) {
-        if (!_shiftUp(boxes, box, old)) {
-          occupants.single
-            ..row = old.top
-            ..column = old.left;
+        final occupant = occupants.single;
+        if (target.top > old.top && _shiftUp(boxes, box, old)) {
+          return [for (final box in boxes) box.slot];
         }
+        if (target.top < old.top && target.left == old.left) {
+          // Up onto a tile of its size, not directly above: that tile moves
+          // up by the moved tile's height, out of the grid if need be.
+          _liftAway(boxes, box, occupant);
+          return _settled(boxes, occupied);
+        }
+        occupant
+          ..row = old.top
+          ..column = old.left;
+        return [for (final box in boxes) box.slot];
+      }
+      // Over the lower part of a tile that starts above it: the drop lands
+      // below that tile.
+      var landing = box.row;
+      for (final other in occupants) {
+        if (other.row < box.row) {
+          landing = math.max(landing, other.row + other.size.rowSpan);
+        }
+      }
+      if (landing != box.row) {
+        box.row = math.min(landing, bottom);
+        target = box.rect;
+        occupants = _occupants(boxes, box);
+      }
+      if (occupants.isEmpty) {
+        // Onto empty cells: nothing else moves; rows the move emptied go.
+        _collapseRows(boxes, occupied);
         return [for (final box in boxes) box.slot];
       }
       final before = [
         for (final other in boxes) (other, other.row, other.column),
       ];
       _growPush(boxes, box);
-      if (_occupiedRows(boxes).containsAll(occupied)) {
+      _collapseRows(boxes, occupied);
+      if (box.rect != old) {
         return [for (final box in boxes) box.slot];
       }
-      // The push would leave a row empty, which no trial shows: the 2.5.0
-      // rule instead.
+      // Removing the rows the push emptied would undo the move (a wide tile,
+      // alone in its rows, moved onto the tile below), which no trial
+      // shows: the 2.5.0 rule instead.
       for (final (other, row, column) in before) {
         other
           ..row = row
           ..column = column;
       }
+      box
+        ..row = target.top
+        ..column = target.left;
       _settle(boxes, box, old);
       return [for (final box in boxes) box.slot];
     case WpStartSetColumns(columns: final next):
@@ -296,6 +335,59 @@ List<WpStartSlot> wpStartReflow(
         start = (row: box.row, column: box.column);
       }
       return [for (final box in boxes) box.slot];
+  }
+}
+
+/// The tiles [box] overlaps.
+List<_Box> _occupants(List<_Box> boxes, _Box box) => [
+      for (final other in boxes)
+        if (other != box && other.rect.overlaps(box.rect)) other,
+    ];
+
+/// Removes the rows in [occupied] that no tile covers any more, then
+/// numbers rows from 0 again when a tile went above the grid.
+List<WpStartSlot> _settled(List<_Box> boxes, Set<int> occupied) {
+  _collapseRows(boxes, occupied);
+  final top = boxes.map((box) => box.row).reduce(math.min);
+  if (top < 0) {
+    for (final box in boxes) {
+      box.row -= top;
+    }
+  }
+  return [for (final box in boxes) box.slot];
+}
+
+/// Moves the tiles in [band] down by [rows] (up when negative), when there
+/// are some and every one lies within it; returns false, moving nothing,
+/// otherwise.
+bool _shiftBand(List<_Box> boxes, _Box anchor, _Cells band, int rows) {
+  final inside = <_Box>[];
+  for (final box in boxes) {
+    if (box == anchor || !box.rect.overlaps(band)) continue;
+    if (!band.contains(box.rect)) return false;
+    inside.add(box);
+  }
+  if (inside.isEmpty) return false;
+  for (final box in inside) {
+    box.row += rows;
+  }
+  return true;
+}
+
+/// Moves [occupant] up by [anchor]'s height, and every tile it then
+/// overlaps up until clear of it, and so on; rows may go negative.
+void _liftAway(List<_Box> boxes, _Box anchor, _Box occupant) {
+  occupant.row -= anchor.size.rowSpan;
+  final moved = [occupant];
+  while (moved.isNotEmpty) {
+    final mover = moved.removeLast();
+    for (final box in boxes) {
+      if (box == anchor || box == mover || !box.rect.overlaps(mover.rect)) {
+        continue;
+      }
+      box.row = mover.row - box.size.rowSpan;
+      moved.add(box);
+    }
   }
 }
 
