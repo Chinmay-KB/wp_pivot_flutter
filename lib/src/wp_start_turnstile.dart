@@ -195,6 +195,7 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
     final page = Offset.zero & box.size;
     _timing.clear();
     final centres = <_RenderTurnstileItem, Offset>{};
+    final whole = <_RenderTurnstileItem>{};
     for (final item in _items) {
       if (!item.attached || !item.hasSize) continue;
       final rect = MatrixUtils.transformRect(
@@ -203,10 +204,16 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
       );
       if (!rect.overlaps(page)) continue;
       centres[item] = rect.center;
+      if (_contains(page, rect)) whole.add(item);
     }
     final others = centres.entries.where((e) => e.key.id != tapped || tapped == null);
+    // The reference corner is the lowest and rightmost fully visible item:
+    // natively a tile cut by the screen edge leaves with the lowest whole row,
+    // not ahead of it (calendar-confirmation-01 r02 f12: Kid's Corner is
+    // turning while the Photos strip below it is still flat).
+    final reference = others.where((e) => whole.contains(e.key)).toList();
     var maxX = double.negativeInfinity, maxY = double.negativeInfinity;
-    for (final e in others) {
+    for (final e in reference.isEmpty ? others : reference) {
       maxX = math.max(maxX, e.value.dx);
       maxY = math.max(maxY, e.value.dy);
     }
@@ -214,8 +221,8 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
     for (final e in others) {
       final d = _reduced
           ? 0.0
-          : spec.rowDelay * (maxY - e.value.dy) / k +
-              spec.columnDelay * (maxX - e.value.dx) / k;
+          : spec.rowDelay * math.max(0.0, maxY - e.value.dy) / k +
+              spec.columnDelay * math.max(0.0, maxX - e.value.dx) / k;
       _timing[e.key] = _ItemTiming(d);
       last = math.max(last, d);
     }
@@ -228,6 +235,12 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
     final duration = _durationMs(phase);
     _totalMs = last + duration;
   }
+
+  static bool _contains(Rect outer, Rect inner) =>
+      inner.left >= outer.left - 0.5 &&
+      inner.top >= outer.top - 0.5 &&
+      inner.right <= outer.right + 0.5 &&
+      inner.bottom <= outer.bottom + 0.5;
 
   double _durationMs(_Phase phase) {
     if (_reduced) return 150;

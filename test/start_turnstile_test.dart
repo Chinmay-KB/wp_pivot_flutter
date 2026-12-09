@@ -154,6 +154,29 @@ void main() {
     expect((corner(t, 'office', Offset.zero) - wantOffice).distance, lessThan(0.05));
   });
 
+  testWidgets('a tile cut by the bottom edge leaves with the lowest whole row',
+      (t) async {
+    // calendar-confirmation-01 r02 f12: Kid's Corner turns while the Photos
+    // strip below it, cut by the screen edge, is still flat.
+    final c = WpStartTurnstileController();
+    const cut = Tile('cut', Rect.fromLTWH(24, 722, 432, 210));
+    await t.pumpWidget(page(c, const [office, cut]));
+    c.exit();
+    await t.pump();
+    const at = 200.0;
+    await t.pump(const Duration(milliseconds: 200));
+    double angleAt(double delay) =>
+        50 * expoIn6(((at - delay) / 250).clamp(0, 1));
+    // Office is the reference; the cut tile, lower and further left, gets no
+    // row lead and the usual column lag.
+    final colLag = 0.14 * (office.rect.center.dx - cut.rect.center.dx);
+    final want = model(cut.rect.topLeft, angleAt(colLag));
+    final wantOffice = model(office.rect.topLeft, angleAt(0));
+    expect((corner(t, 'cut', Offset.zero) - want).distance, lessThan(0.05));
+    expect((corner(t, 'office', Offset.zero) - wantOffice).distance,
+        lessThan(0.05));
+  });
+
   testWidgets('reduced motion fades without turning', (t) async {
     final c = WpStartTurnstileController();
     await t.pumpWidget(page(c, const [office], reduce: true));
