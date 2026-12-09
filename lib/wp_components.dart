@@ -25,6 +25,8 @@ export 'src/wp_context_menu.dart'
         WpContextMenuArea,
         WpContextMenuItem,
         WpContextMenuOwner;
+export 'src/wp_date_time_picker.dart';
+export 'src/wp_looping_selector.dart';
 export 'src/wp_message_box.dart'
     show
         WpMessageBox,
