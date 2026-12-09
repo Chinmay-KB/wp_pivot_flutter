@@ -183,6 +183,10 @@ void main() {
     expect(find.byKey(WpContextMenu.ownerKey), findsNothing);
     expect(log.events, ['opened 1', 'closed 1']);
     expect(tester.widget<Transform>(find.byKey(WpContextMenu.pageKey)).transform.storage[0], 1);
+    final owner = tester.widget<Opacity>(find
+        .ancestor(of: find.byType(WpAppListRow), matching: find.byType(Opacity))
+        .at(1));
+    expect(owner.opacity, 1, reason: 'the live owner is shown again');
   });
 
   testWidgets('an item closes the menu, then runs', (tester) async {

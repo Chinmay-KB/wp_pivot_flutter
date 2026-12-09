@@ -189,6 +189,19 @@ class WpContextMenuArea extends StatefulWidget {
 /// Dismissed by tapping outside the menu, by an item, or by back; the menu
 /// vanishes at once and the page returns over 0.42 s (TK). Needs a
 /// [WpContextMenuArea] above it.
+///
+/// Provisional (neither source gives it):
+/// - the hold delay: Flutter's long-press timeout;
+/// - the item line height: the font's natural line height;
+/// - the menu is laid out with both borders from the start; the SDK lays it
+///   out with the owner-side border only until 0.50 s;
+/// - the menu opens one frame after the hold (the owner is snapshot once
+///   painted).
+///
+/// Not implemented from the Toolkit: closing when the finger lifts within
+/// 0.3 s of the menu opening, Escape, closing on an orientation or size
+/// change, landscape placement, and the `IsZoomEnabled`/`IsFadeEnabled`
+/// switches.
 class WpContextMenu extends StatefulWidget {
   const WpContextMenu({
     super.key,
@@ -319,8 +332,9 @@ class _WpContextMenuAreaState extends State<WpContextMenuArea>
     session
       ..ownerRect = origin & owner.size
       ..localTouch = box.globalToLocal(session.touch)
-      // The owner as it is now, before it is hidden (TK renders it in its
-      // current pose too).
+      // The owner as it is now, before it is hidden: mid-press, so with any
+      // press pose (tilt) it has, which the copy keeps until the page has
+      // returned. Whether the native copy keeps the pose is unknown.
       ..image = owner.toImageSync(pixelRatio: View.of(context).devicePixelRatio);
     session.setOwnerHidden(true);
     setState(() => _session = session);
