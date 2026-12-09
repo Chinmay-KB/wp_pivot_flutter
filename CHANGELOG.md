@@ -9,6 +9,19 @@
   the emulator's wide tile (six by three cells of 72x70 px). Which cell gets
   which photo or tint is still the package's seeded choice. Placeholders on a
   tile that shows the Start background stay clear.
+* Changed: the People cell turn and the Cycle (Photos) slide follow the
+  WP8.1 curves instead of a symmetric ease. New
+  `WpLiveTileMotion.peopleTurnDuration` (800 ms) and `peopleTurnCurve`
+  (ExponentialEase out, exponent 4): the cell closes in about 135 ms, then
+  opens along a long exponential tail (87 turns of the wide tile, 1.5 px rms
+  of a 70 px cell, against 7.6 px before). `cycleSlideDuration` is now 650 ms
+  and `cycleSlideCurve` an ExponentialEase out, exponent 6 (14 wide slides,
+  1.6 px rms against 6.8 px). Both are provisional: the emulator capture ran
+  at about 16 fps, and duration and exponent trade off along a ridge, so the
+  pick is not identified from the data (see
+  `research/live-tiles/people-wide-and-transitions.md`). No overshoot was
+  seen in any turn or slide. Whole-tile flips keep their timing: no evidence
+  yet.
 
 ## 2.7.2
 

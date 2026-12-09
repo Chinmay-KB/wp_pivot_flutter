@@ -16,8 +16,9 @@ import 'tile_size.dart';
 /// - 1×1 cells of a third of the tile's height (70 px at medium) mixed
 ///   with 2×2 cells: implemented, with one 2×2 cell;
 /// - one cell changes at a time, by a rotation about its horizontal axis,
-///   with black showing behind it mid-turn: implemented, with the flip's
-///   provisional duration, curves and perspective;
+///   with black showing behind it mid-turn: implemented, with the turn
+///   fitted to 87 turns of the wide tile (`WpLiveTileMotion.peopleTurnCurve`,
+///   `peopleTurnDuration`; provisional, ~16 fps) and the flip's perspective;
 /// - empty cells show placeholders in the accent and two lighter tints of it
 ///   (25 % and 50 % towards white), mixed (measured on the wide tile);
 ///   which cell gets which tint is assumed. On a tile that shows the Start
@@ -43,9 +44,10 @@ class PeopleTileTemplate extends LiveTileTemplate {
   @override
   LiveTileTransition get transition => LiveTileTransition.cellTurn;
 
-  /// One cell's turn. Assumption: as long as a flip.
+  /// One cell's turn, fitted to the wide tile on the emulator
+  /// (`WpLiveTileMotion.peopleTurnDuration`).
   @override
-  Duration get duration => WpLiveTileMotion.flipDuration.value;
+  Duration get duration => WpLiveTileMotion.peopleTurnDuration.value;
 
   @override
   Widget buildFace(BuildContext context, WpTileSize size, int index) =>
@@ -113,20 +115,18 @@ class PeopleTileTemplate extends LiveTileTemplate {
     return Color.fromARGB((argb >> 24) & 0xff, lift(16), lift(8), lift(0));
   }
 
+  /// The turn at progress [t]: one curve turns the cell through 180
+  /// degrees, showing [from] until it is edge-on and [to] after.
   static Widget _turning(Widget from, Widget to, double t) {
-    final firstHalf = t < 0.5;
-    final angle = firstHalf
-        ? WpLiveTileMotion.flipOutCurve.value.transform(t * 2) * math.pi / 2
-        : -(1 - WpLiveTileMotion.flipInCurve.value.transform(t * 2 - 1)) *
-            math.pi /
-            2;
+    final angle = WpLiveTileMotion.peopleTurnCurve.value.transform(t) * math.pi;
+    final firstHalf = angle < math.pi / 2;
     return ColoredBox(
       color: const Color(0xff000000),
       child: Transform(
         alignment: Alignment.center,
         transform: Matrix4.identity()
           ..setEntry(3, 2, WpLiveTileMotion.flipPerspective.value)
-          ..rotateX(angle),
+          ..rotateX(firstHalf ? angle : angle - math.pi),
         child: firstHalf ? from : to,
       ),
     );

@@ -140,7 +140,9 @@ class LiveTilePlane extends StatelessWidget {
         case LiveTileTransition.cellTurn:
           // The face key follows the face mostly shown: [from] until the
           // turning part is edge-on, then [face].
-          slots = [_Slot(t < 0.5 ? from : face, turn: (from, face, t))];
+          final edgeOn =
+              WpLiveTileMotion.peopleTurnCurve.value.transform(t) >= 0.5;
+          slots = [_Slot(edgeOn ? face : from, turn: (from, face, t))];
       }
     }
     return ClipRect(
