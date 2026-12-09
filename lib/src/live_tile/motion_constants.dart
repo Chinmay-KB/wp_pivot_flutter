@@ -227,8 +227,11 @@ abstract final class WpLiveTileMotion {
   /// moved 0.60, 0.88, 0.97, 0.99 of one row at frames sampled +72, +152,
   /// +223, +296 ms after tap-up, about 1 - e^(-t / 79 ms). Frames are about
   /// 75 ms apart and their exact instant within the capture interval is
-  /// unknown. Used for every placement move (swap, push, drop settle), which
-  /// is an assumption for all but the collapse.
+  /// unknown. A drop fits the same curve: in
+  /// `live_reorder_phone_to_people_r01`-`r03` the displaced tile moved 0.61,
+  /// 0.88, 0.97 of the way at +84, +153, +235 ms after release. Used for
+  /// every placement move except a tile's own resize
+  /// ([editResizeDuration]); pin, unpin and push are unobserved.
   static const editPlacementDuration = WpMotionValue<Duration>(
     Duration(milliseconds: 470),
     name: 'edit.placement.duration',
@@ -247,14 +250,121 @@ abstract final class WpLiveTileMotion {
         '(one trial; not a tracked pack)',
   );
 
-  /// How long tiles take to lift or recede when edit mode or the lifted tile
-  /// changes.
+  /// How long a tile takes to change size when it is resized. Fitted from
+  /// the four resizes (`edit_interactions_reflow-01/resize_phone_r01`,
+  /// `resize_people_r01`, `resize_people_wide_r02`,
+  /// `resize_people_medium_r03`): the size, or the centre where the size
+  /// jumped, was 0.78-0.90 of the way at the first frame after tap-up
+  /// (+65-78 ms), 0.94-0.97 at about +150 ms and about 0.99 at +220 ms;
+  /// about 1 - e^(-t / 43 ms), so [editPlacementCurve] over 6 x 43 ms. Which
+  /// edge leads differed between the four (not reproduced: the box tweens
+  /// as a whole).
+  static const editResizeDuration = WpMotionValue<Duration>(
+    Duration(milliseconds: 260),
+    name: 'edit.resize.duration',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 resize_people_r01, '
+        'resize_people_wide_r02, resize_people_medium_r03, '
+        'edit_interactions_reflow-01/resize_phone_r01 (not a tracked pack)',
+  );
+
+  /// How long entering or leaving edit mode takes: the recede, the opacity,
+  /// the plane scale ([editPlaneScale]), and a change of lifted tile. Fitted
+  /// from entry (`edit_entry_phone_r01`-`r03`): Calendar's edge was 0.39-0.61
+  /// of the way at the first changed frame, then about 0.8, 0.9, 1.0 at
+  /// frames about 90 ms apart: 1 - e^(-t / 80-120 ms), taken as 100 ms.
+  /// Leaving edit mode and changing the lifted tile are unobserved and use
+  /// the same timing (assumption).
   static const editLiftDuration = WpMotionValue<Duration>(
-    Duration(milliseconds: 200),
+    Duration(milliseconds: 600),
     name: 'edit.lift.duration',
     provenance: WpMotionProvenance.provisional,
-    source: 'assumption; edit_entry_phone_r01-r03 sample entry too sparsely '
-        'to fit (about 75 ms frames)',
+    source: 'fitted from start-screen-interactions-02 edit_entry_phone_r01-r03 '
+        '(not a tracked pack)',
+  );
+
+  /// The easing of [editLiftDuration]: ExponentialEase, EaseOut, exponent 6.
+  static const editLiftCurve = WpMotionValue<Curve>(
+    SilverlightEasing.exponential(exponent: 6),
+    name: 'edit.lift.curve',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 edit_entry_phone_r01-r03 '
+        '(not a tracked pack)',
+  );
+
+  /// In edit mode every tile position, the lifted tile's included, scales by
+  /// this about [editPlanePivot]. Fitted per frame from 7-8 tiles in each of
+  /// `edit_entry_phone_r01`-`r03`: 0.900 +- 0.004, residuals at most 2 px.
+  /// Tile sizes are separate: [editLiftedScale], [editRecededScale].
+  static const editPlaneScale = WpMotionValue<double>(
+    0.9,
+    name: 'edit.plane.scale',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 edit_entry_phone_r01-r03 '
+        '(not a tracked pack)',
+  );
+
+  /// The point [editPlaneScale] scales about, as fractions (x, y) of the
+  /// scroll viewport: the centre of the 480x800 screen, (240, 400). With it
+  /// and 0.9, the lifted Phone's centre is predicted at (139.6, 184.5) and
+  /// measured at (139.5, 184.5). Every trial is at scroll offset 0, so that
+  /// the pivot follows the viewport when Start is scrolled is an assumption.
+  static const editPlanePivot = WpMotionValue<(double, double)>(
+    (0.5, 0.5),
+    name: 'edit.plane.pivot',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 edit_entry_phone_r01-r03 '
+        '(not a tracked pack)',
+  );
+
+  /// The lifted tile's own scale after entering edit mode, as
+  /// (milliseconds after entry, scale) keyframes. Natively the tile grows to
+  /// about 1.04 (218 px) during the hold, about 450-1050 ms after touch-down,
+  /// before entry; this grid only sees entry, so the rise from 1.0 in the
+  /// first 100 ms is a bridge, not a measurement. Measured after entry in
+  /// `edit_entry_phone_r01`-`r03`: about 1.05 (220 px) to about +260 ms,
+  /// 0.98 (206-207 px) from about +350 to +600 ms, 1.0 from about +700 ms;
+  /// frames are about 85 ms apart. In those trials the finger lifted about
+  /// 190 ms after entry, so the drop from 1.05 may follow the release rather
+  /// than entry: the two are confounded. With the finger down later in a
+  /// drag (`live_reorder_phone_to_people_r03` frame 14) the lifted tile is
+  /// 210 px.
+  static const editLiftPop = WpMotionValue<List<(int, double)>>(
+    [(0, 1.0), (100, 1.05), (260, 1.05), (350, 0.98), (600, 0.98), (700, 1.0)],
+    name: 'edit.lift.pop',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 edit_entry_phone_r01-r03, '
+        'except the first 100 ms (bridge; not a tracked pack)',
+  );
+
+  /// The float: in edit mode each receded tile oscillates along one line.
+  /// Fitted from 29 tile traces (residuals from the scaled rest position) in
+  /// `resize_people_r01`, `resize_people_wide_r02`,
+  /// `resize_people_medium_r03`: a shared period minimises the residual at
+  /// 2.4-2.8 s. The windows are 2-2.5 s, about one period, so this is weakly
+  /// determined.
+  static const editFloatPeriod = WpMotionValue<Duration>(
+    Duration(milliseconds: 2600),
+    name: 'edit.float.period',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 resize_people_r01, '
+        'resize_people_wide_r02, resize_people_medium_r03 (not a tracked pack)',
+  );
+
+  /// The float's half-amplitude (x, y) in reference pixels (480-wide screen),
+  /// x and y in phase: the best-sampled tiles fitted (3.4-4.5, 4.2-4.9),
+  /// so the line runs about 50 degrees below horizontal and a tile travels
+  /// about 12 px end to end. Tiles at the same moment are at different
+  /// phases of it; which phase each tile gets is not fitted (the grid derives
+  /// it from the tile's key). A common offset of about (-4, -2) px in the
+  /// fits is not reproduced.
+  static const editFloatAmplitude = WpMotionValue<(double, double)>(
+    (3.9, 4.6),
+    name: 'edit.float.amplitude',
+    provenance: WpMotionProvenance.provisional,
+    source: 'fitted from start-screen-interactions-02 resize_people_r01, '
+        'resize_people_wide_r02, resize_people_medium_r03; per-tile phase '
+        'invented (not a tracked pack)',
   );
 
   /// Scale of the lifted tile in edit mode: it settles at 210 px wide, as at
@@ -317,5 +427,12 @@ abstract final class WpLiveTileMotion {
     editLiftedScale,
     editRecededScale,
     editRecededOpacity,
+    editResizeDuration,
+    editLiftCurve,
+    editPlaneScale,
+    editPlanePivot,
+    editLiftPop,
+    editFloatPeriod,
+    editFloatAmplitude,
   ];
 }
