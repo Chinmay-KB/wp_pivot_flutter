@@ -1,5 +1,17 @@
 ## Unreleased
 
+* Added `WpProgressRing` (`wp_components.dart`), the WP8.1 SDK
+  `ProgressRing`: accent dots on a 69 px ring, each starting 167 ms after
+  the last, turning through the template's `SplineDoubleKeyFrame` angles
+  (for example -110 to 585 degrees for the first dot) and hiding after
+  3.22 s, in a loop that repeats every 4.305 s. Five dots under 72 px wide,
+  six from 72 px (the `Small` and `Large` states; the threshold is set in
+  code, not XAML, and is provisional). Like the template, it stretches to
+  its slot and, while active, covers it with the background colour at 0.8
+  opacity; pass a transparent `backgroundColor` to keep what is behind
+  visible. `isActive`, theme accent, semantics; with reduced motion the
+  dots hold still.
+
 * Added `WpButton`, `WpToggleButton`, `WpCheckBox`, `WpRadioButton` and
   `WpHyperlinkButton` (`wp_components.dart`), from the WP8.1 SDK default
   styles (`generic.xaml`, `themeresources.xaml`): geometry, theme brushes

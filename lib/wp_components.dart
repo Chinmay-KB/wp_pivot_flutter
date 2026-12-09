@@ -28,6 +28,7 @@ export 'src/wp_context_menu.dart'
 export 'src/wp_panorama.dart';
 export 'src/wp_phone_theme.dart';
 export 'src/wp_progress_bar.dart';
+export 'src/wp_progress_ring.dart' show WpProgressRing;
 export 'src/wp_slider.dart';
 export 'src/wp_split_surface_view.dart';
 export 'src/wp_staggered_scene_transition.dart';
