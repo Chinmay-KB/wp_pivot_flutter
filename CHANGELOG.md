@@ -1,4 +1,4 @@
-## Unreleased
+## 2.8.2
 
 * Fixed: `WpContextMenu` next to a `WpAppListRow` now sits where WP8.1 puts
   it: 4 pixels lower when it opens below the row, 5 when it opens above.
