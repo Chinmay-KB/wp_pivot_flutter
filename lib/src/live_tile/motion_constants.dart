@@ -74,36 +74,38 @@ abstract final class WpLiveTileMotion {
 
   /// The next cycle image slides up from the bottom, pushing the old one out.
   ///
-  /// Fitted to 14 slides of the wide Photos tile on the WP8.1 emulator
-  /// (`live_tiles_photos_wide-01`, 59-67 ms per frame) from the seam between
-  /// the old and new image, one phase per slide: [cycleSlideCurve] over this
-  /// duration leaves 1.58 px rms (1.47 px on 4 held-out slides) against
-  /// 6.84 px for the 300 ms ease-out it replaces. Duration and exponent trade
-  /// off along a ridge (exponent 5 with 550 ms gives 1.70 px, 7 with 750 ms
-  /// 1.50 px, 8 with 850 ms 1.48 px), because the exponential tail ends
-  /// below the pixel grid. The pick is exponent 6, which the shell's own
-  /// ExponentialEase uses elsewhere ([editPlacementCurve]); the seam is
-  /// within 4 px of its rest 440-480 ms in whichever is chosen. Medium and
-  /// small are unmeasured.
+  /// Fitted to 8 slides of the wide Photos tile on the WP8.1 emulator at
+  /// 60 fps (`live_tiles_photos_wide_60fps-01`, 17 ms between frames) from
+  /// the seam between the old and new image, with `wpfidelity track`'s
+  /// vsync clock and one phase per slide: [cycleSlideCurve] over this
+  /// duration leaves 1.5 px rms on a 210 px tile over the 8 slides (0.8-2.1
+  /// px on slides held out of the fit), against 9.9 px for the 650 ms
+  /// exponential ease-out fitted at 16 fps. The seam is half way after about
+  /// 65 ms, 90 % of the way after about 171 ms and within 4 px of its rest
+  /// at 235 ms. Duration and power trade off along a ridge (power 3.0 with
+  /// 317 ms to power 3.4 with 349 ms leave the same 1.0 px); cubic is the
+  /// integer power on it. Medium and small are unmeasured.
   static const cycleSlideDuration = WpMotionValue<Duration>(
-    Duration(milliseconds: 650),
+    Duration(milliseconds: 320),
     name: 'cycle.slide_duration',
     provenance: WpMotionProvenance.provisional,
-    source: 'WP8.1 emulator, wide Photos tile, 14 slides at ~16 fps '
-        '(live_tiles_photos_wide-01): fitted on a ridge, timing not '
-        'qualified (research/live-tiles/people-wide-and-transitions.md)',
+    source: 'WP8.1 emulator, wide Photos tile, 8 slides at 60 fps '
+        '(live_tiles_photos_wide_60fps-01): a ridge with the power of the curve; '
+        'the Lumia is the timing authority '
+        '(research/live-tiles/people-wide-and-transitions.md)',
   );
 
-  /// Easing of the slide: Silverlight ExponentialEase, EaseOut, exponent 6:
-  /// fast at first, then a long tail, which is the "spring" the earlier
-  /// ease-out lacked. No overshoot was seen: the seam never moved back.
+  /// Easing of the slide: Silverlight CubicEase, EaseOut: very fast at first
+  /// (a tenth of the way in 11 ms, half in 66 ms), then settling. No
+  /// overshoot: the seam never moved back, and a BackEase fit to the slides
+  /// chooses amplitude 0.
   static const cycleSlideCurve = WpMotionValue<Curve>(
-    SilverlightEasing.exponential(exponent: 6),
+    SilverlightEasing.cubic(),
     name: 'cycle.slide_curve',
     provenance: WpMotionProvenance.provisional,
-    source: 'WP8.1 emulator, wide Photos tile, 14 slides at ~16 fps '
-        '(live_tiles_photos_wide-01): exponent 6, a ridge with the duration '
-        '(research/live-tiles/people-wide-and-transitions.md)',
+    source: 'WP8.1 emulator, wide Photos tile, 8 slides at 60 fps '
+        '(live_tiles_photos_wide_60fps-01): CubicEase out, on a ridge with '
+        'the duration (research/live-tiles/people-wide-and-transitions.md)',
   );
 
   // People cell turn. One curve turns the cell through 180 degrees; the face
@@ -112,36 +114,40 @@ abstract final class WpLiveTileMotion {
 
   /// One People cell's whole turn.
   ///
-  /// Fitted to 87 single-cell turns of the wide People tile on the WP8.1
-  /// emulator (`live_tiles_people_wide_flips-01`, 59-67 ms per frame) from
-  /// the visible height of the turning cell, one phase per turn:
-  /// [peopleTurnCurve] over this duration leaves 1.54 px rms of a 70 px cell
-  /// (1.56 px on 29 held-out turns) against 7.60 px for the 400 ms ease-in
-  /// and ease-out halves it replaces. The cell closes in about 135 ms and
-  /// takes about 400 ms more to open fully. Duration and exponent trade off
-  /// along a ridge (exponent 3 with 650 ms gives 1.60 px, 5 with 950 ms
-  /// 1.50 px); the visible turn ends about 550 ms in whichever is chosen.
-  /// Whole-tile flips are not covered: they keep [flipDuration].
+  /// Refitted to the wide People tile on the WP8.1 emulator at 60 fps
+  /// (`live_tiles_people_wide_60fps-01`, 17 ms between frames): the cell's
+  /// upper and lower edges in 118 single-cell turns, with `wpfidelity
+  /// track`'s vsync clock and one phase per turn. Out of the fit, on 30
+  /// turns, [peopleTurnCurve] over this duration leaves 0.42 px rms on a
+  /// 70 px cell against 0.61 px for the 800 ms it replaces (1.16 px against
+  /// 1.36 px on the cell's visible height, all 118 turns). The cell is
+  /// edge-on 147 ms in, 90 % open 245 ms later and within 1 px of open 417 ms
+  /// after edge-on; the 60 fps frames give 249 and 415 ms. Duration and
+  /// exponent trade off along a ridge (exponent 3.5 with 745 ms, 5 with
+  /// 1030 ms leave the same 0.42-0.46 px); the tail the longer durations add
+  /// is under a pixel. Whole-tile flips are not covered: they keep
+  /// [flipDuration].
   static const peopleTurnDuration = WpMotionValue<Duration>(
-    Duration(milliseconds: 800),
+    Duration(milliseconds: 845),
     name: 'people.turn_duration',
     provenance: WpMotionProvenance.provisional,
-    source: 'WP8.1 emulator, wide People tile, 87 cell turns at ~16 fps '
-        '(live_tiles_people_wide_flips-01): fitted on a ridge, timing not '
-        'qualified (research/live-tiles/people-wide-and-transitions.md)',
+    source: 'WP8.1 emulator, wide People tile, 118 cell turns at 60 fps '
+        '(live_tiles_people_wide_60fps-01): a ridge with the exponent; the '
+        'Lumia is the timing authority '
+        '(research/live-tiles/people-wide-and-transitions.md)',
   );
 
   /// The turn's angle over [peopleTurnDuration], as a fraction of 180
   /// degrees: Silverlight ExponentialEase, EaseOut, exponent 4. No
-  /// overshoot: in all 87 turns the opening height never fell back. An
-  /// overshoot of a few degrees would move the height by under a pixel, so
-  /// it can't be ruled out.
+  /// overshoot: a BackEase fit to the same turns chooses amplitude 0 (0.69
+  /// px rms against 0.54 px for the exponential), and the opening height
+  /// never falls back.
   static const peopleTurnCurve = WpMotionValue<Curve>(
     SilverlightEasing.exponential(exponent: 4),
     name: 'people.turn_curve',
     provenance: WpMotionProvenance.provisional,
-    source: 'WP8.1 emulator, wide People tile, 87 cell turns at ~16 fps '
-        '(live_tiles_people_wide_flips-01): exponent 4, a ridge with the '
+    source: 'WP8.1 emulator, wide People tile, 118 cell turns at 60 fps '
+        '(live_tiles_people_wide_60fps-01): exponent 4, a ridge with the '
         'duration (research/live-tiles/people-wide-and-transitions.md)',
   );
 

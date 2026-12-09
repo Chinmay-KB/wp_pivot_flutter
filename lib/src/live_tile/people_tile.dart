@@ -17,8 +17,8 @@ import 'tile_size.dart';
 ///   with 2×2 cells: implemented, with one 2×2 cell;
 /// - one cell changes at a time, by a rotation about its horizontal axis,
 ///   with black showing behind it mid-turn: implemented, with the turn
-///   fitted to 87 turns of the wide tile (`WpLiveTileMotion.peopleTurnCurve`,
-///   `peopleTurnDuration`; provisional, ~16 fps) and the flip's perspective;
+///   fitted to 118 turns of the wide tile (`WpLiveTileMotion.peopleTurnCurve`,
+///   `peopleTurnDuration`; provisional, 60 fps emulator capture) and the flip's perspective;
 /// - empty cells show placeholders in the accent and two lighter tints of it
 ///   (25 % and 50 % towards white), mixed (measured on the wide tile);
 ///   which cell gets which tint is assumed. On a tile that shows the Start
