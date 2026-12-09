@@ -314,6 +314,7 @@ class _WpLiveTileState extends State<WpLiveTile>
       fromFace: _fromFace,
       progress: _motion,
       reducedMotion: _reducedMotion,
+      warmFace: faceCount > 1 ? (_face + 1) % faceCount : null,
     );
   }
 }
