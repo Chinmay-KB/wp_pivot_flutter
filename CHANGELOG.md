@@ -1,3 +1,26 @@
+## Unreleased
+
+* `WpTileGrid` edit-mode taps match WP8.1 (new emulator trials, three
+  each): a tap on another tile lifts it; a tap on the lifted tile, on empty
+  Start space, or outside the grid (the page's margins, below the last
+  row), and Back, leave edit mode. Taps outside the grid and Back are new:
+  before, a tap in the margins did nothing and Back popped the route.
+* `WpTileGrid` leaves edit mode faster and eased out: new
+  `WpLiveTileMotion.editExitDuration` (360 ms) instead of
+  `editLiftDuration` played backwards (600 ms, starting slowly). A change
+  of lifted tile takes the new `editSelectDuration` (190 ms).
+* Changed: `wpStartReflow` pushes by row: when a move pushes, every tile
+  that starts at or below the moved tile's top row moves down, not only
+  the tiles after it in reading order (a drop read at rest).
+* Changed: `wpStartReflow` slides tiles left: a small tile dropped up its
+  column onto a small one, with only small tiles between that one and a
+  free cell to its left in the row, moves them one cell left into it
+  instead of moving the target tile up (a drop at rest, and two emulator
+  previews, three trials each).
+* Drops read at rest now confirm the upward lift of several tiles, a
+  landing below a straddled tile, and the removal, after release, of a row
+  a push empties.
+
 ## 2.7.1
 
 * Fixed: during a resize in `WpTileGrid` the edit buttons of `WpTile` no
