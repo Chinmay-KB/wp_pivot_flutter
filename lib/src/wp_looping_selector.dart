@@ -268,7 +268,7 @@ class _Colors {
   /// background picks the light values.
   factory _Colors.of(BuildContext context, {Color? accentColor}) {
     final theme = WpPhoneTheme.of(context);
-    final light = wpIsLightBackground(theme.backgroundColor);
+    final light = theme.brightness == Brightness.light;
     return _Colors(
       foreground: light ? const Color(0x40000000) : const Color(0x73ffffff),
       selectedBackground: accentColor ?? theme.accentColor,

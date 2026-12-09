@@ -4,6 +4,17 @@
   `WpHyperlinkButton` now expose a semantics tap action while enabled, so a
   screen reader can press them, not only focus them. `WpMessageBox` no
   longer adds its own tap action around its buttons.
+
+* Added the theme layer (#43): `WpPhoneThemeData` is now a Material
+  `ThemeExtension`, so `ThemeData(extensions: [...])` themes every control
+  that reads `WpPhoneTheme` and animates with the app theme (a `WpPhoneTheme`
+  widget still wins). New `WpPhoneThemeData.light()` (SDK 8.1 light theme), a
+  `brightness` getter, the SDK theme brushes as getters (`textHighColor`,
+  `textMidColor`, `textLowColor`, `chromeColor`, `controlDisabledColor`, ...)
+  and `WpAccentColor`, the twenty WP8 accents, with `withAccent`. The date,
+  time and list pickers now read light or dark from `brightness`. Defaults are
+  unchanged.
+
 * Added page transitions (#42): `WpPageRoute` with a per-page
   `WpPageTransition` (`turnstile`, the default; `turnstileFeather`;
   `swivel`; `slide`; `rotate`; `roll`; `continuum`). As in the Windows Phone
