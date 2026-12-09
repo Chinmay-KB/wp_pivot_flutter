@@ -177,6 +177,28 @@ void main() {
         lessThan(0.05));
   });
 
+  testWidgets('the entry uses its own fitted rates and duration', (t) async {
+    // Same column, one 111 px row apart: on entry the lower item is
+    // 0.224 * 111 ms ahead, and each turn lasts 300 ms.
+    final c = WpStartTurnstileController();
+    const upper = Tile('upper', Rect.fromLTWH(246, 278, 99, 99));
+    await t.pumpWidget(page(c, const [upper, office]));
+    c.exit();
+    await t.pumpAndSettle();
+    c.enter();
+    await t.pump();
+    const at = 120.0;
+    await t.pump(const Duration(milliseconds: 120));
+    double angleOf(double delay) =>
+        -80 * expoIn6(1 - ((at - delay) / 300).clamp(0, 1));
+    final wantUpper = model(upper.rect.topLeft, angleOf(0.224 * 111));
+    final wantOffice = model(office.rect.topLeft, angleOf(0));
+    expect((corner(t, 'upper', Offset.zero) - wantUpper).distance,
+        lessThan(0.05));
+    expect((corner(t, 'office', Offset.zero) - wantOffice).distance,
+        lessThan(0.05));
+  });
+
   testWidgets('reduced motion fades without turning', (t) async {
     final c = WpStartTurnstileController();
     await t.pumpWidget(page(c, const [office], reduce: true));

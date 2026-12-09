@@ -1,3 +1,10 @@
+## Unreleased
+
+* `WpStartTurnstile` return to Start is fitted to three emulator returns:
+  new `enterRowDelay` and `enterColumnDelay` (0.7 of the exit's stagger) and
+  a 300 ms turn instead of 350 ms. The coverage error against the
+  recordings drops to a third.
+
 ## 2.5.0
 
 * `WpTileGrid` edit mode moves as WP8.1 does, from emulator trials: the
