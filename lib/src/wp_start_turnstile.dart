@@ -101,6 +101,11 @@ enum _Phase { idle, exiting, exited, entering }
 
 /// Drives a [WpStartTurnstile]: leaving the page before an app opens, and
 /// returning to it.
+///
+/// A run is played by [exit] and [enter] with a ticker of its own. An app
+/// that has its own clock (a route animation, two pages moving together)
+/// calls [prepareExit] or [prepareEnter], then [seek] with the time it wants
+/// shown, and ends the run with [reset].
 class WpStartTurnstileController extends ChangeNotifier {
   _WpStartTurnstileState? _state;
 
@@ -111,12 +116,51 @@ class WpStartTurnstileController extends ChangeNotifier {
 
   /// Turns every item out, the item registered as [tapped] last. Completes
   /// when the last item has gone. Items stay hidden until [enter] or [reset].
+  ///
+  /// The future also completes when the run is replaced, turned with
+  /// [turnBack], stopped by [seek] or ended by [reset].
   Future<void> exit({Object? tapped}) =>
-      _state?._run(_Phase.exiting, tapped) ?? Future<void>.value();
+      _state?._run(false, tapped) ?? Future<void>.value();
 
   /// Turns every item back in. Completes when the last item settles.
-  Future<void> enter() =>
-      _state?._run(_Phase.entering, null) ?? Future<void>.value();
+  Future<void> enter() => _state?._run(true, null) ?? Future<void>.value();
+
+  /// Lays out the start times of an exit now, as [exit] does, but starts no
+  /// ticker: the items show their pose at time zero and [seek] moves them.
+  /// Returns the whole length of the run, zero when the turnstile is not
+  /// attached or has nothing on screen. In an entry, an item built later
+  /// (a lazy list) gets its start time when first painted and may lengthen
+  /// the run.
+  ///
+  /// While a run is prepared the items are painted once into a layer of
+  /// their own; [reset] ends the run and removes the layers.
+  Duration prepareExit({Object? tapped}) =>
+      _state?._prepare(false, tapped, external: true) ?? Duration.zero;
+
+  /// Lays out the start times of an entry, see [prepareExit].
+  Duration prepareEnter() =>
+      _state?._prepare(true, null, external: true) ?? Duration.zero;
+
+  /// Shows the prepared run at [elapsed], clamped to its length, forwards or
+  /// backwards. At the end of an exit the items are gone, at the end of an
+  /// entry they are at rest; seeking back from an end shows the run again.
+  /// Does nothing when no run is prepared or playing. A run played by a
+  /// ticker is stopped, and a future waiting for it completes.
+  ///
+  /// The run stays prepared at either end until [reset] (or [exit], [enter]
+  /// or [prepareExit] start another one).
+  void seek(Duration elapsed) => _state?._seek(elapsed);
+
+  /// Turns the run that plays round: it goes back the way it came, from where
+  /// it stands, to its beginning (after an exit the page at rest, after an
+  /// entry the items gone), with no jump in any pose. Works from a prepared
+  /// run and from the end of a finished exit too. Turning back again goes on
+  /// forwards.
+  ///
+  /// A future waiting for the run that is turned completes at the turn. The
+  /// returned future completes when the turned run ends, is turned again,
+  /// replaced or [reset]. Does nothing when there is no run.
+  Future<void> turnBack() => _state?._turnBack() ?? Future<void>.value();
 
   /// Shows the page at rest at once.
   void reset() => _state?._reset();
@@ -129,17 +173,24 @@ class WpStartTurnstileController extends ChangeNotifier {
 /// Positions are read in this widget's coordinates when a transition starts,
 /// so place it around the visible page (the viewport), not around scrolled
 /// content. Input to the page is blocked while a transition runs or the page
-/// has left.
+/// has left, unless [blocksInput] is false.
 class WpStartTurnstile extends StatefulWidget {
   const WpStartTurnstile({
     super.key,
     required this.controller,
     required this.child,
     this.spec = const WpStartTurnstileSpec(),
+    this.blocksInput = true,
   });
 
   final WpStartTurnstileController controller;
   final WpStartTurnstileSpec spec;
+
+  /// Whether the page ignores touches while a transition runs or the page
+  /// has left. False leaves input to the app, for example to keep a back
+  /// button working; the items themselves then still take touches at their
+  /// resting place.
+  final bool blocksInput;
   final Widget child;
 
   @override
@@ -151,17 +202,48 @@ class _ItemTiming {
   final double delayMs;
 }
 
+/// Where an item sits on the page, worked out once per run.
+class _Place {
+  _Place(this.toPage) : fromPage = Matrix4.tryInvert(toPage);
+  final Matrix4 toPage;
+  final Matrix4? fromPage;
+}
+
 class _WpStartTurnstileState extends State<WpStartTurnstile>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker(_tick);
   final Set<_RenderTurnstileItem> _items = <_RenderTurnstileItem>{};
   final Map<_RenderTurnstileItem, _ItemTiming> _timing =
       <_RenderTurnstileItem, _ItemTiming>{};
+  final Map<_RenderTurnstileItem, _Place> _places =
+      <_RenderTurnstileItem, _Place>{};
+
+  /// Items that were laid out when the run was prepared; any other item that
+  /// shows up is a late one.
+  final Set<_RenderTurnstileItem> _known = <_RenderTurnstileItem>{};
   _Phase _phase = _Phase.idle;
+
+  /// Whether the run in hand (or the last one, while [_phase] is exited) is
+  /// an entry.
+  bool _entering = false;
   double _elapsedMs = 0;
   double _totalMs = 0;
+
+  /// The ticker plays from [_baseMs] by [_dir] (1 forwards, -1 backwards).
+  double _baseMs = 0;
+  double _dir = 1;
   bool _reduced = false;
   Completer? _done;
+
+  // What a late item needs to find its start time by the same rule.
+  double _k = 1;
+  double _refX = 0;
+  double _refY = 0;
+  Size _pageSize = Size.zero;
+
+  /// Items paint into a layer of their own while a run is in hand, so a tick
+  /// changes that layer and nothing is painted again.
+  bool get _layered => _phase == _Phase.exiting || _phase == _Phase.entering;
 
   @override
   void initState() {
@@ -173,7 +255,9 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
   void didUpdateWidget(WpStartTurnstile oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
-      if (oldWidget.controller._state == this) oldWidget.controller._state = null;
+      if (oldWidget.controller._state == this) {
+        oldWidget.controller._state = null;
+      }
       widget.controller._state = this;
     }
   }
@@ -188,40 +272,98 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
 
   RenderBox? get _box => context.findRenderObject() as RenderBox?;
 
-  Future<void> _run(_Phase phase, Object? tapped) {
-    final box = _box;
-    if (!mounted || box == null || !box.hasSize) return Future<void>.value();
-    _complete();
-    _reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    _layoutTimings(box, phase, tapped);
-    _phase = phase;
-    _elapsedMs = 0;
-    _done = Completer();
-    if (_ticker.isActive) _ticker.stop();
-    _ticker.start();
-    _repaintItems();
-    widget.controller._changed();
-    return _done!.future;
+  Future<void> _run(bool entering, Object? tapped) {
+    if (_prepare(entering, tapped, external: false) == null) {
+      return Future<void>.value();
+    }
+    return _play(1);
   }
 
-  void _layoutTimings(RenderBox box, _Phase phase, Object? tapped) {
+  /// Lays out the run and shows its time zero; null when it cannot.
+  Duration? _prepare(bool entering, Object? tapped, {required bool external}) {
+    final box = _box;
+    if (!mounted || box == null || !box.hasSize) {
+      return external ? Duration.zero : null;
+    }
+    _stop();
+    final wasReduced = _reduced;
+    _reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _entering = entering;
+    _layoutTimings(box, entering, tapped);
+    if (external && _timing.isEmpty) _totalMs = 0;
+    _elapsedMs = 0;
+    _setPhase(entering ? _Phase.entering : _Phase.exiting);
+    if (_layered && wasReduced != _reduced) {
+      for (final item in _items) {
+        item.markNeedsPaint();
+      }
+    }
+    widget.controller._changed();
+    // The page ignores touches from the first frame, not only once the app
+    // happens to rebuild it.
+    setState(() {});
+    return Duration(microseconds: (_totalMs * 1000).round());
+  }
+
+  /// Plays the run from where it stands, forwards ([dir] 1) or backwards.
+  Future<void> _play(double dir) {
+    _dir = dir;
+    _baseMs = _elapsedMs;
+    final done = _done = Completer();
+    if (_ticker.isActive) _ticker.stop();
+    _ticker.start();
+    return done.future;
+  }
+
+  void _stop() {
+    if (_ticker.isActive) _ticker.stop();
+    _complete();
+  }
+
+  void _seek(Duration elapsed) {
+    if (_phase == _Phase.idle) return;
+    _stop();
+    _elapsedMs = (elapsed.inMicroseconds / 1000).clamp(0.0, _totalMs);
+    if (_layered) {
+      _poseItems();
+    } else {
+      // Back from an end: the run shows again.
+      _setPhase(_entering ? _Phase.entering : _Phase.exiting);
+    }
+  }
+
+  Future<void> _turnBack() {
+    if (!mounted || _phase == _Phase.idle) return Future<void>.value();
+    final playing = _ticker.isActive;
+    final dir = playing
+        ? -_dir
+        : (_phase == _Phase.exited && _elapsedMs <= 0 ? 1.0 : -1.0);
+    _stop();
+    if (!_layered) _setPhase(_entering ? _Phase.entering : _Phase.exiting);
+    return _play(dir);
+  }
+
+  void _layoutTimings(RenderBox box, bool entering, Object? tapped) {
     final spec = widget.spec;
     final k = box.size.width / spec.referenceWidth;
     final page = Offset.zero & box.size;
     _timing.clear();
+    _places.clear();
+    _known.clear();
     final centres = <_RenderTurnstileItem, Offset>{};
     final whole = <_RenderTurnstileItem>{};
     for (final item in _items) {
       if (!item.attached || !item.hasSize) continue;
-      final rect = MatrixUtils.transformRect(
-        item.getTransformTo(box),
-        Offset.zero & item.size,
-      );
+      _known.add(item);
+      final toPage = item.getTransformTo(box);
+      final rect = MatrixUtils.transformRect(toPage, Offset.zero & item.size);
       if (!rect.overlaps(page)) continue;
+      _places[item] = _Place(toPage);
       centres[item] = rect.center;
       if (_contains(page, rect)) whole.add(item);
     }
-    final others = centres.entries.where((e) => e.key.id != tapped || tapped == null);
+    final others =
+        centres.entries.where((e) => e.key.id != tapped || tapped == null);
     // The reference corner is the lowest and rightmost fully visible item:
     // natively a tile cut by the screen edge leaves with the lowest whole row,
     // not ahead of it (calendar-confirmation-01 r02 f12: Kid's Corner is
@@ -232,7 +374,11 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
       maxX = math.max(maxX, e.value.dx);
       maxY = math.max(maxY, e.value.dy);
     }
-    final entering = phase == _Phase.entering;
+    // With nothing on the page yet, late items count from its lower right.
+    _k = k;
+    _pageSize = box.size;
+    _refX = maxX.isFinite ? maxX : box.size.width;
+    _refY = maxY.isFinite ? maxY : box.size.height;
     final rowDelay = entering ? spec.enterRowDelay : spec.rowDelay;
     final columnDelay = entering ? spec.enterColumnDelay : spec.columnDelay;
     var last = 0.0;
@@ -246,12 +392,41 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
     }
     for (final e in centres.entries) {
       if (tapped != null && e.key.id == tapped) {
-        _timing[e.key] = _ItemTiming(_reduced ? 0 : last + spec.tappedLag.inMicroseconds / 1000);
+        _timing[e.key] = _ItemTiming(
+            _reduced ? 0 : last + spec.tappedLag.inMicroseconds / 1000);
         last = _timing[e.key]!.delayMs;
       }
     }
-    final duration = _durationMs(phase);
+    final duration = _durationMs(entering);
     _totalMs = last + duration;
+  }
+
+  /// An item built after the run started (a lazy list): in an entry it gets a
+  /// start time from its place, by the rule of [_layoutTimings], and the run
+  /// grows to the end of its turn. In an exit it stays hidden.
+  void _discover(_RenderTurnstileItem item) {
+    _known.add(item);
+    final box = _box;
+    if (box == null || !box.hasSize) return;
+    final toPage = item.getTransformTo(box);
+    final rect = MatrixUtils.transformRect(toPage, Offset.zero & item.size);
+    if (!rect.overlaps(Offset.zero & _pageSize)) return;
+    _places[item] = _Place(toPage);
+    final spec = widget.spec;
+    final c = rect.center;
+    final d = _reduced
+        ? 0.0
+        : spec.enterRowDelay * math.max(0.0, _refY - c.dy) / _k +
+            spec.enterColumnDelay * math.max(0.0, _refX - c.dx) / _k;
+    _timing[item] = _ItemTiming(d);
+    // The run lasts until the late item has settled too.
+    _totalMs = math.max(_totalMs, d + _durationMs(true));
+  }
+
+  void _forget(_RenderTurnstileItem item) {
+    _timing.remove(item);
+    _places.remove(item);
+    _known.remove(item);
   }
 
   static bool _contains(Rect outer, Rect inner) =>
@@ -260,33 +435,34 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
       inner.right <= outer.right + 0.5 &&
       inner.bottom <= outer.bottom + 0.5;
 
-  double _durationMs(_Phase phase) {
+  double _durationMs(bool entering) {
     if (_reduced) return 150;
-    final d = phase == _Phase.entering
-        ? widget.spec.enterDuration
-        : widget.spec.exitDuration;
+    final d = entering ? widget.spec.enterDuration : widget.spec.exitDuration;
     return d.inMicroseconds / 1000;
   }
 
   void _tick(Duration elapsed) {
-    _elapsedMs = elapsed.inMicroseconds / 1000;
-    if (_elapsedMs >= _totalMs) {
-      _elapsedMs = _totalMs;
-      _ticker.stop();
-      _phase = _phase == _Phase.exiting ? _Phase.exited : _Phase.idle;
-      _repaintItems();
-      widget.controller._changed();
-      if (mounted) setState(() {});
-      _complete();
+    final ms = _baseMs + _dir * elapsed.inMicroseconds / 1000;
+    final atEnd = _dir > 0 ? ms >= _totalMs : ms <= 0;
+    if (!atEnd) {
+      _elapsedMs = ms;
+      _poseItems();
       return;
     }
-    _repaintItems();
+    _elapsedMs = _dir > 0 ? _totalMs : 0;
+    _ticker.stop();
+    // An exit ends gone at its end, an entry at its beginning; the other two
+    // ends are the page at rest.
+    final gone = _entering ? _elapsedMs <= 0 : _elapsedMs >= _totalMs;
+    _setPhase(gone ? _Phase.exited : _Phase.idle);
+    widget.controller._changed();
+    if (mounted) setState(() {});
+    _complete();
   }
 
   void _reset() {
     if (_ticker.isActive) _ticker.stop();
-    _phase = _Phase.idle;
-    _repaintItems();
+    _setPhase(_Phase.idle);
     widget.controller._changed();
     if (mounted) setState(() {});
     _complete();
@@ -298,15 +474,30 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
     if (done != null && !done.isCompleted) done.complete();
   }
 
-  void _repaintItems() {
+  void _setPhase(_Phase next) {
+    final wasLayered = _layered;
+    _phase = next;
+    if (wasLayered == _layered) {
+      _poseItems();
+      return;
+    }
     for (final item in _items) {
-      item.markNeedsPaint();
+      item.layeringChanged();
+    }
+  }
+
+  /// A tick: only the layer of each item changes, nothing is painted again.
+  void _poseItems() {
+    for (final item in _items) {
+      item.markNeedsCompositedLayerUpdate();
     }
   }
 
   /// The pose of [item] now: visible, and its transform in page coordinates.
+  /// [discover] lets an item built after the start of an entry find its time.
   ({bool visible, Matrix4? transform, double opacity}) _pose(
-      _RenderTurnstileItem item) {
+      _RenderTurnstileItem item,
+      {bool discover = false}) {
     switch (_phase) {
       case _Phase.idle:
         return (visible: true, transform: null, opacity: 1);
@@ -316,15 +507,25 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
       case _Phase.entering:
         break;
     }
-    final timing = _timing[item];
     final entering = _phase == _Phase.entering;
+    if (entering && _elapsedMs >= _totalMs) {
+      return (visible: true, transform: null, opacity: 1);
+    }
+    if (entering &&
+        discover &&
+        !_known.contains(item) &&
+        item.attached &&
+        item.hasSize) {
+      _discover(item);
+    }
+    final timing = _timing[item];
     if (timing == null) {
       // Off-page items: gone while leaving, at rest when returning.
       return entering
           ? (visible: true, transform: null, opacity: 1)
           : (visible: false, transform: null, opacity: 0);
     }
-    final duration = _durationMs(_phase);
+    final duration = _durationMs(entering);
     final local = _elapsedMs - timing.delayMs;
     if (_reduced) {
       final p = (local / duration).clamp(0.0, 1.0);
@@ -333,7 +534,10 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
     final spec = widget.spec;
     if (entering) {
       if (local < 0) return (visible: false, transform: null, opacity: 0);
-      final p = (local / duration).clamp(0.0, 1.0);
+      if (local >= duration) {
+        return (visible: true, transform: null, opacity: 1);
+      }
+      final p = local / duration;
       final angle = spec.enterAngle * (1 - spec.enterCurve.transform(p));
       return (visible: true, transform: _matrix(item, angle), opacity: 1);
     }
@@ -348,9 +552,9 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
   Matrix4? _matrix(_RenderTurnstileItem item, double angleDegrees) {
     final box = _box;
     if (box == null || !box.hasSize || !item.attached) return null;
-    final toPage = item.getTransformTo(box);
-    final fromPage = Matrix4.tryInvert(toPage);
-    if (fromPage == null) return null;
+    final place = _places[item];
+    final fromPage = place?.fromPage;
+    if (place == null || fromPage == null) return null;
     final spec = widget.spec;
     final size = box.size;
     final k = size.width / spec.referenceWidth;
@@ -372,12 +576,14 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
       ..multiply(Matrix4.translationValues(hinge - cx, -cy, 0))
       ..multiply(rotate)
       ..multiply(Matrix4.translationValues(-hinge, 0, 0));
-    return fromPage..multiply(page)..multiply(toPage);
+    return fromPage.clone()
+      ..multiply(page)
+      ..multiply(place.toPage);
   }
 
   @override
   Widget build(BuildContext context) {
-    final blocking = _phase != _Phase.idle;
+    final blocking = _phase != _Phase.idle && widget.blocksInput;
     return _TurnstileScope(
       state: this,
       phase: _phase,
@@ -405,6 +611,10 @@ class _TurnstileScope extends InheritedWidget {
 ///
 /// [id] identifies the item for `exit(tapped: id)`. Outside a
 /// [WpStartTurnstile] the child is painted unchanged.
+///
+/// At rest an item adds no layer. While a run is in hand it is a repaint
+/// boundary with a transform layer of its own: the child is painted once when
+/// the run starts and once when it ends, not on each tick.
 class WpStartTurnstileItem extends SingleChildRenderObjectWidget {
   const WpStartTurnstileItem({super.key, required this.id, super.child});
 
@@ -429,14 +639,25 @@ class _RenderTurnstileItem extends RenderProxyBox {
   _RenderTurnstileItem({required this.id, _WpStartTurnstileState? scope})
       : _scope = scope;
 
+  static final Matrix4 _hidden = Matrix4.diagonal3Values(0, 0, 0);
+
   Object id;
   _WpStartTurnstileState? _scope;
+
+  /// Reduced motion fades with an opacity layer inside the item's own layer.
+  final LayerHandle<OpacityLayer> _opacity = LayerHandle<OpacityLayer>();
 
   set scope(_WpStartTurnstileState? value) {
     if (value == _scope) return;
     if (attached) _scope?._items.remove(this);
     _scope = value;
     if (attached) _scope?._items.add(this);
+    layeringChanged();
+  }
+
+  /// The run began or ended: the item turns into a repaint boundary or back.
+  void layeringChanged() {
+    markNeedsCompositingBitsUpdate();
     markNeedsPaint();
   }
 
@@ -444,47 +665,68 @@ class _RenderTurnstileItem extends RenderProxyBox {
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _scope?._items.add(this);
+    // An item built mid-run joins it as a repaint boundary.
+    if (isRepaintBoundary) markNeedsCompositingBitsUpdate();
   }
 
   @override
   void detach() {
     _scope?._items.remove(this);
+    _scope?._forget(this);
     super.detach();
   }
 
   @override
-  bool get alwaysNeedsCompositing => false;
+  void dispose() {
+    _opacity.layer = null;
+    super.dispose();
+  }
+
+  @override
+  bool get isRepaintBoundary => _scope?._layered ?? false;
+
+  @override
+  bool get alwaysNeedsCompositing => isRepaintBoundary;
+
+  @override
+  OffsetLayer updateCompositedLayer(
+      {required covariant TransformLayer? oldLayer}) {
+    final layer = oldLayer ?? TransformLayer();
+    final pose = _scope?._pose(this, discover: true);
+    layer.transform = pose == null || !pose.visible
+        ? _hidden
+        : pose.transform ?? Matrix4.identity();
+    _opacity.layer?.alpha = _alpha(pose?.opacity ?? 1);
+    return layer;
+  }
+
+  static int _alpha(double opacity) => (opacity * 255).round().clamp(0, 255);
 
   @override
   void paint(PaintingContext context, Offset offset) {
     final scope = _scope;
     if (scope == null || child == null) return super.paint(context, offset);
-    final pose = scope._pose(this);
-    if (!pose.visible || pose.opacity <= 0) {
-      layer = null;
-      return;
+    switch (scope._phase) {
+      case _Phase.idle:
+        _opacity.layer = null;
+        super.paint(context, offset);
+      case _Phase.exited:
+        _opacity.layer = null;
+      case _Phase.exiting:
+      case _Phase.entering:
+        if (!scope._reduced) {
+          _opacity.layer = null;
+          super.paint(context, offset);
+          return;
+        }
+        final pose = scope._pose(this, discover: true);
+        _opacity.layer = context.pushOpacity(
+          offset,
+          _alpha(pose.opacity),
+          super.paint,
+          oldLayer: _opacity.layer,
+        );
     }
-    void paintChild(PaintingContext c, Offset o) {
-      if (pose.opacity < 1) {
-        c.pushOpacity(o, (pose.opacity * 255).round(), super.paint);
-      } else {
-        super.paint(c, o);
-      }
-    }
-
-    final transform = pose.transform;
-    if (transform == null) {
-      layer = null;
-      paintChild(context, offset);
-      return;
-    }
-    layer = context.pushTransform(
-      needsCompositing,
-      offset,
-      transform,
-      paintChild,
-      oldLayer: layer is TransformLayer ? layer as TransformLayer : null,
-    );
   }
 
   @override
