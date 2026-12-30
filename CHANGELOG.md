@@ -1,3 +1,26 @@
+## Unreleased
+
+* `WpStartTurnstileController` can be driven from outside: `prepareExit` and
+  `prepareEnter` lay out a run and return its length without starting a
+  ticker, `seek` shows it at a given time (forwards or backwards, clamped),
+  and `reset` ends it. A negative time is a run that has not begun (an entry
+  shows nothing, an exit is the page at rest), and `length` gives the current
+  length of the run, which items built late can lengthen. `exit()` and `enter()` are built on the same parts and
+  play as before.
+* `WpStartTurnstileController.turnBack()` turns the run that plays round, from
+  where it stands, with no jump; also from the end of a finished exit.
+* An item built after an entry started (a lazy list) now gets a start time
+  from its place by the same rule, instead of standing at rest among turning
+  ones.
+* `WpStartTurnstile(blocksInput: false)` leaves touches to the app. The page
+  also now ignores touches from the first frame of a run, not only after the
+  app rebuilt it.
+* A tick no longer paints again: while a run is in hand each item is a repaint
+  boundary with a transform layer of its own, the item's content is painted
+  once at the start and once at the end, and an item's place on the page is
+  worked out once per run. At rest nothing changes: no extra layer. Poses and
+  fitted values are unchanged.
+
 ## 2.10.0
 
 * `WpCheckBox` and `WpRadioButton` now follow the WP8.1 Silverlight
