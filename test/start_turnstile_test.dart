@@ -486,6 +486,77 @@ void main() {
       expect(c.isActive, isFalse);
     });
 
+    testWidgets('before its start an entry shows nothing, an exit is at rest',
+        (t) async {
+      const off = Tile('off', Rect.fromLTWH(24, 900, 99, 99));
+      final c = await mount(t, [b, off]);
+      // An item below the page is hidden by the layer's transform when 0.
+      bool offShown() => ((itemLayer(t, 'off')! as TransformLayer)
+                  .transform ??
+              Matrix4.identity())
+          .storage[0] != 0;
+      c.prepareEnter();
+      c.seek(const Duration(milliseconds: -1)); // same frame as the prepare
+      await t.pump();
+      expect(await shows(t, b), isFalse, reason: 'entry before its start');
+      expect(offShown(), isFalse, reason: 'also an item below the page');
+      c.seek(c.length * 2);
+      await t.pump();
+      expect(await shows(t, b), isTrue, reason: 'poses from 0 on are as before');
+      expect(corner(t, 'b', Offset.zero), b.rect.topLeft);
+
+      c.seek(const Duration(milliseconds: -50));
+      var done = false;
+      c.turnBack().then((_) => done = true);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 20));
+      expect(done, isTrue);
+      expect(c.isActive, isTrue, reason: 'an entry turned at its start: gone');
+      expect(await shows(t, b), isFalse);
+
+      c.prepareExit();
+      c.seek(const Duration(milliseconds: -1));
+      await t.pump();
+      expect(await shows(t, b), isTrue, reason: 'exit before its start');
+      expect(offShown(), isTrue, reason: 'also an item below the page');
+      expect(corner(t, 'b', Offset.zero), b.rect.topLeft);
+      done = false;
+      c.turnBack().then((_) => done = true);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 20));
+      expect(done, isTrue);
+      expect(c.isActive, isFalse);
+      expect(await shows(t, b), isTrue);
+    });
+
+    testWidgets('items built after an entry with nothing on the page turn',
+        (t) async {
+      final tiles = ValueNotifier<List<Tile>>(const []);
+      final c = WpStartTurnstileController();
+      await t.pumpWidget(ValueListenableBuilder<List<Tile>>(
+        valueListenable: tiles,
+        builder: (_, list, __) => probePage(c, list),
+      ));
+      expect(c.prepareEnter(), Duration.zero);
+      c.seek(Duration.zero);
+      await t.pump();
+      tiles.value = [b];
+      await t.pump();
+      // With nothing on the page the delay counts from its lower right corner.
+      final delay = 0.224 * (800 - b.rect.center.dy) +
+          0.098 * (480 - b.rect.center.dx);
+      expect(c.length.inMicroseconds / 1000, closeTo(delay + 300, 0.01),
+          reason: 'the late item lengthened the run');
+      c.seek(Duration(microseconds: ((delay + 150) * 1000).round()));
+      await t.pump();
+      final want = model(b.rect.topLeft, -80 * expoIn6(1 - 150 / 300));
+      expect((corner(t, 'b', Offset.zero) - want).distance, lessThan(0.05));
+      c.seek(c.length);
+      await t.pump();
+      expect(corner(t, 'b', Offset.zero), b.rect.topLeft);
+      expect(await shows(t, b), isTrue);
+    });
+
     testWidgets('blocksInput false leaves a tap to the app', (t) async {
       for (final blocks in [true, false]) {
         var taps = 0;
@@ -506,13 +577,14 @@ void main() {
       final probe = Probe();
       final c = await mount(t, three, probe: probe);
       for (final id in ['a', 'b', 'c']) {
-        expect(t.renderObject(find.byKey(ValueKey(id))).debugLayer, isNull,
+        expect(itemLayer(t, id), isNull,
             reason: 'no layer at rest');
       }
       c.exit(tapped: 'a');
       await t.pump();
       await t.pump(const Duration(milliseconds: 16));
       expect(probe.tiles.values.every((n) => n > 0), isTrue);
+      expect(itemLayer(t, 'a'), isA<TransformLayer>(), reason: 'a layer in a run');
       probe.tiles.updateAll((_, __) => 0);
       probe.neighbour = 0;
       for (var i = 0; i < 20; i++) {
@@ -533,13 +605,17 @@ void main() {
       expect(probe.tiles.values.toList(), [0, 0, 0]);
       expect(probe.neighbour, 0);
       await t.pumpAndSettle();
-      expect(t.renderObject(find.byKey(const ValueKey('a'))).debugLayer, isNull,
+      expect(itemLayer(t, 'a'), isNull,
           reason: 'no layer after the run');
     });
   });
 }
 
 int clockMs = 0;
+
+/// The layer of the item around the tile [id], null when it has none.
+Layer? itemLayer(WidgetTester t, String id) =>
+    t.renderObject(find.byKey(ValueKey(id))).parent!.debugLayer;
 
 /// Paint counters and a tap target for the probe page.
 class Probe {
@@ -585,7 +661,7 @@ Widget probePage(WpStartTurnstileController c, List<Tile> tiles,
             child: WpStartTurnstile(
               controller: c,
               blocksInput: blocksInput,
-              child: Stack(children: [
+              child: Stack(clipBehavior: Clip.none, children: [
                 Positioned.fill(
                   child: CustomPaint(
                     painter: _Counter(

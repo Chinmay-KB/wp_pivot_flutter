@@ -141,15 +141,28 @@ class WpStartTurnstileController extends ChangeNotifier {
   Duration prepareEnter() =>
       _state?._prepare(true, null, external: true) ?? Duration.zero;
 
-  /// Shows the prepared run at [elapsed], clamped to its length, forwards or
-  /// backwards. At the end of an exit the items are gone, at the end of an
+  /// Shows the prepared run at [elapsed], clamped to its [length], forwards
+  /// or backwards. At the end of an exit the items are gone, at the end of an
   /// entry they are at rest; seeking back from an end shows the run again.
+  ///
+  /// A negative [elapsed] is a run that has not begun: an entry shows
+  /// nothing, an exit is the page at rest. So `prepareEnter()` followed by
+  /// `seek(const Duration(milliseconds: -1))` in the same frame hides every
+  /// item until the app starts the entry; from time zero on the poses are
+  /// those of [enter]. Only the upper end is clamped.
+  ///
   /// Does nothing when no run is prepared or playing. A run played by a
   /// ticker is stopped, and a future waiting for it completes.
   ///
   /// The run stays prepared at either end until [reset] (or [exit], [enter]
   /// or [prepareExit] start another one).
   void seek(Duration elapsed) => _state?._seek(elapsed);
+
+  /// The whole length of the run in hand, zero when there is none. An item
+  /// built after the run was prepared (a lazy list) can lengthen an entry
+  /// when it is first painted, so read this again after the frame that built
+  /// it; listeners are not told, as that happens while painting.
+  Duration get length => _state?._length ?? Duration.zero;
 
   /// Turns the run that plays round: it goes back the way it came, from where
   /// it stands, to its beginning (after an exit the page at rest, after an
@@ -279,6 +292,12 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
     return _play(1);
   }
 
+  Duration get _length =>
+      _phase == _Phase.idle ? Duration.zero : _lengthOf(_totalMs);
+
+  static Duration _lengthOf(double ms) =>
+      Duration(microseconds: (ms * 1000).round());
+
   /// Lays out the run and shows its time zero; null when it cannot.
   Duration? _prepare(bool entering, Object? tapped, {required bool external}) {
     final box = _box;
@@ -302,7 +321,7 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
     // The page ignores touches from the first frame, not only once the app
     // happens to rebuild it.
     setState(() {});
-    return Duration(microseconds: (_totalMs * 1000).round());
+    return _lengthOf(_totalMs);
   }
 
   /// Plays the run from where it stands, forwards ([dir] 1) or backwards.
@@ -323,7 +342,8 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
   void _seek(Duration elapsed) {
     if (_phase == _Phase.idle) return;
     _stop();
-    _elapsedMs = (elapsed.inMicroseconds / 1000).clamp(0.0, _totalMs);
+    final ms = elapsed.inMicroseconds / 1000;
+    _elapsedMs = ms > _totalMs ? _totalMs : ms;
     if (_layered) {
       _poseItems();
     } else {
@@ -508,15 +528,21 @@ class _WpStartTurnstileState extends State<WpStartTurnstile>
         break;
     }
     final entering = _phase == _Phase.entering;
-    if (entering && _elapsedMs >= _totalMs) {
-      return (visible: true, transform: null, opacity: 1);
-    }
     if (entering &&
         discover &&
         !_known.contains(item) &&
         item.attached &&
         item.hasSize) {
       _discover(item);
+    }
+    // Before its start an entry shows nothing and an exit is the page at rest.
+    if (_elapsedMs < 0) {
+      return entering
+          ? (visible: false, transform: null, opacity: 0)
+          : (visible: true, transform: null, opacity: 1);
+    }
+    if (entering && _elapsedMs >= _totalMs) {
+      return (visible: true, transform: null, opacity: 1);
     }
     final timing = _timing[item];
     if (timing == null) {

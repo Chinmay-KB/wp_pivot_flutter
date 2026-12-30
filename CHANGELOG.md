@@ -3,7 +3,9 @@
 * `WpStartTurnstileController` can be driven from outside: `prepareExit` and
   `prepareEnter` lay out a run and return its length without starting a
   ticker, `seek` shows it at a given time (forwards or backwards, clamped),
-  and `reset` ends it. `exit()` and `enter()` are built on the same parts and
+  and `reset` ends it. A negative time is a run that has not begun (an entry
+  shows nothing, an exit is the page at rest), and `length` gives the current
+  length of the run, which items built late can lengthen. `exit()` and `enter()` are built on the same parts and
   play as before.
 * `WpStartTurnstileController.turnBack()` turns the run that plays round, from
   where it stands, with no jump; also from the end of a finished exit.
