@@ -1,4 +1,4 @@
-## Unreleased
+## 2.11.0
 
 * `WpStartTurnstileController` can be driven from outside: `prepareExit` and
   `prepareEnter` lay out a run and return its length without starting a
